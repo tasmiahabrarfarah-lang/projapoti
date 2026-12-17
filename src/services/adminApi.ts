@@ -4,7 +4,7 @@ import {
   Product,
   StorefrontCmsConfig,
 } from '../types/catalog';
-import { ApiError, DeliveryZone, OrderRecord, SavedAddress } from './api';
+import { ApiError, DeliveryZone, OrderRecord, resolveApiUrl, SavedAddress } from './api';
 
 export interface AdminUser {
   id: string;
@@ -149,7 +149,7 @@ export interface AdminDeliveryZone extends DeliveryZone {
 }
 
 async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -157,6 +157,15 @@ async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T>
     },
     ...init,
   });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(
+      res.status || 503,
+      'Admin backend API is not deployed on this host.',
+      'API_NOT_DEPLOYED'
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -218,8 +218,15 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -227,6 +234,17 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
     ...init,
   });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(
+      res.status || 503,
+      res.status === 404
+        ? 'Backend API endpoint is not deployed on this host.'
+        : 'Unexpected non-JSON response from API.',
+      res.status === 404 ? 'API_NOT_DEPLOYED' : 'NON_JSON_RESPONSE'
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

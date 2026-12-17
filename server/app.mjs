@@ -241,6 +241,12 @@ export function createProjapotiServer({ db } = {}) {
       return;
     }
 
+    if (corsOriginAllowed && pathname.startsWith('/api/')) {
+      res.setHeader('Access-Control-Allow-Origin', SERVER_CONFIG.appOrigin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+    }
+
     try {
       // Health & Readiness check
       if (method === 'GET' && pathname === '/api/health') {

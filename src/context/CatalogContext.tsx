@@ -1,4 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { CATEGORIES } from '../data/categories';
+import { CURATED_COLLECTIONS } from '../data/collections';
+import { PRODUCTS } from '../data/products';
 import { catalogApi } from '../services/api';
 import {
   Category,
@@ -13,6 +16,7 @@ interface CatalogContextValue {
   categories: Category[];
   collections: CuratedCollection[];
   storefront: StorefrontCmsConfig | null;
+  catalogSource: 'api' | 'static-fallback';
   isLoading: boolean;
   error: string | null;
   reloadCatalog: () => Promise<void>;
@@ -30,6 +34,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<CuratedCollection[]>([]);
   const [storefront, setStorefront] = useState<StorefrontCmsConfig | null>(null);
+  const [catalogSource, setCatalogSource] = useState<'api' | 'static-fallback'>('api');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,12 +52,14 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setCollections(colRes.collections);
       setProducts(prodRes.products);
       if (cmsRes) setStorefront(cmsRes);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to load the Projapoti catalog from the server.';
-      setError(message);
+      setCatalogSource('api');
+    } catch {
+      // Fall back to bundled storefront catalog when running as static frontend (e.g., Vercel without API backend)
+      setCategories(CATEGORIES);
+      setCollections(CURATED_COLLECTIONS);
+      setProducts(PRODUCTS);
+      setCatalogSource('static-fallback');
+      setError(null);
     } finally {
       setIsLoading(false);
     }
@@ -96,6 +103,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categories,
       collections,
       storefront,
+      catalogSource,
       isLoading,
       error,
       reloadCatalog: loadCatalog,
@@ -110,6 +118,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categories,
       collections,
       storefront,
+      catalogSource,
       isLoading,
       error,
       loadCatalog,
