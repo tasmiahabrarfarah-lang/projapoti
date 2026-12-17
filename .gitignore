@@ -1,11 +1,11 @@
 node_modules
-dist
+/dist/
 .env
 .env.*
 !.env.example
-data
-uploads
-backups
+/data/
+/uploads/
+/backups/
 *.db
 *.db-shm
 *.db-wal
