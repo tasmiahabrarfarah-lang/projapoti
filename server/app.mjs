@@ -6,6 +6,15 @@ import { SERVER_CONFIG } from './config.mjs';
 import { getDatabase } from './db/database.mjs';
 import { seedCatalog } from './db/seed.mjs';
 import {
+  BANGLADESH_DIVISIONS,
+  createCustomerAddress,
+  deleteCustomerAddress,
+  listCustomerAddresses,
+  listDeliveryZones,
+  setDefaultCustomerAddress,
+  updateCustomerAddress,
+} from './services/addressService.mjs';
+import {
   changeCustomerPassword,
   deleteSession,
   getAuthenticatedCustomer,
@@ -33,9 +42,19 @@ import {
   updateCustomerCartItem,
 } from './services/customerStoreService.mjs';
 import {
+  cancelCustomerOrder,
+  getAuthorizedOrder,
+  handleGatewayCallback,
+  listCustomerOrders,
+  placeOrder,
+  previewOrderPricing,
+} from './services/orderService.mjs';
+import { getPaymentCapabilities } from './services/paymentService.mjs';
+import {
   createRateLimiter,
   HttpError,
   parseCookies,
+  readFormOrJsonBody,
   readJsonBody,
   sendJson,
   serializeSessionCookie,
@@ -62,16 +81,21 @@ export function createProjapotiServer({ db } = {}) {
 
   const authRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 25 });
   const resetRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 8 });
+  const orderRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20 });
 
   const getClientIp = (req) =>
     req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ||
     req.socket?.remoteAddress ||
     'local';
 
-  const requireAuth = (req) => {
+  const getOptionalAuth = (req) => {
     const cookies = parseCookies(req);
     const token = cookies[SERVER_CONFIG.sessionCookieName];
-    const auth = getAuthenticatedCustomer(database, token);
+    return getAuthenticatedCustomer(database, token);
+  };
+
+  const requireAuth = (req) => {
+    const auth = getOptionalAuth(req);
     if (!auth) {
       throw new HttpError(401, 'Authentication required. Please log in.', 'UNAUTHORIZED');
     }
@@ -137,12 +161,38 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       // =====================================================
+      // CHECKOUT CONFIG & SERVER PRICING PREVIEW
+      // =====================================================
+      if (method === 'GET' && pathname === '/api/checkout/config') {
+        return sendJson(res, 200, {
+          countryCode: SERVER_CONFIG.countryCode,
+          currencyCode: SERVER_CONFIG.currencyCode,
+          currencySymbol: SERVER_CONFIG.currencySymbol,
+          divisions: BANGLADESH_DIVISIONS,
+          deliveryZones: listDeliveryZones(database),
+          paymentMethods: getPaymentCapabilities(),
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/checkout/preview') {
+        const auth = getOptionalAuth(req);
+        const body = await readJsonBody(req);
+        let items = body.items;
+        if (auth && (!Array.isArray(items) || items.length === 0)) {
+          items = getCustomerCart(database, auth.customer.id);
+        }
+        const preview = previewOrderPricing(database, {
+          items,
+          deliveryZoneId: body.deliveryZoneId,
+        });
+        return sendJson(res, 200, preview);
+      }
+
+      // =====================================================
       // AUTHENTICATION ENDPOINTS
       // =====================================================
       if (method === 'GET' && pathname === '/api/auth/me') {
-        const cookies = parseCookies(req);
-        const token = cookies[SERVER_CONFIG.sessionCookieName];
-        const auth = getAuthenticatedCustomer(database, token);
+        const auth = getOptionalAuth(req);
         return sendJson(res, 200, { customer: auth ? auth.customer : null });
       }
 
@@ -231,7 +281,7 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       // =====================================================
-      // PROTECTED ACCOUNT ENDPOINTS
+      // PROTECTED ACCOUNT & SAVED ADDRESS ENDPOINTS
       // =====================================================
       if (method === 'PATCH' && pathname === '/api/account/profile') {
         const { customer } = requireAuth(req);
@@ -248,6 +298,52 @@ export function createProjapotiServer({ db } = {}) {
           ok: true,
           message: 'Your password has been updated successfully.',
         });
+      }
+
+      if (method === 'GET' && pathname === '/api/account/addresses') {
+        const { customer } = requireAuth(req);
+        return sendJson(res, 200, { addresses: listCustomerAddresses(database, customer.id) });
+      }
+
+      if (method === 'POST' && pathname === '/api/account/addresses') {
+        const { customer } = requireAuth(req);
+        const body = await readJsonBody(req);
+        const addresses = createCustomerAddress(database, customer.id, body);
+        return sendJson(res, 201, { addresses });
+      }
+
+      if (method === 'PATCH' && pathname.startsWith('/api/account/addresses/')) {
+        const { customer } = requireAuth(req);
+        const addressId = decodeURIComponent(
+          pathname.slice('/api/account/addresses/'.length)
+        );
+        const body = await readJsonBody(req);
+        const addresses = updateCustomerAddress(database, customer.id, addressId, body);
+        return sendJson(res, 200, { addresses });
+      }
+
+      if (
+        method === 'POST' &&
+        pathname.startsWith('/api/account/addresses/') &&
+        pathname.endsWith('/default')
+      ) {
+        const { customer } = requireAuth(req);
+        const addressId = decodeURIComponent(
+          pathname
+            .slice('/api/account/addresses/'.length)
+            .replace(/\/default$/, '')
+        );
+        const addresses = setDefaultCustomerAddress(database, customer.id, addressId);
+        return sendJson(res, 200, { addresses });
+      }
+
+      if (method === 'DELETE' && pathname.startsWith('/api/account/addresses/')) {
+        const { customer } = requireAuth(req);
+        const addressId = decodeURIComponent(
+          pathname.slice('/api/account/addresses/'.length)
+        );
+        const addresses = deleteCustomerAddress(database, customer.id, addressId);
+        return sendJson(res, 200, { addresses });
       }
 
       // =====================================================
@@ -329,6 +425,103 @@ export function createProjapotiServer({ db } = {}) {
         const body = await readJsonBody(req);
         const synced = syncGuestStateToCustomer(database, customer.id, body);
         return sendJson(res, 200, synced);
+      }
+
+      // =====================================================
+      // ORDER PLACEMENT, HISTORY, TRACKING & CANCELLATION
+      // =====================================================
+      if (method === 'POST' && pathname === '/api/orders') {
+        orderRateLimit(`place:${getClientIp(req)}`);
+        const auth = getOptionalAuth(req);
+        const body = await readJsonBody(req);
+        const result = await placeOrder(database, {
+          customer: auth ? auth.customer : null,
+          payload: body,
+        });
+        return sendJson(res, result.deduplicated ? 200 : 201, result);
+      }
+
+      if (method === 'GET' && pathname === '/api/orders') {
+        const { customer } = requireAuth(req);
+        const sp = urlObj.searchParams;
+        const result = listCustomerOrders(database, customer.id, {
+          status: sp.get('status') || 'all',
+          page: Number(sp.get('page') || 1),
+          limit: Number(sp.get('limit') || 10),
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (
+        method === 'POST' &&
+        pathname.startsWith('/api/orders/') &&
+        pathname.endsWith('/cancel')
+      ) {
+        const auth = getOptionalAuth(req);
+        const orderNumber = decodeURIComponent(
+          pathname.slice('/api/orders/'.length).replace(/\/cancel$/, '')
+        );
+        const body = await readJsonBody(req);
+        const result = await cancelCustomerOrder(database, {
+          orderNumber,
+          customer: auth ? auth.customer : null,
+          guestToken: body.guestToken || urlObj.searchParams.get('token') || '',
+          reason: body.reason || '',
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (method === 'GET' && pathname.startsWith('/api/orders/')) {
+        const auth = getOptionalAuth(req);
+        const orderNumber = decodeURIComponent(pathname.slice('/api/orders/'.length));
+        const guestToken =
+          urlObj.searchParams.get('token') ||
+          req.headers['x-guest-order-token']?.toString() ||
+          '';
+        const order = getAuthorizedOrder(database, {
+          orderNumber,
+          customer: auth ? auth.customer : null,
+          guestToken,
+        });
+        return sendJson(res, 200, { order });
+      }
+
+      // =====================================================
+      // PAYMENT GATEWAY CALLBACKS (Server-Side Verification)
+      // =====================================================
+      if (method === 'GET' && pathname === '/api/payments/bkash/callback') {
+        const params = Object.fromEntries(urlObj.searchParams.entries());
+        const order = await handleGatewayCallback(database, { provider: 'bkash', params });
+        res.writeHead(302, {
+          Location: `${SERVER_CONFIG.appOrigin}/order-confirmation/${encodeURIComponent(
+            order.orderNumber
+          )}`,
+        });
+        res.end();
+        return;
+      }
+
+      if (
+        (method === 'GET' || method === 'POST') &&
+        (pathname === '/api/payments/sslcommerz/callback' ||
+          pathname === '/api/payments/sslcommerz/ipn')
+      ) {
+        const bodyParams = method === 'POST' ? await readFormOrJsonBody(req) : {};
+        const params = {
+          ...Object.fromEntries(urlObj.searchParams.entries()),
+          ...bodyParams,
+        };
+        const order = await handleGatewayCallback(database, { provider: 'sslcommerz', params });
+        if (pathname.endsWith('/ipn')) {
+          return sendJson(res, 200, { ok: true, paymentStatus: order.paymentStatus });
+        }
+        res.writeHead(302, {
+          Location: `${SERVER_CONFIG.appOrigin}/order-confirmation/${encodeURIComponent(
+            order.orderNumber
+          )}`,
+        });
+        res.end();
+        return;
       }
 
       if (pathname.startsWith('/api/')) {

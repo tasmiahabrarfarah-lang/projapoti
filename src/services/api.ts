@@ -38,6 +38,169 @@ export interface GuestSyncPayload {
   guestWishlistIds: string[];
 }
 
+export interface DeliveryZone {
+  id: string;
+  slug: string;
+  name: string;
+  zoneType: 'inside_dhaka' | 'suburban_dhaka' | 'outside_dhaka' | 'custom';
+  deliveryCharge: number;
+  estimatedRange: string | null;
+  conditions: string | null;
+}
+
+export interface PaymentMethodCapability {
+  id: 'cod' | 'bkash' | 'sslcommerz' | 'nagad' | 'rocket';
+  name: string;
+  description: string;
+  available: boolean;
+  requiresExternalCredentials: boolean;
+  missingRequirements: string[];
+}
+
+export interface CheckoutConfigResponse {
+  countryCode: string;
+  currencyCode: string;
+  currencySymbol: string;
+  divisions: string[];
+  deliveryZones: DeliveryZone[];
+  paymentMethods: PaymentMethodCapability[];
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  alternativePhone: string;
+  division: string;
+  district: string;
+  area: string;
+  streetAddress: string;
+  postalCode: string;
+  deliveryInstructions: string;
+  countryCode: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AddressInputPayload {
+  label?: string;
+  recipientName: string;
+  phone: string;
+  alternativePhone?: string;
+  division: string;
+  district: string;
+  area: string;
+  streetAddress: string;
+  postalCode?: string;
+  deliveryInstructions?: string;
+  isDefault?: boolean;
+}
+
+export interface OrderPricingPreview {
+  items: {
+    productId: string;
+    productName: string;
+    productImage: string;
+    selectedVariations: SelectedVariations;
+    quantity: number;
+    unitPrice: number;
+    originalUnitPrice?: number;
+    itemSubtotal: number;
+  }[];
+  totalQuantity: number;
+  productSubtotal: number;
+  discountSavings: number;
+  deliveryZone: DeliveryZone;
+  deliveryCharge: number;
+  finalTotal: number;
+}
+
+export interface OrderItemSnapshot {
+  id: string;
+  productId: string;
+  productName: string;
+  productSlug: string;
+  productImage: string;
+  selectedVariations: SelectedVariations;
+  quantity: number;
+  unitPrice: number;
+  originalUnitPrice?: number;
+  discountAtPurchase: number;
+  itemSubtotal: number;
+}
+
+export interface OrderStatusHistoryEntry {
+  id: string;
+  orderStatus: string;
+  paymentStatus: string;
+  note: string;
+  actor: string;
+  createdAt: string;
+}
+
+export interface OrderPaymentRecord {
+  id: string;
+  provider: string;
+  method: string;
+  transactionRef: string | null;
+  providerPaymentId: string | null;
+  amount: number;
+  currency: string;
+  paymentStatus: string;
+  initiatedAt: string;
+  completedAt: string | null;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderNumber: string;
+  customerId: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  deliveryAddress: {
+    recipientName: string;
+    phone: string;
+    alternativePhone?: string;
+    division: string;
+    district: string;
+    area: string;
+    streetAddress: string;
+    postalCode?: string;
+    deliveryInstructions?: string;
+    countryCode: string;
+  };
+  deliveryZoneId: string;
+  deliveryZoneName: string;
+  deliveryCharge: number;
+  estimatedDeliveryText: string | null;
+  productSubtotal: number;
+  discountAmount: number;
+  finalTotal: number;
+  totalQuantity: number;
+  paymentMethod: 'cod' | 'bkash' | 'nagad' | 'rocket' | 'sslcommerz';
+  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Refunded' | 'Partially Refunded';
+  orderStatus:
+    | 'Pending Confirmation'
+    | 'Confirmed'
+    | 'Processing'
+    | 'Shipped'
+    | 'Out for Delivery'
+    | 'Delivered'
+    | 'Cancelled';
+  customerNotes: string;
+  cancellationReason: string | null;
+  cancelledAt: string | null;
+  canCancel: boolean;
+  items: OrderItemSnapshot[];
+  statusHistory: OrderStatusHistoryEntry[];
+  payments: OrderPaymentRecord[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -152,6 +315,29 @@ export const accountApi = {
     }),
 };
 
+export const addressApi = {
+  list: () => apiRequest<{ addresses: SavedAddress[] }>('/api/account/addresses'),
+  create: (payload: AddressInputPayload) =>
+    apiRequest<{ addresses: SavedAddress[] }>('/api/account/addresses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  update: (id: string, payload: AddressInputPayload) =>
+    apiRequest<{ addresses: SavedAddress[] }>(`/api/account/addresses/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  setDefault: (id: string) =>
+    apiRequest<{ addresses: SavedAddress[] }>(
+      `/api/account/addresses/${encodeURIComponent(id)}/default`,
+      { method: 'POST' }
+    ),
+  remove: (id: string) =>
+    apiRequest<{ addresses: SavedAddress[] }>(`/api/account/addresses/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+};
+
 export const customerStoreApi = {
   getWishlist: () => apiRequest<{ wishlist: ServerWishlistItem[] }>('/api/wishlist'),
   addWishlistItem: (productId: string, selectedVariations: SelectedVariations = {}) =>
@@ -190,4 +376,66 @@ export const customerStoreApi = {
       body: JSON.stringify(payload),
     }),
   clearCart: () => apiRequest<{ cart: ServerCartItem[] }>('/api/cart', { method: 'DELETE' }),
+};
+
+export const checkoutApi = {
+  getConfig: () => apiRequest<CheckoutConfigResponse>('/api/checkout/config'),
+  previewPricing: (payload: {
+    items: { productId: string; selectedVariations: SelectedVariations; quantity: number }[];
+    deliveryZoneId: string;
+  }) =>
+    apiRequest<OrderPricingPreview>('/api/checkout/preview', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const ordersApi = {
+  placeOrder: (payload: {
+    idempotencyKey: string;
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+    deliveryZoneId: string;
+    deliveryAddress: AddressInputPayload;
+    paymentMethod: string;
+    customerNotes?: string;
+    items: { productId: string; selectedVariations: SelectedVariations; quantity: number }[];
+  }) =>
+    apiRequest<{
+      order: OrderRecord;
+      guestAccessToken?: string | null;
+      deduplicated: boolean;
+      paymentRedirectUrl: string | null;
+      emailNotification: { delivered: boolean; reason?: string };
+    }>('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  list: (params: { status?: string; page?: number; limit?: number } = {}) => {
+    const sp = new URLSearchParams();
+    if (params.status) sp.set('status', params.status);
+    if (params.page) sp.set('page', String(params.page));
+    if (params.limit) sp.set('limit', String(params.limit));
+    return apiRequest<{
+      orders: OrderRecord[];
+      total: number;
+      page: number;
+      totalPages: number;
+    }>(`/api/orders?${sp.toString()}`);
+  },
+  getByOrderNumber: (orderNumber: string, guestToken?: string) => {
+    const query = guestToken ? `?token=${encodeURIComponent(guestToken)}` : '';
+    return apiRequest<{ order: OrderRecord }>(
+      `/api/orders/${encodeURIComponent(orderNumber)}${query}`
+    );
+  },
+  cancelOrder: (orderNumber: string, payload: { reason?: string; guestToken?: string } = {}) =>
+    apiRequest<{
+      order: OrderRecord;
+      emailNotification: { delivered: boolean; reason?: string };
+    }>(`/api/orders/${encodeURIComponent(orderNumber)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

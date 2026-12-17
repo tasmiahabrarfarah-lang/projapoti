@@ -45,4 +45,29 @@ export const SERVER_CONFIG = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.SMTP_FROM || 'Projapoti Boutique <no-reply@projapoti.example.com>',
   },
+  payments: {
+    bkash: {
+      baseUrl: process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+      appKey: process.env.BKASH_APP_KEY || '',
+      appSecret: process.env.BKASH_APP_SECRET || '',
+      username: process.env.BKASH_USERNAME || '',
+      password: process.env.BKASH_PASSWORD || '',
+    },
+    sslcommerz: {
+      storeId: process.env.SSLCOMMERZ_STORE_ID || '',
+      storePassword: process.env.SSLCOMMERZ_STORE_PASSWD || '',
+      isSandbox: process.env.SSLCOMMERZ_IS_SANDBOX !== 'false',
+    },
+    nagad: {
+      baseUrl: process.env.NAGAD_BASE_URL || '',
+      merchantId: process.env.NAGAD_MERCHANT_ID || '',
+      privateKey: process.env.NAGAD_MERCHANT_PRIVATE_KEY || '',
+      pgPublicKey: process.env.NAGAD_PG_PUBLIC_KEY || '',
+    },
+    rocket: {
+      baseUrl: process.env.ROCKET_BASE_URL || '',
+      merchantId: process.env.ROCKET_MERCHANT_ID || '',
+      apiKey: process.env.ROCKET_API_KEY || '',
+    },
+  },
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Info, Truck } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Truck } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { formatPrice } from '../utils/format';
 import { Button } from './Button';
@@ -40,7 +40,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({ totalUnits, subtotal }
       </div>
 
       <div className="cart-summary__actions">
-        <Button to="/checkout-preview" variant="primary" size="lg" fullWidth>
+        <Button to="/checkout" variant="primary" size="lg" fullWidth>
           <span>Proceed to Checkout</span>
           <ArrowRight size={17} aria-hidden="true" />
         </Button>
@@ -50,10 +50,10 @@ export const CartSummary: React.FC<CartSummaryProps> = ({ totalUnits, subtotal }
       </div>
 
       <p className="cart-summary__milestone-note">
-        <Info size={13} aria-hidden="true" />
+        <ShieldCheck size={14} aria-hidden="true" />
         <span>
-          Checkout &amp; payment options (Cash on Delivery / bKash / Nagad) will arrive in the next
-          milestone.
+          Prices, stock availability, and delivery charges are verified on our server before order
+          confirmation.
         </span>
       </p>
     </aside>

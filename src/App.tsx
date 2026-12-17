@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CatalogProvider } from './context/CatalogContext';
 import { StorefrontUIProvider } from './context/StorefrontUIContext';
 import { Layout } from './components/Layout';
@@ -7,13 +7,15 @@ import { AboutPage } from './pages/AboutPage';
 import { AccountPage } from './pages/AccountPage';
 import { CartPage } from './pages/CartPage';
 import { CategoryPage } from './pages/CategoryPage';
-import { CheckoutPlaceholderPage } from './pages/CheckoutPlaceholderPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { CollectionPage } from './pages/CollectionPage';
 import { ContactPage } from './pages/ContactPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { HomePage } from './pages/HomePage';
 import { InfoPage } from './pages/InfoPage';
 import { LoginPage } from './pages/LoginPage';
+import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
@@ -63,7 +65,13 @@ export const App: React.FC = () => {
               <Route path="/featured" element={<SpotlightPage mode="featured" />} />
               <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/cart" element={<CartPage />} />
-              <Route path="/checkout-preview" element={<CheckoutPlaceholderPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/checkout-preview" element={<Navigate to="/checkout" replace />} />
+              <Route
+                path="/order-confirmation/:orderNumber"
+                element={<OrderConfirmationPage />}
+              />
+              <Route path="/orders/:orderNumber" element={<OrderDetailPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />

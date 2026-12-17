@@ -81,6 +81,7 @@ interface StorefrontUIContextValue {
   ) => Promise<void>;
   removeFromCart: (cartKey: string) => Promise<void>;
   clearCart: () => Promise<void>;
+  resetCartStateAfterOrder: () => void;
 
   // Recently Viewed
   recentlyViewedIds: string[];
@@ -541,6 +542,14 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
     showToast('Shopping bag cleared.');
   }, [customer, showToast]);
 
+  const resetCartStateAfterOrder = useCallback(() => {
+    if (customer) {
+      setDbCartItems([]);
+    } else {
+      setGuestCartItems([]);
+    }
+  }, [customer]);
+
   const recordProductView = useCallback((productId: string) => {
     setRecentlyViewedIds((prev) => {
       const filtered = prev.filter((id) => id !== productId);
@@ -582,6 +591,7 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
       updateCartQuantity,
       removeFromCart,
       clearCart,
+      resetCartStateAfterOrder,
       recentlyViewedIds,
       recentlyViewedProducts,
       recordProductView,
@@ -612,6 +622,7 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
       updateCartQuantity,
       removeFromCart,
       clearCart,
+      resetCartStateAfterOrder,
       recentlyViewedIds,
       recentlyViewedProducts,
       recordProductView,

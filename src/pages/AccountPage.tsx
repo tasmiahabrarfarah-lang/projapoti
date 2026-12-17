@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -6,6 +6,9 @@ import {
   EyeOff,
   Heart,
   LogOut,
+  MapPin,
+  Package,
+  Plus,
   Shield,
   ShoppingBag,
   Trash2,
@@ -13,7 +16,14 @@ import {
 } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
-import { accountApi } from '../services/api';
+import {
+  accountApi,
+  addressApi,
+  checkoutApi,
+  OrderRecord,
+  ordersApi,
+  SavedAddress,
+} from '../services/api';
 import { getAvailabilityInfo } from '../utils/catalog';
 import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -21,8 +31,11 @@ import { ButterflyMark } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CartItemRow } from '../components/CartItemRow';
 import './AuthPages.css';
+import './OrderPages.css';
 
-type AccountTab = 'overview' | 'profile' | 'wishlist' | 'cart' | 'security';
+type AccountTab = 'overview' | 'orders' | 'addresses' | 'profile' | 'wishlist' | 'cart' | 'security';
+
+const ORDER_FILTERS = ['all', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] as const;
 
 export const AccountPage: React.FC = () => {
   const navigate = useNavigate();
@@ -52,6 +65,42 @@ export const AccountPage: React.FC = () => {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
 
+  // Orders state
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [ordersTotal, setOrdersTotal] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersTotalPages, setOrdersTotalPages] = useState(1);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [ordersLoading, setOrdersLoading] = useState(false);
+
+  // Saved addresses state
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [divisions, setDivisions] = useState<string[]>([
+    'Dhaka',
+    'Chattogram',
+    'Rajshahi',
+    'Khulna',
+    'Sylhet',
+    'Rangpur',
+    'Barishal',
+    'Mymensingh',
+  ]);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addrLabel, setAddrLabel] = useState('Home');
+  const [addrRecipient, setAddrRecipient] = useState('');
+  const [addrPhone, setAddrPhone] = useState('');
+  const [addrAltPhone, setAddrAltPhone] = useState('');
+  const [addrDivision, setAddrDivision] = useState('Dhaka');
+  const [addrDistrict, setAddrDistrict] = useState('Dhaka');
+  const [addrArea, setAddrArea] = useState('');
+  const [addrStreet, setAddrStreet] = useState('');
+  const [addrPostal, setAddrPostal] = useState('');
+  const [addrInstr, setAddrInstr] = useState('');
+  const [addrDefault, setAddrDefault] = useState(false);
+  const [addrError, setAddrError] = useState<string | null>(null);
+  const [addrSaving, setAddrSaving] = useState(false);
+
   // Security / change password state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -68,6 +117,40 @@ export const AccountPage: React.FC = () => {
     setPhone(customer.phone || '');
     setProfileImage(customer.profileImage || '');
   }, [customer]);
+
+  const loadOrders = useCallback(async (status: string, page: number) => {
+    setOrdersLoading(true);
+    try {
+      const res = await ordersApi.list({ status, page, limit: 6 });
+      setOrders(res.orders);
+      setOrdersTotal(res.total);
+      setOrdersTotalPages(res.totalPages);
+    } catch {
+      // ignore
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
+
+  const loadAddresses = useCallback(async () => {
+    try {
+      const [addrRes, cfgRes] = await Promise.all([addressApi.list(), checkoutApi.getConfig()]);
+      setAddresses(addrRes.addresses);
+      if (cfgRes.divisions.length > 0) setDivisions(cfgRes.divisions);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!customer) return;
+    void loadOrders(orderStatusFilter, ordersPage);
+  }, [customer, orderStatusFilter, ordersPage, loadOrders]);
+
+  useEffect(() => {
+    if (!customer) return;
+    void loadAddresses();
+  }, [customer, loadAddresses]);
 
   if (isAuthLoading) {
     return (
@@ -113,6 +196,70 @@ export const AccountPage: React.FC = () => {
       setProfileError(err instanceof Error ? err.message : 'Unable to update profile.');
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const openNewAddressForm = () => {
+    setEditingAddressId(null);
+    setAddrLabel('Home');
+    setAddrRecipient(customer.fullName);
+    setAddrPhone(customer.phone || '');
+    setAddrAltPhone('');
+    setAddrDivision('Dhaka');
+    setAddrDistrict('Dhaka');
+    setAddrArea('');
+    setAddrStreet('');
+    setAddrPostal('');
+    setAddrInstr('');
+    setAddrDefault(addresses.length === 0);
+    setAddrError(null);
+    setShowAddressForm(true);
+  };
+
+  const openEditAddressForm = (addr: SavedAddress) => {
+    setEditingAddressId(addr.id);
+    setAddrLabel(addr.label);
+    setAddrRecipient(addr.recipientName);
+    setAddrPhone(addr.phone);
+    setAddrAltPhone(addr.alternativePhone || '');
+    setAddrDivision(addr.division);
+    setAddrDistrict(addr.district);
+    setAddrArea(addr.area);
+    setAddrStreet(addr.streetAddress);
+    setAddrPostal(addr.postalCode || '');
+    setAddrInstr(addr.deliveryInstructions || '');
+    setAddrDefault(addr.isDefault);
+    setAddrError(null);
+    setShowAddressForm(true);
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddrError(null);
+    setAddrSaving(true);
+    try {
+      const payload = {
+        label: addrLabel,
+        recipientName: addrRecipient,
+        phone: addrPhone,
+        alternativePhone: addrAltPhone,
+        division: addrDivision,
+        district: addrDistrict,
+        area: addrArea,
+        streetAddress: addrStreet,
+        postalCode: addrPostal,
+        deliveryInstructions: addrInstr,
+        isDefault: addrDefault,
+      };
+      const res = editingAddressId
+        ? await addressApi.update(editingAddressId, payload)
+        : await addressApi.create(payload);
+      setAddresses(res.addresses);
+      setShowAddressForm(false);
+    } catch (err) {
+      setAddrError(err instanceof Error ? err.message : 'Unable to save address.');
+    } finally {
+      setAddrSaving(false);
     }
   };
 
@@ -167,7 +314,8 @@ export const AccountPage: React.FC = () => {
           </span>
           <h1 className="page-hero__title">Hello, {customer.fullName}</h1>
           <p className="page-hero__desc">
-            Manage your personal details, synced wishlist, shopping bag, and account security.
+            Manage your orders, saved Bangladesh addresses, personal details, synced wishlist, and
+            shopping bag.
           </p>
         </div>
       </section>
@@ -200,6 +348,26 @@ export const AccountPage: React.FC = () => {
                   <span className="account-nav__btn-left">
                     <ButterflyMark size={16} /> Overview
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className={`account-nav__btn ${activeTab === 'orders' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('orders')}
+                >
+                  <span className="account-nav__btn-left">
+                    <Package size={16} /> My Orders
+                  </span>
+                  <span className="account-nav__count">{ordersTotal}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`account-nav__btn ${activeTab === 'addresses' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('addresses')}
+                >
+                  <span className="account-nav__btn-left">
+                    <MapPin size={16} /> Saved Addresses
+                  </span>
+                  <span className="account-nav__count">{addresses.length}</span>
                 </button>
                 <button
                   type="button"
@@ -254,11 +422,16 @@ export const AccountPage: React.FC = () => {
                   <div>
                     <h2 className="account-panel__title">Account Overview</h2>
                     <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
-                      Your wishlist and shopping bag are synced to your account across devices.
+                      Your orders, saved addresses, wishlist, and shopping bag stay synced to your
+                      account.
                     </p>
                   </div>
 
                   <div className="account-overview-grid">
+                    <div className="account-stat-card">
+                      <span>Orders Placed</span>
+                      <strong>{ordersTotal}</strong>
+                    </div>
                     <div className="account-stat-card">
                       <span>Saved in Wishlist</span>
                       <strong>{wishlistProducts.length}</strong>
@@ -266,10 +439,6 @@ export const AccountPage: React.FC = () => {
                     <div className="account-stat-card">
                       <span>Items in Bag</span>
                       <strong>{totalCartUnits}</strong>
-                    </div>
-                    <div className="account-stat-card">
-                      <span>Bag Subtotal</span>
-                      <strong>{formatPrice(cartSubtotal)}</strong>
                     </div>
                   </div>
 
@@ -293,16 +462,368 @@ export const AccountPage: React.FC = () => {
                   </div>
 
                   <div className="account-quick-links">
-                    <Button variant="secondary" onClick={() => setActiveTab('profile')}>
-                      Edit Personal Info
+                    <Button variant="primary" onClick={() => setActiveTab('orders')}>
+                      My Orders ({ordersTotal})
                     </Button>
-                    <Button variant="outline" onClick={() => setActiveTab('wishlist')}>
-                      View Wishlist ({wishlistProducts.length})
+                    <Button variant="secondary" onClick={() => setActiveTab('addresses')}>
+                      Saved Addresses ({addresses.length})
                     </Button>
-                    <Button variant="primary" onClick={() => setActiveTab('cart')}>
-                      Manage Shopping Cart ({totalCartUnits})
+                    <Button variant="outline" onClick={() => setActiveTab('cart')}>
+                      Shopping Cart ({totalCartUnits})
                     </Button>
                   </div>
+                </>
+              )}
+
+              {activeTab === 'orders' && (
+                <>
+                  <div className="cart-items-header" style={{ marginBottom: 0 }}>
+                    <div>
+                      <h2 className="account-panel__title">My Orders</h2>
+                      <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
+                        Track status updates, view order snapshots, or cancel eligible orders.
+                      </p>
+                    </div>
+                    <Button to="/shop" variant="outline" size="sm">
+                      Shop Treasures
+                    </Button>
+                  </div>
+
+                  <div className="account-orders-filters" role="group" aria-label="Filter orders">
+                    {ORDER_FILTERS.map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        className={`spotlight-tab ${orderStatusFilter === status ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setOrderStatusFilter(status);
+                          setOrdersPage(1);
+                        }}
+                      >
+                        {status === 'all' ? 'All Orders' : status}
+                      </button>
+                    ))}
+                  </div>
+
+                  {ordersLoading ? (
+                    <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
+                      Loading your orders...
+                    </p>
+                  ) : orders.length === 0 ? (
+                    <div className="cart-empty">
+                      <ButterflyMark size={42} />
+                      <h3>No orders found</h3>
+                      <p>
+                        {orderStatusFilter === 'all'
+                          ? 'Once you place an order on Projapoti, it will appear right here.'
+                          : `No orders in "${orderStatusFilter}" status.`}
+                      </p>
+                      <Button to="/shop" variant="primary">
+                        Explore the Shop
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="account-orders-list">
+                        {orders.map((ord) => (
+                          <article key={ord.id} className="account-order-row">
+                            <div className="account-order-row__main">
+                              <strong>#{ord.orderNumber}</strong>
+                              <span>
+                                {new Date(ord.createdAt).toLocaleDateString('en-BD', {
+                                  dateStyle: 'medium',
+                                })}{' '}
+                                · {ord.totalQuantity}{' '}
+                                {ord.totalQuantity === 1 ? 'item' : 'items'} ·{' '}
+                                {ord.paymentMethod.toUpperCase()} ({ord.paymentStatus})
+                              </span>
+                              <span>Status: {ord.orderStatus}</span>
+                            </div>
+
+                            <div className="account-order-row__right">
+                              <span className="account-order-row__total">
+                                {formatPrice(ord.finalTotal)}
+                              </span>
+                              <Button
+                                to={`/orders/${encodeURIComponent(ord.orderNumber)}`}
+                                variant="secondary"
+                                size="sm"
+                              >
+                                View Details
+                              </Button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+
+                      {ordersTotalPages > 1 && (
+                        <div className="catalog-pagination">
+                          <button
+                            type="button"
+                            className="catalog-page-btn"
+                            disabled={ordersPage <= 1}
+                            onClick={() => setOrdersPage((p) => p - 1)}
+                          >
+                            Previous
+                          </button>
+                          <span style={{ fontSize: 'var(--text-xs)' }}>
+                            Page {ordersPage} of {ordersTotalPages}
+                          </span>
+                          <button
+                            type="button"
+                            className="catalog-page-btn"
+                            disabled={ordersPage >= ordersTotalPages}
+                            onClick={() => setOrdersPage((p) => p + 1)}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'addresses' && (
+                <>
+                  <div className="cart-items-header" style={{ marginBottom: 0 }}>
+                    <div>
+                      <h2 className="account-panel__title">Saved Addresses</h2>
+                      <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
+                        Manage your delivery addresses across Dhaka and nationwide Bangladesh.
+                      </p>
+                    </div>
+                    <Button variant="primary" size="sm" onClick={openNewAddressForm}>
+                      <Plus size={15} /> Add Address
+                    </Button>
+                  </div>
+
+                  {showAddressForm && (
+                    <form
+                      className="checkout-card"
+                      style={{ backgroundColor: 'var(--color-ivory)' }}
+                      onSubmit={handleSaveAddress}
+                      noValidate
+                    >
+                      <h3>{editingAddressId ? 'Edit Saved Address' : 'New Delivery Address'}</h3>
+                      {addrError && (
+                        <div className="auth-alert auth-alert--error">{addrError}</div>
+                      )}
+                      <div className="checkout-grid-3">
+                        <div className="auth-field">
+                          <label htmlFor="book-label">Label</label>
+                          <input
+                            id="book-label"
+                            type="text"
+                            className="auth-input"
+                            value={addrLabel}
+                            onChange={(e) => setAddrLabel(e.target.value)}
+                            placeholder="Home / Office"
+                          />
+                        </div>
+                        <div className="auth-field">
+                          <label htmlFor="book-recipient">Recipient Name</label>
+                          <input
+                            id="book-recipient"
+                            type="text"
+                            className="auth-input"
+                            value={addrRecipient}
+                            onChange={(e) => setAddrRecipient(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <div className="auth-field">
+                          <label htmlFor="book-phone">Phone</label>
+                          <input
+                            id="book-phone"
+                            type="tel"
+                            className="auth-input"
+                            value={addrPhone}
+                            onChange={(e) => setAddrPhone(e.target.value)}
+                            placeholder="017XXXXXXXX"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="checkout-grid-3">
+                        <div className="auth-field">
+                          <label htmlFor="book-div">Division</label>
+                          <select
+                            id="book-div"
+                            className="auth-input"
+                            value={addrDivision}
+                            onChange={(e) => setAddrDivision(e.target.value)}
+                          >
+                            {divisions.map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="auth-field">
+                          <label htmlFor="book-dist">District</label>
+                          <input
+                            id="book-dist"
+                            type="text"
+                            className="auth-input"
+                            value={addrDistrict}
+                            onChange={(e) => setAddrDistrict(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <div className="auth-field">
+                          <label htmlFor="book-area">Area / Thana</label>
+                          <input
+                            id="book-area"
+                            type="text"
+                            className="auth-input"
+                            value={addrArea}
+                            onChange={(e) => setAddrArea(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="auth-field">
+                        <label htmlFor="book-street">Detailed Street Address</label>
+                        <input
+                          id="book-street"
+                          type="text"
+                          className="auth-input"
+                          value={addrStreet}
+                          onChange={(e) => setAddrStreet(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="checkout-grid-2">
+                        <div className="auth-field">
+                          <label htmlFor="book-postal">Postal Code (Optional)</label>
+                          <input
+                            id="book-postal"
+                            type="text"
+                            className="auth-input"
+                            value={addrPostal}
+                            onChange={(e) => setAddrPostal(e.target.value)}
+                          />
+                        </div>
+                        <div className="auth-field">
+                          <label htmlFor="book-instr">Delivery Instructions (Optional)</label>
+                          <input
+                            id="book-instr"
+                            type="text"
+                            className="auth-input"
+                            value={addrInstr}
+                            onChange={(e) => setAddrInstr(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <label className="auth-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={addrDefault}
+                          onChange={(e) => setAddrDefault(e.target.checked)}
+                        />
+                        <span>Set as default delivery address</span>
+                      </label>
+
+                      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                        <Button type="submit" variant="primary" disabled={addrSaving}>
+                          {addrSaving ? 'Saving...' : 'Save Address'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowAddressForm(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+
+                  {addresses.length === 0 && !showAddressForm ? (
+                    <div className="cart-empty">
+                      <MapPin size={38} color="#4F92BA" />
+                      <h3>No saved addresses yet</h3>
+                      <p>Save a Dhaka or nationwide address for faster one-tap checkout.</p>
+                      <Button variant="primary" onClick={openNewAddressForm}>
+                        Add Your First Address
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="saved-addresses-grid">
+                      {addresses.map((addr) => (
+                        <article key={addr.id} className="saved-address-tile" style={{ cursor: 'default' }}>
+                          <div className="saved-address-tile__body">
+                            <div className="saved-address-tile__top">
+                              <strong>
+                                <MapPin size={14} /> {addr.label}
+                              </strong>
+                              {addr.isDefault && (
+                                <span className="saved-address-tile__badge">Default</span>
+                              )}
+                            </div>
+                            <span>
+                              {addr.recipientName} · {addr.phone}
+                            </span>
+                            <small>
+                              {addr.streetAddress}, {addr.area}, {addr.district}, {addr.division}
+                            </small>
+                            <div
+                              style={{
+                                display: 'flex',
+                                gap: '0.6rem',
+                                flexWrap: 'wrap',
+                                marginTop: '0.5rem',
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="auth-link"
+                                style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: '0.75rem' }}
+                                onClick={() => openEditAddressForm(addr)}
+                              >
+                                Edit
+                              </button>
+                              {!addr.isDefault && (
+                                <button
+                                  type="button"
+                                  className="auth-link"
+                                  style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: '0.75rem' }}
+                                  onClick={async () => {
+                                    const res = await addressApi.setDefault(addr.id);
+                                    setAddresses(res.addresses);
+                                  }}
+                                >
+                                  Set Default
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                style={{
+                                  border: 'none',
+                                  background: 'none',
+                                  padding: 0,
+                                  cursor: 'pointer',
+                                  fontSize: '0.75rem',
+                                  color: 'var(--color-danger)',
+                                }}
+                                onClick={async () => {
+                                  const res = await addressApi.remove(addr.id);
+                                  setAddresses(res.addresses);
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
 
@@ -505,8 +1026,8 @@ export const AccountPage: React.FC = () => {
                         ))}
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                        <Button to="/cart" variant="primary">
-                          Open Full Cart Summary
+                        <Button to="/checkout" variant="primary">
+                          Proceed to Checkout
                         </Button>
                       </div>
                     </>

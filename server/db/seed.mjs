@@ -5,7 +5,79 @@ import { getDatabase } from './database.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export const DEFAULT_DELIVERY_ZONES = [
+  {
+    id: 'zone_inside_dhaka',
+    slug: 'inside-dhaka',
+    name: 'Inside Dhaka City',
+    zoneType: 'inside_dhaka',
+    deliveryCharge: 70,
+    estimatedRange: '',
+    conditions: 'Standard courier coverage within Dhaka metropolitan areas.',
+    sortOrder: 1,
+  },
+  {
+    id: 'zone_dhaka_suburbs',
+    slug: 'dhaka-suburbs',
+    name: 'Dhaka Suburbs (Savar / Gazipur / Keraniganj / Narayanganj)',
+    zoneType: 'suburban_dhaka',
+    deliveryCharge: 110,
+    estimatedRange: '',
+    conditions: 'Applies to Savar, Ashulia, Gazipur, Keraniganj, and Narayanganj.',
+    sortOrder: 2,
+  },
+  {
+    id: 'zone_outside_dhaka',
+    slug: 'outside-dhaka',
+    name: 'Outside Dhaka (Nationwide Bangladesh)',
+    zoneType: 'outside_dhaka',
+    deliveryCharge: 130,
+    estimatedRange: '',
+    conditions: 'Nationwide courier delivery across all 64 districts of Bangladesh.',
+    sortOrder: 3,
+  },
+];
+
+export function seedDeliveryZones(db, { force = false } = {}) {
+  const count = db.prepare('SELECT COUNT(*) AS count FROM delivery_zones').get().count;
+  if (count > 0 && !force) return { seeded: false, zones: count };
+
+  const now = new Date().toISOString();
+  const stmt = db.prepare(`
+    INSERT INTO delivery_zones (
+      id, slug, name, zone_type, delivery_charge, estimated_range, conditions, sort_order, is_active, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      slug = excluded.slug,
+      name = excluded.name,
+      zone_type = excluded.zone_type,
+      delivery_charge = excluded.delivery_charge,
+      estimated_range = excluded.estimated_range,
+      conditions = excluded.conditions,
+      sort_order = excluded.sort_order,
+      updated_at = excluded.updated_at
+  `);
+
+  for (const z of DEFAULT_DELIVERY_ZONES) {
+    stmt.run(
+      z.id,
+      z.slug,
+      z.name,
+      z.zoneType,
+      z.deliveryCharge,
+      z.estimatedRange || null,
+      z.conditions || null,
+      z.sortOrder,
+      now,
+      now
+    );
+  }
+
+  return { seeded: true, zones: DEFAULT_DELIVERY_ZONES.length };
+}
+
 export function seedCatalog(db, { force = false } = {}) {
+  seedDeliveryZones(db, { force });
   const existingCount = db.prepare('SELECT COUNT(*) AS count FROM products').get().count;
   if (existingCount > 0 && !force) {
     return { seeded: false, products: existingCount };
