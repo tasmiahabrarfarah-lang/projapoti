@@ -69,9 +69,9 @@ export const SERVER_CONFIG = {
   sessionCookieName: 'projapoti_session',
   adminSessionCookieName: 'projapoti_admin_session',
   adminSeed: {
-    email: process.env.ADMIN_SEED_EMAIL || '',
+    email: (process.env.ADMIN_SEED_EMAIL || '').trim(),
     password: process.env.ADMIN_SEED_PASSWORD || '',
-    fullName: process.env.ADMIN_SEED_NAME || 'Projapoti Owner',
+    fullName: (process.env.ADMIN_SEED_NAME || 'Projapoti Owner').trim(),
   },
   countryCode: process.env.COUNTRY_CODE || 'US',
   currencyCode: process.env.CURRENCY_CODE || 'USD',

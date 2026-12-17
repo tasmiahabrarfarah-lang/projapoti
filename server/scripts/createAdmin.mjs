@@ -47,4 +47,6 @@ console.log('Super Admin initialized successfully:', {
   id: admin.id,
   email: admin.email,
   role: admin.role,
+  databaseDriver: db.driver || 'sqlite',
 });
+await db.close();
