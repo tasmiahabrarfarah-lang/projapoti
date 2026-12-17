@@ -79,7 +79,7 @@ function encodeTursoArg(val) {
     if (!Number.isFinite(val)) return { type: 'null' };
     return Number.isInteger(val)
       ? { type: 'integer', value: String(val) }
-      : { type: 'float', value: String(val) };
+      : { type: 'float', value: val };
   }
   if (Buffer.isBuffer(val)) {
     return { type: 'blob', value: val.toString('base64') };
