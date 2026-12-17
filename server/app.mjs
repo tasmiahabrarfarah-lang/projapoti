@@ -222,19 +222,23 @@ export function createProjapotiServer({ db } = {}) {
       SERVER_CONFIG.forceHttps &&
       req.headers['x-forwarded-proto'] === 'http'
     ) {
-      const targetUrl = `${SERVER_CONFIG.appOrigin.replace(/^http:/, 'https:')}${req.url || '/'}`;
+      const host = req.headers.host;
+      const targetUrl = host
+        ? `https://${host}${req.url || '/'}`
+        : `${SERVER_CONFIG.appOrigin.replace(/^http:/, 'https:')}${req.url || '/'}`;
       res.writeHead(301, { Location: targetUrl });
       res.end();
       return;
     }
 
-    const reqOrigin = req.headers.origin;
-    const corsOriginAllowed = Boolean(reqOrigin && reqOrigin === SERVER_CONFIG.appOrigin);
+    const reqOrigin = req.headers.origin ? String(req.headers.origin).trim().replace(/\/+$/, '') : '';
+    const allowedOrigins = SERVER_CONFIG.allowedOrigins || [SERVER_CONFIG.appOrigin];
+    const corsOriginAllowed = Boolean(reqOrigin && allowedOrigins.includes(reqOrigin));
     if (method === 'OPTIONS' && pathname.startsWith('/api/')) {
       res.writeHead(corsOriginAllowed ? 204 : 403, {
         ...(corsOriginAllowed
           ? {
-              'Access-Control-Allow-Origin': SERVER_CONFIG.appOrigin,
+              'Access-Control-Allow-Origin': reqOrigin,
               'Access-Control-Allow-Credentials': 'true',
               'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
               'Access-Control-Allow-Headers': 'Content-Type,X-Guest-Order-Token',
@@ -248,7 +252,7 @@ export function createProjapotiServer({ db } = {}) {
     }
 
     if (corsOriginAllowed && pathname.startsWith('/api/')) {
-      res.setHeader('Access-Control-Allow-Origin', SERVER_CONFIG.appOrigin);
+      res.setHeader('Access-Control-Allow-Origin', reqOrigin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
     }

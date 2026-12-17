@@ -23,7 +23,25 @@ if (!sessionSecret) {
   sessionSecret = crypto.randomBytes(32).toString('hex');
 }
 
-const appOrigin = (process.env.APP_ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+function normalizeOrigin(raw) {
+  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return trimmed;
+  }
+}
+
+const rawOrigins = [
+  ...(process.env.APP_ORIGIN || 'http://localhost:5173').split(','),
+  ...(process.env.ALLOWED_ORIGINS || '').split(','),
+]
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set(rawOrigins.length > 0 ? rawOrigins : ['http://localhost:5173']));
+const appOrigin = allowedOrigins[0];
 const isHttpsOrigin = /^https:\/\//i.test(appOrigin);
 
 export const SERVER_CONFIG = {
@@ -36,6 +54,7 @@ export const SERVER_CONFIG = {
     (nodeEnv === 'production' && isHttpsOrigin && Boolean(process.env.RENDER || process.env.CROSS_ORIGIN_COOKIES !== 'false')),
   port: Number(process.env.PORT || 4000),
   appOrigin,
+  allowedOrigins,
   databasePath: path.resolve(
     projectRoot,
     process.env.DATABASE_PATH || './data/projapoti.db'

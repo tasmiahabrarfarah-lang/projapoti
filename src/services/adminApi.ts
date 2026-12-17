@@ -149,14 +149,24 @@ export interface AdminDeliveryZone extends DeliveryZone {
 }
 
 async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(resolveApiUrl(path), {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-    ...init,
-  });
+  const targetUrl = resolveApiUrl(path);
+  let res: Response;
+  try {
+    res = await fetch(targetUrl, {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init.headers || {}),
+      },
+      ...init,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      `Unable to reach the backend (${API_BASE_URL_DISPLAY()}). Check that your Render server is awake, VITE_API_BASE_URL is correct, and Render APP_ORIGIN includes ${typeof window !== 'undefined' ? window.location.origin : 'this site'}.`,
+      'NETWORK_OR_CORS_ERROR'
+    );
+  }
 
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
@@ -176,6 +186,11 @@ async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T>
     );
   }
   return data as T;
+}
+
+function API_BASE_URL_DISPLAY(): string {
+  const base = (import.meta.env.VITE_API_BASE_URL || '').trim();
+  return base || 'same origin';
 }
 
 export const adminAuthApi = {

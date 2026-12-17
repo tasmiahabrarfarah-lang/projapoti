@@ -21,14 +21,15 @@ function sha256File(filePath) {
 
 export async function createBackup({
   backupRoot = path.join(projectRoot, 'backups'),
-  dbPath = SERVER_CONFIG.databasePath,
+  dbPath,
   uploadsDir = SERVER_CONFIG.uploadsDir,
 } = {}) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const destDir = path.join(backupRoot, `projapoti-${stamp}`);
   fs.mkdirSync(destDir, { recursive: true });
 
-  const usingTurso = Boolean(SERVER_CONFIG.turso.url && SERVER_CONFIG.turso.authToken);
+  const resolvedDbPath = dbPath || SERVER_CONFIG.databasePath;
+  const usingTurso = !dbPath && Boolean(SERVER_CONFIG.turso.url && SERVER_CONFIG.turso.authToken);
   let manifestDbInfo = {};
 
   if (usingTurso) {
@@ -59,11 +60,11 @@ export async function createBackup({
       await db.close();
     }
   } else {
-    if (!fs.existsSync(dbPath)) {
-      throw new Error(`Database file does not exist at ${dbPath}`);
+    if (!fs.existsSync(resolvedDbPath)) {
+      throw new Error(`Database file does not exist at ${resolvedDbPath}`);
     }
     const destDb = path.join(destDir, 'projapoti.db');
-    const db = new DatabaseSync(dbPath);
+    const db = new DatabaseSync(resolvedDbPath);
     try {
       // Atomic online SQLite snapshot safe under active WAL traffic
       const escapedPath = destDb.replace(/'/g, "''");

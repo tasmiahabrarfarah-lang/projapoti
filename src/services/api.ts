@@ -226,14 +226,23 @@ export function resolveApiUrl(path: string): string {
 }
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(resolveApiUrl(path), {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-    ...init,
-  });
+  let res: Response;
+  try {
+    res = await fetch(resolveApiUrl(path), {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init.headers || {}),
+      },
+      ...init,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      `Unable to reach the backend (${API_BASE_URL || 'same origin'}). Check that the Render server is awake and APP_ORIGIN includes this site.`,
+      'NETWORK_OR_CORS_ERROR'
+    );
+  }
 
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {

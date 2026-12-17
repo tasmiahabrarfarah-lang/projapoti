@@ -291,14 +291,14 @@ class TursoPipelineClient {
   }
 }
 
-export function openDatabase(dbPath = SERVER_CONFIG.databasePath) {
-  if (dbPath !== ':memory:' && SERVER_CONFIG.turso.url && SERVER_CONFIG.turso.authToken) {
+export function openDatabase(dbPath) {
+  if (!dbPath && SERVER_CONFIG.turso.url && SERVER_CONFIG.turso.authToken) {
     return new TursoPipelineClient({
       url: SERVER_CONFIG.turso.url,
       authToken: SERVER_CONFIG.turso.authToken,
     });
   }
-  return new LocalSqliteDatabase(dbPath);
+  return new LocalSqliteDatabase(dbPath || SERVER_CONFIG.databasePath);
 }
 
 export async function runMigrations(db) {
