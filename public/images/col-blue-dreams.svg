@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bgDreams" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4FAFE"/>
+      <stop offset="55%" stop-color="#E7F4FC"/>
+      <stop offset="100%" stop-color="#CFE8F8"/>
+    </linearGradient>
+    <filter id="drShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#4F92BA" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bgDreams)"/>
+  <!-- Soft clouds -->
+  <circle cx="150" cy="140" r="85" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="220" cy="155" r="70" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="630" cy="460" r="95" fill="#FFFFFF" opacity="0.5"/>
+  <g filter="url(#drShadow)">
+    <!-- Cloud trinket dish -->
+    <path d="M180 390C180 360 212 340 245 348C262 325 304 325 322 348C354 340 385 362 385 390C385 418 358 432 282 432C206 432 180 418 180 390Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="2.5"/>
+    <!-- Sky-blue notebook -->
+    <rect x="425" y="135" width="235" height="320" rx="18" transform="rotate(8 542 295)" fill="#B9DDF3" stroke="#78B5D8" stroke-width="2"/>
+    <rect x="454" y="164" width="178" height="262" rx="12" transform="rotate(8 542 295)" stroke="#D8BC7C" stroke-width="2" fill="none"/>
+    <!-- Porcelain teacup on saucer -->
+    <ellipse cx="290" cy="245" rx="85" ry="26" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="2"/>
+    <path d="M225 182H355C355 225 332 248 290 248C248 248 225 225 225 182Z" fill="#FFFCF7" stroke="#95C8E8" stroke-width="2.2"/>
+    <ellipse cx="290" cy="182" rx="65" ry="14" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="2"/>
+  </g>
+  <!-- Butterflies -->
+  <g transform="translate(544 292) rotate(8)">
+    <path d="M-2 0C-12 -24 -40 -28 -44 -16C-48 -4 -28 12 -14 14Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="2"/>
+    <path d="M2 0C12 -24 40 -28 44 -16C48 -4 28 12 14 14Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="2"/>
+    <path d="M-2 5C-14 8 -28 18 -22 28C-16 38 -5 30 -2 18Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="1.8"/>
+    <path d="M2 5C14 8 28 18 22 28C16 38 5 30 2 18Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="1.8"/>
+    <ellipse cx="0" cy="8" rx="2.4" ry="12" fill="#D8BC7C"/>
+  </g>
+  <path d="M162 290L166 300L176 304L166 308L162 318L158 308L148 304L158 300Z" fill="#D8BC7C"/>
+  <path d="M676 150L680 160L690 164L680 168L676 178L672 168L662 164L672 160Z" fill="#D8BC7C"/>
+</svg>

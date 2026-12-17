@@ -1,0 +1,46 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-slate-900);
+  color: var(--color-white);
+  border-radius: 0 0 var(--radius-sm) 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.store-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 95;
+  max-width: min(380px, calc(100vw - 2rem));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1.15rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-slate-900);
+  color: var(--color-ivory);
+  border: 1px solid var(--color-gold-400);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  animation: fadeSlideUp 220ms var(--ease-boutique) both;
+}

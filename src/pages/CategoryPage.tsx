@@ -1,0 +1,109 @@
+import React from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useCatalog } from '../context/CatalogContext';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { Button } from '../components/Button';
+import { CatalogExplorer } from '../components/CatalogExplorer';
+import { CatalogStatusState } from '../components/CatalogStatusState';
+import { ButterflyMark } from '../components/BrandLogo';
+import './Pages.css';
+
+export const CategoryPage: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { products, categories, getCategoryBySlug, isLoading, error, reloadCatalog } = useCatalog();
+
+  if (isLoading || error) {
+    return (
+      <div className="page-container">
+        <CatalogStatusState isLoading={isLoading} error={error} onRetry={reloadCatalog} />
+      </div>
+    );
+  }
+
+  const category = slug ? getCategoryBySlug(slug) : undefined;
+
+  if (!category) {
+    return (
+      <div className="page-container">
+        <section className="section">
+          <div className="container">
+            <div className="not-found-card">
+              <ButterflyMark size={44} />
+              <h1>Category Not Found</h1>
+              <p>
+                The category you are looking for isn&apos;t available right now. Explore our full
+                collection or choose one of our aisles below.
+              </p>
+              <Button to="/shop" variant="primary">
+                Browse All Treasures
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const categoryProductsCount = products.filter((p) => p.categorySlug === category.slug).length;
+
+  return (
+    <div className="page-container">
+      <section className="category-banner">
+        <div className="container">
+          <Breadcrumbs
+            items={[
+              { label: 'Home', to: '/' },
+              { label: 'Shop', to: '/shop' },
+              { label: category.name },
+            ]}
+          />
+
+          <div className="category-banner__card">
+            <div className="category-banner__copy">
+              <span className="category-banner__bengali" lang="bn">
+                {category.bengaliTag} · {categoryProductsCount}{' '}
+                {categoryProductsCount === 1 ? 'treasure' : 'treasures'} ·{' '}
+                {category.subcategories.length} subcategories
+              </span>
+              <h1 className="category-banner__title">{category.name}</h1>
+              <p className="category-banner__desc">{category.description}</p>
+            </div>
+
+            <div className="category-banner__media">
+              <img src={category.image} alt={category.name} className="category-banner__img" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section page-body">
+        <div className="container">
+          <CatalogExplorer
+            key={category.slug}
+            products={products}
+            lockedCategorySlug={category.slug}
+            emptyTitle={`No matching items in ${category.name}`}
+            emptyMessage={`We couldn't find items matching your selected filters in ${category.name}. Clear a filter or explore our other aisles below.`}
+          />
+
+          <div className="other-categories">
+            <h2 className="other-categories__heading">Explore Other Aisles</h2>
+            <div className="other-categories__pills">
+              {categories
+                .filter((c) => c.slug !== category.slug)
+                .map((other) => (
+                  <Link
+                    key={other.id}
+                    to={`/category/${other.slug}`}
+                    className="other-categories__pill"
+                  >
+                    {other.name}
+                  </Link>
+                ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};

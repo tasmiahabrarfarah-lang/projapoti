@@ -1,0 +1,94 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  user-select: none;
+}
+
+.projapoti-butterfly {
+  flex-shrink: 0;
+  transition: transform var(--transition-base);
+}
+
+.brand-logo:hover .projapoti-butterfly {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.brand-logo__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brand-logo__wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.brand-logo--light .brand-logo__wordmark {
+  background: linear-gradient(135deg, #b89347 0%, #d8bc7c 45%, #a27e36 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-logo--dark .brand-logo__wordmark {
+  color: var(--color-gold-200);
+}
+
+.brand-logo__bengali {
+  font-family: var(--font-bengali);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.brand-logo--light .brand-logo__bengali {
+  color: var(--color-sky-700);
+}
+
+.brand-logo--dark .brand-logo__bengali {
+  color: var(--color-sky-200);
+}
+
+.brand-logo__sub {
+  margin-top: 0.2rem;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.brand-logo--light .brand-logo__sub {
+  color: var(--color-sky-600);
+}
+
+.brand-logo--dark .brand-logo__sub {
+  color: var(--color-sky-300);
+}
+
+.brand-logo--crest {
+  justify-content: center;
+}
+
+.brand-crest-frame {
+  width: 170px;
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  background: var(--color-ivory);
+  border: 1px solid var(--color-border-gold);
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-crest-img {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--radius-lg) - 4px);
+}

@@ -1,0 +1,93 @@
+.category-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-soft);
+  padding: 0.7rem;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-gold-400);
+}
+
+.category-card__media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--color-ivory);
+}
+
+.category-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.category-card:hover .category-card__img {
+  transform: scale(1.06);
+}
+
+.category-card__content {
+  padding: 0.85rem 0.45rem 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.category-card__bengali {
+  font-family: var(--font-bengali);
+  font-size: 0.72rem;
+  color: var(--color-gold-600);
+  letter-spacing: 0.02em;
+}
+
+.category-card__title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+.category-card__subrow {
+  margin-top: 0.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.category-card__count {
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+.category-card__arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--color-sky-100);
+  color: var(--color-sky-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.category-card:hover .category-card__arrow {
+  background-color: var(--color-sky-500);
+  color: var(--color-white);
+  transform: translateX(2px);
+}

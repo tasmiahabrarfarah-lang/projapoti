@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgPen" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7F1E5"/>
+    </radialGradient>
+    <filter id="pShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgPen)"/>
+  <g filter="url(#pShadow)">
+    <!-- Memo pad -->
+    <rect x="135" y="150" width="235" height="310" rx="16" transform="rotate(-6 252 305)" fill="#FFFCF7" stroke="#E4CF99" stroke-width="2.2"/>
+    <line x1="168" y1="220" x2="335" y2="202" stroke="#E7F4FC" stroke-width="3"/>
+    <line x1="173" y1="265" x2="340" y2="247" stroke="#E7F4FC" stroke-width="3"/>
+    <line x1="178" y1="310" x2="345" y2="292" stroke="#E7F4FC" stroke-width="3"/>
+    <!-- Trio of pastel Japanese gel pens -->
+    <g transform="translate(340 310) rotate(12)">
+      <rect x="-12" y="-150" width="24" height="270" rx="12" fill="#B9DDF3" stroke="#78B5D8" stroke-width="1.8"/>
+      <rect x="-12" y="-75" width="24" height="12" fill="#D8BC7C"/>
+      <path d="M-8 120L0 148L8 120Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(396 318) rotate(12)">
+      <rect x="-12" y="-150" width="24" height="270" rx="12" fill="#E7F4FC" stroke="#95C8E8" stroke-width="1.8"/>
+      <rect x="-12" y="-75" width="24" height="12" fill="#D8BC7C"/>
+      <path d="M-8 120L0 148L8 120Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(452 326) rotate(12)">
+      <rect x="-12" y="-150" width="24" height="270" rx="12" fill="#FAF3E0" stroke="#D8BC7C" stroke-width="1.8"/>
+      <rect x="-12" y="-75" width="24" height="12" fill="#D8BC7C"/>
+      <path d="M-8 120L0 148L8 120Z" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="1.5"/>
+    </g>
+  </g>
+  <path d="M138 148L141 156L149 159L141 162L138 170L135 162L127 159L135 156Z" fill="#D8BC7C"/>
+</svg>

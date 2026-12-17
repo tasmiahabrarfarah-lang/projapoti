@@ -1,0 +1,107 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn--sm {
+  padding: 0.5rem 1.05rem;
+  font-size: var(--text-xs);
+}
+
+.btn--md {
+  padding: 0.75rem 1.5rem;
+  font-size: var(--text-sm);
+}
+
+.btn--lg {
+  padding: 0.92rem 1.9rem;
+  font-size: var(--text-base);
+}
+
+.btn--full {
+  width: 100%;
+}
+
+/* Primary: Refined Sky Blue */
+.btn--primary {
+  background: linear-gradient(135deg, var(--color-sky-500) 0%, var(--color-sky-600) 100%);
+  color: var(--color-white);
+  box-shadow: 0 6px 18px rgba(79, 146, 186, 0.25);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6baad0 0%, #4385ad 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(79, 146, 186, 0.32);
+}
+
+/* Gold: Champagne Metallic */
+.btn--gold {
+  background: linear-gradient(135deg, #e2cb91 0%, #d4b46b 55%, #c19e52 100%);
+  color: var(--color-slate-900);
+  box-shadow: var(--shadow-gold-glow);
+}
+
+.btn--gold:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(216, 188, 124, 0.38);
+}
+
+/* Secondary: Powder Blue Soft Pill */
+.btn--secondary {
+  background-color: var(--color-sky-100);
+  color: var(--color-sky-700);
+  border-color: var(--color-sky-300);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background-color: var(--color-sky-200);
+  border-color: var(--color-sky-500);
+}
+
+/* Outline: Ivory + Gold Border */
+.btn--outline {
+  background-color: rgba(255, 252, 247, 0.85);
+  color: var(--color-slate-900);
+  border-color: var(--color-gold-400);
+}
+
+.btn--outline:hover:not(:disabled) {
+  background-color: var(--color-gold-100);
+  border-color: var(--color-gold-500);
+  transform: translateY(-1px);
+}
+
+/* Ghost */
+.btn--ghost {
+  background-color: transparent;
+  color: var(--color-sky-700);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background-color: var(--color-sky-100);
+}

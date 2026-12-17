@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#FFFCF7"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="14" stroke="#D8BC7C" stroke-width="1.75"/>
+  <!-- Upper wings -->
+  <path
+    d="M31.5 31.5C27.5 18 14 13 10.5 17.5C7 22 11.5 31 21 33.5C25.5 34.7 29.5 33.5 31.5 31.5Z"
+    fill="#B9DDF3"
+    stroke="#C9A85C"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M32.5 31.5C36.5 18 50 13 53.5 17.5C57 22 52.5 31 43 33.5C38.5 34.7 34.5 33.5 32.5 31.5Z"
+    fill="#B9DDF3"
+    stroke="#C9A85C"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <!-- Lower wings -->
+  <path
+    d="M31.5 33.5C25 34.5 16 39 17.5 45.5C19 52 28 49 30.5 41.5C31.2 39 31.6 36 31.5 33.5Z"
+    fill="#E7F4FC"
+    stroke="#C9A85C"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M32.5 33.5C39 34.5 48 39 46.5 45.5C45 52 36 49 33.5 41.5C32.8 39 32.4 36 32.5 33.5Z"
+    fill="#E7F4FC"
+    stroke="#C9A85C"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <!-- Body and antennae -->
+  <ellipse cx="32" cy="34.5" rx="1.8" ry="8.5" fill="#C9A85C"/>
+  <path d="M31 26.5C29.5 22.5 26.8 20.5 24.5 20.2" stroke="#C9A85C" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M33 26.5C34.5 22.5 37.2 20.5 39.5 20.2" stroke="#C9A85C" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Sparkle -->
+  <path d="M49 11L50.1 13.9L53 15L50.1 16.1L49 19L47.9 16.1L45 15L47.9 13.9L49 11Z" fill="#D8BC7C"/>
+</svg>

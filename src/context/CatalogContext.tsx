@@ -1,0 +1,121 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { catalogApi } from '../services/api';
+import { Category, CuratedCollection, Product, Subcategory } from '../types/catalog';
+
+interface CatalogContextValue {
+  products: Product[];
+  categories: Category[];
+  collections: CuratedCollection[];
+  isLoading: boolean;
+  error: string | null;
+  reloadCatalog: () => Promise<void>;
+  getCategoryBySlug: (slug: string) => Category | undefined;
+  getSubcategoryBySlug: (categorySlug: string, subcategorySlug: string) => Subcategory | undefined;
+  getCollectionBySlug: (slug: string) => CuratedCollection | undefined;
+  getProductBySlug: (slug: string) => Product | undefined;
+  getProductById: (id: string) => Product | undefined;
+}
+
+const CatalogContext = createContext<CatalogContextValue | undefined>(undefined);
+
+export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [collections, setCollections] = useState<CuratedCollection[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadCatalog = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [catRes, colRes, prodRes] = await Promise.all([
+        catalogApi.getCategories(),
+        catalogApi.getCollections(),
+        catalogApi.getProducts(),
+      ]);
+      setCategories(catRes.categories);
+      setCollections(colRes.collections);
+      setProducts(prodRes.products);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to load the Projapoti catalog from the server.';
+      setError(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
+
+  const getCategoryBySlug = useCallback(
+    (slug: string) => categories.find((c) => c.slug === slug),
+    [categories]
+  );
+
+  const getSubcategoryBySlug = useCallback(
+    (categorySlug: string, subcategorySlug: string) => {
+      const cat = categories.find((c) => c.slug === categorySlug);
+      return cat?.subcategories.find((s) => s.slug === subcategorySlug);
+    },
+    [categories]
+  );
+
+  const getCollectionBySlug = useCallback(
+    (slug: string) => collections.find((c) => c.slug === slug),
+    [collections]
+  );
+
+  const getProductBySlug = useCallback(
+    (slug: string) => products.find((p) => p.slug === slug),
+    [products]
+  );
+
+  const getProductById = useCallback(
+    (id: string) => products.find((p) => p.id === id),
+    [products]
+  );
+
+  const value = useMemo(
+    () => ({
+      products,
+      categories,
+      collections,
+      isLoading,
+      error,
+      reloadCatalog: loadCatalog,
+      getCategoryBySlug,
+      getSubcategoryBySlug,
+      getCollectionBySlug,
+      getProductBySlug,
+      getProductById,
+    }),
+    [
+      products,
+      categories,
+      collections,
+      isLoading,
+      error,
+      loadCatalog,
+      getCategoryBySlug,
+      getSubcategoryBySlug,
+      getCollectionBySlug,
+      getProductBySlug,
+      getProductById,
+    ]
+  );
+
+  return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
+};
+
+export function useCatalog(): CatalogContextValue {
+  const ctx = useContext(CatalogContext);
+  if (!ctx) {
+    throw new Error('useCatalog must be used inside CatalogProvider');
+  }
+  return ctx;
+}
