@@ -38,7 +38,7 @@ export const InfoPage: React.FC = () => {
               }`
           )
           .join(' · ')
-      : 'Inside Dhaka and nationwide Outside Dhaka delivery charges are calculated at checkout.';
+      : 'Washington, D.C. DMV metro local delivery and nationwide US USPS/UPS shipping rates are calculated at checkout.';
 
   const contentMap: Record<
     string,
@@ -46,19 +46,19 @@ export const InfoPage: React.FC = () => {
   > = {
     faqs: {
       title: 'Frequently Asked Questions',
-      subtitle: 'Answers about shopping, delivery across Bangladesh, payments, and your account.',
+      subtitle: 'Answers about shopping, US shipping from Washington, D.C., payments, and your account.',
       sections: [
         {
           heading: 'How can I place an order?',
-          body: 'You can shop either as a guest or by signing into a Projapoti customer account. Add items with your chosen variation to your shopping bag, proceed to Checkout, pick your Bangladesh delivery zone, and select Cash on Delivery or an enabled online payment method.',
+          body: 'You can shop either as a guest or by signing into a Projapoti customer account. Add items with your chosen variation to your shopping bag, proceed to Checkout, pick your US shipping zone, and select Cash on Delivery / Local Pickup or an enabled card payment method.',
         },
         {
-          heading: 'Do you deliver across Bangladesh?',
-          body: `Yes! We deliver inside Dhaka and nationwide across Bangladesh. Active delivery rates currently configured: ${zoneSummary}`,
+          heading: 'Do you ship across the United States?',
+          body: `Yes! We pack and ship orders from Washington, D.C. across all 50 US states. Active shipping zones currently configured: ${zoneSummary}`,
         },
         {
           heading: 'What payment methods are accepted?',
-          body: 'Cash on Delivery (COD) is active for verified orders across supported delivery zones. Online payment methods such as bKash and card banking gateways (SSLCommerz) appear at checkout once official merchant gateway credentials are activated.',
+          body: 'Cash on Delivery / Local Pickup is active for eligible Washington, D.C. / DMV metro orders. Online credit/debit cards, Apple Pay, and Google Pay (Stripe Checkout) appear at checkout when Stripe merchant credentials are active.',
         },
         {
           heading: 'How do I check stock or track an existing order?',
@@ -68,19 +68,19 @@ export const InfoPage: React.FC = () => {
     },
     shipping: {
       title: 'Shipping & Delivery Policy',
-      subtitle: 'Transparent delivery coverage across Dhaka and all divisions of Bangladesh.',
+      subtitle: 'Transparent shipping coverage across Washington, D.C. and nationwide USA.',
       sections: [
         {
-          heading: 'Active Delivery Zones & Charges (BDT)',
-          body: `Delivery charges are calculated on our server at checkout based on your selected delivery area. Currently active zones: ${zoneSummary}`,
+          heading: 'Active Shipping Zones & Charges (USD)',
+          body: `Shipping charges are calculated on our server at checkout based on your selected shipping method. Currently active zones: ${zoneSummary}`,
         },
         {
           heading: 'Dispatch & Delivery Estimates',
-          body: 'Orders are reviewed and packed with protective wrapping at our Dhaka studio. Typical delivery timeframes shown beside each delivery zone are estimates rather than fixed guarantees; holidays, weather, or regional courier schedules may affect transit times.',
+          body: 'Orders are carefully reviewed and packed with protective wrapping at our Washington, D.C. studio. Typical delivery timeframes shown beside each shipping option are estimates rather than fixed guarantees; federal holidays, weather, or carrier schedules may affect transit times.',
         },
         {
           heading: 'Address Accuracy & Order Confirmation',
-          body: 'Please provide an accurate Bangladesh mobile number (`01XXXXXXXXX`), division, district, area/thana, and street address so our delivery partner can reach you cleanly. (Owner review note: finalize exact courier partners and free-shipping thresholds before commercial launch.)',
+          body: 'Please provide an accurate US phone number, street address, city, state, and 5-digit ZIP code so our carrier can deliver smoothly. (Owner review note: confirm exact USPS/UPS carriers and any free-shipping thresholds prior to commercial launch.)',
         },
       ],
     },
@@ -94,33 +94,33 @@ export const InfoPage: React.FC = () => {
         },
         {
           heading: 'Damaged or Incorrect Items',
-          body: `Please inspect your parcel carefully upon delivery. If an item arrives damaged, defective, or incorrect, record a short unboxing photo/video and contact ${contactEmail} within 48 hours of delivery with your order number so we can arrange an exchange or refund.`,
+          body: `Please inspect your package upon arrival. If an item arrives damaged, defective, or incorrect, share a clear photo and contact ${contactEmail} within 7 days of delivery with your order number so we can arrange a replacement or refund.`,
         },
         {
           heading: 'Return Eligibility & Refunds',
-          body: 'To keep stationery, books, collectibles, beauty products, and sealed teas hygienic and crisp for every shopper, opened or used consumables, unwrapped books, and beauty items with broken hygiene seals cannot be returned unless defective on arrival. Approved online refunds are processed back through the original payment channel or store credit as agreed with the store owner. (Owner review note: confirm exact return window days prior to launch.)',
+          body: 'To keep stationery, books, collectibles, beauty products, and sealed teas hygienic and pristine for every shopper, opened or used consumables, unwrapped books, and beauty items with broken hygiene seals cannot be returned unless defective on arrival. Approved online refunds are issued back to your original payment method. (Owner review note: confirm exact return window days prior to launch.)',
         },
       ],
     },
     privacy: {
       title: 'Privacy Policy',
-      subtitle: 'How Projapoti handles your account, delivery, and order information.',
+      subtitle: 'How Projapoti handles your account, shipping, and order information.',
       sections: [
         {
           heading: 'Information We Collect',
-          body: 'When you register an account, subscribe to updates, submit a contact inquiry, or place an order, we collect only the details needed to fulfill your request: full name, email address, Bangladesh phone number, saved delivery addresses, wishlist items, shopping bag items, and order history.',
+          body: 'When you register an account, subscribe to updates, submit a contact inquiry, or place an order, we collect only the details needed to fulfill your request: full name, email address, US phone number, saved shipping addresses, wishlist items, shopping bag items, and order history.',
         },
         {
           heading: 'How Information Is Protected & Stored',
-          body: 'Account passwords are hashed using salted cryptographic `scrypt` key derivation and are never stored in plain text. Authenticated sessions use HTTP-only signed session cookies (`projapoti_session`). Order snapshots preserve delivery details at purchase time.',
+          body: 'Account passwords are hashed using salted cryptographic `scrypt` key derivation and are never stored in plain text. Authenticated sessions use HTTP-only signed session cookies (`projapoti_session`). Order snapshots preserve shipping details at purchase time.',
         },
         {
           heading: 'Payment Data & Third-Party Gateways',
-          body: 'Projapoti never collects or stores raw debit/credit card numbers, CVV codes, or mobile banking PINs. Any online card or bKash payment is handled on the official provider checkout portal and verified server-side via official transaction validation APIs.',
+          body: 'Projapoti never collects or stores raw debit/credit card numbers or CVV codes. When online card checkout (Stripe) is enabled, card processing happens on Stripe-hosted checkout pages and is verified server-side.',
         },
         {
           heading: 'Your Choices & Contact',
-          body: `Guest bag and wishlist preferences are saved locally in your browser unless you sign in. To request updates or deletion of your account data, contact ${contactEmail}. (Owner review note: have legal counsel review compliance with Bangladesh Digital Commerce / consumer regulations prior to commercial launch.)`,
+          body: `Guest bag and wishlist preferences are saved locally in your browser unless you sign in. To request updates or deletion of your account data, contact ${contactEmail}. (Owner review note: review applicable US state privacy / CCPA obligations prior to commercial launch.)`,
         },
       ],
     },
@@ -130,19 +130,19 @@ export const InfoPage: React.FC = () => {
       sections: [
         {
           heading: 'Pricing & Product Information',
-          body: 'All prices are displayed in Bangladeshi Taka (BDT / ৳). Final item totals, active promotional discounts, stock availability, and delivery fees are verified on our server before an order is confirmed.',
+          body: 'All prices are displayed in US Dollars (USD / $). Final item totals, active promotional discounts, stock availability, and shipping fees are verified on our server before an order is confirmed.',
         },
         {
           heading: 'Orders & Availability',
-          body: 'Placing an order submits a purchase request subject to stock verification. In the rare event an item becomes unavailable after submission, our studio team will contact you promptly to arrange a substitution, partial shipment, or full cancellation.',
+          body: 'Placing an order submits a purchase request subject to stock verification. In the rare event an item becomes unavailable after submission, our studio team will contact you promptly to arrange a substitution, partial shipment, or full refund.',
         },
         {
           heading: 'Acceptable Account Use',
-          body: 'Customers are responsible for maintaining the confidentiality of their login credentials and providing truthful delivery contact information. Abusive, fraudulent, or repeated uncollected Cash on Delivery behavior may lead to account suspension.',
+          body: 'Customers are responsible for maintaining the confidentiality of their login credentials and providing accurate US shipping details. Fraudulent or abusive behavior may lead to account suspension.',
         },
         {
           heading: 'Governing Terms',
-          body: 'These terms operate under applicable consumer and e-commerce regulations of Bangladesh. (Owner review note: insert registered business trade license / TIN details and legal jurisdiction prior to launch.)',
+          body: 'These terms operate under applicable laws of the District of Columbia and the United States. (Owner review note: insert registered LLC/business entity and sales tax nexus details prior to launch.)',
         },
       ],
     },
@@ -151,7 +151,7 @@ export const InfoPage: React.FC = () => {
   const content = (topic && contentMap[topic]) || contentMap.faqs;
 
   usePageSeo({
-    title: `${content.title} — Projapoti (প্রজাপতি)`,
+    title: `${content.title} — Projapoti`,
     description: content.subtitle,
     canonicalPath: `/info/${topic || 'faqs'}`,
   });

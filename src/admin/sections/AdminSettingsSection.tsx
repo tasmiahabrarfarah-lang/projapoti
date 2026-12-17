@@ -25,13 +25,13 @@ const STAFF_PERMISSION_OPTIONS = [
 
 const DEFAULT_BUSINESS_INFO: StoreBusinessInfo = {
   storeName: 'Projapoti',
-  bengaliName: 'প্রজাপতি',
+  bengaliName: 'Butterfly Boutique',
   logoUrl: '',
   contactEmail: '',
   contactPhone: '',
-  businessAddress: 'Dhaka, Bangladesh',
-  currencyCode: 'BDT',
-  currencySymbol: '৳',
+  businessAddress: 'Washington, D.C., USA',
+  currencyCode: 'USD',
+  currencySymbol: '$',
   studioHours: '',
   aboutTagline: '',
 };
@@ -200,7 +200,7 @@ export const AdminSettingsSection: React.FC = () => {
           <div>
             <h2>Store & Contact Settings</h2>
             <p className="text-xs text-muted">
-              Update public store contact details, Dhaka studio hours, and branding (currency fixed to BDT ৳).
+              Update public store contact details, Washington, D.C. studio hours, and branding (currency fixed to USD $).
             </p>
           </div>
           {!canEditBusinessSettings && (
@@ -219,7 +219,7 @@ export const AdminSettingsSection: React.FC = () => {
             />
           </label>
           <label className="form-field">
-            <span>Bengali Name</span>
+            <span>Boutique Subtitle</span>
             <input
               type="text"
               value={business.bengaliName}

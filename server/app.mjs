@@ -6,7 +6,7 @@ import { SERVER_CONFIG } from './config.mjs';
 import { getDatabase } from './db/database.mjs';
 import { seedCatalog } from './db/seed.mjs';
 import {
-  BANGLADESH_DIVISIONS,
+  US_STATES,
   createCustomerAddress,
   deleteCustomerAddress,
   listCustomerAddresses,
@@ -82,6 +82,7 @@ import {
   listCollections,
   listProducts,
 } from './services/catalogService.mjs';
+import { subscribeNewsletter, submitContactMessage } from './services/communityService.mjs';
 import {
   addCustomerCartItem,
   addCustomerWishlistItem,
@@ -94,7 +95,6 @@ import {
   updateCustomerCartItem,
 } from './services/customerStoreService.mjs';
 import { resolveUploadedMedia, saveUploadedImage } from './services/mediaService.mjs';
-import { subscribeNewsletter, submitContactMessage } from './services/communityService.mjs';
 import {
   cancelCustomerOrder,
   getAuthorizedOrder,
@@ -109,7 +109,6 @@ import {
   createRateLimiter,
   HttpError,
   parseCookies,
-  readFormOrJsonBody,
   readJsonBody,
   sendJson,
   serializeSessionCookie,
@@ -132,11 +131,20 @@ const MIME_TYPES = {
 };
 
 export function createProjapotiServer({ db } = {}) {
-  const database = db || getDatabase();
-  seedCatalog(database);
-  void seedAdminFromEnvIfConfigured(database).catch((err) => {
-    console.warn('[Projapoti] Admin env seed skipped:', err.message);
-  });
+  let resolvedDb = db || null;
+
+  const initPromise = (async () => {
+    if (!resolvedDb) {
+      resolvedDb = await getDatabase();
+    }
+    await seedCatalog(resolvedDb);
+    try {
+      await seedAdminFromEnvIfConfigured(resolvedDb);
+    } catch (err) {
+      console.warn('[Projapoti] Admin env seed skipped:', err.message);
+    }
+    return resolvedDb;
+  })();
 
   const authRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 25 });
   const resetRateLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 8 });
@@ -149,28 +157,28 @@ export function createProjapotiServer({ db } = {}) {
     req.socket?.remoteAddress ||
     'local';
 
-  const getOptionalAuth = (req) => {
+  const getOptionalAuth = async (database, req) => {
     const cookies = parseCookies(req);
     const token = cookies[SERVER_CONFIG.sessionCookieName];
     return getAuthenticatedCustomer(database, token);
   };
 
-  const requireAuth = (req) => {
-    const auth = getOptionalAuth(req);
+  const requireAuth = async (database, req) => {
+    const auth = await getOptionalAuth(database, req);
     if (!auth) {
       throw new HttpError(401, 'Authentication required. Please log in.', 'UNAUTHORIZED');
     }
     return auth;
   };
 
-  const getOptionalAdminAuth = (req) => {
+  const getOptionalAdminAuth = async (database, req) => {
     const cookies = parseCookies(req);
     const token = cookies[SERVER_CONFIG.adminSessionCookieName];
     return getAuthenticatedAdmin(database, token);
   };
 
-  const requireAdmin = (req, permissionKey = null) => {
-    const auth = getOptionalAdminAuth(req);
+  const requireAdmin = async (database, req, permissionKey = null) => {
+    const auth = await getOptionalAdminAuth(database, req);
     if (!auth) {
       throw new HttpError(401, 'Administrator authentication required.', 'ADMIN_UNAUTHORIZED');
     }
@@ -209,7 +217,6 @@ export function createProjapotiServer({ db } = {}) {
     const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const pathname = urlObj.pathname;
 
-    // Optional HTTPS enforcement behind TLS reverse proxy in production
     if (
       SERVER_CONFIG.isProduction &&
       SERVER_CONFIG.forceHttps &&
@@ -221,7 +228,6 @@ export function createProjapotiServer({ db } = {}) {
       return;
     }
 
-    // Strict CORS preflight for configured origin only
     const reqOrigin = req.headers.origin;
     const corsOriginAllowed = Boolean(reqOrigin && reqOrigin === SERVER_CONFIG.appOrigin);
     if (method === 'OPTIONS' && pathname.startsWith('/api/')) {
@@ -248,19 +254,26 @@ export function createProjapotiServer({ db } = {}) {
     }
 
     try {
+      const database = await initPromise;
+
       // Health & Readiness check
       if (method === 'GET' && pathname === '/api/health') {
-        database.prepare('SELECT 1 AS ok').get();
+        await database.get('SELECT 1 AS ok');
         let uploadsWritable = true;
-        try {
-          fs.mkdirSync(SERVER_CONFIG.uploadsDir, { recursive: true });
-          fs.accessSync(SERVER_CONFIG.uploadsDir, fs.constants.W_OK);
-        } catch {
-          uploadsWritable = false;
+        if (!SERVER_CONFIG.blobToken) {
+          try {
+            fs.mkdirSync(SERVER_CONFIG.uploadsDir, { recursive: true });
+            fs.accessSync(SERVER_CONFIG.uploadsDir, fs.constants.W_OK);
+          } catch {
+            uploadsWritable = false;
+          }
         }
         return sendJson(res, 200, {
           ok: true,
           environment: SERVER_CONFIG.nodeEnv,
+          databaseDriver: database.driver || 'sqlite',
+          mediaStorage: SERVER_CONFIG.blobToken ? 'vercel_blob' : 'local_disk',
+          smtpConfigured: Boolean(SERVER_CONFIG.smtp.host && SERVER_CONFIG.smtp.user),
           country: SERVER_CONFIG.countryCode,
           currency: SERVER_CONFIG.currencyCode,
           database: 'connected',
@@ -301,9 +314,9 @@ export function createProjapotiServer({ db } = {}) {
       // Dynamic XML Sitemap from active database catalog
       if (method === 'GET' && pathname === '/sitemap.xml') {
         const origin = SERVER_CONFIG.appOrigin.replace(/\/+$/, '');
-        const cats = listCategories(database);
-        const cols = listCollections(database);
-        const prods = listProducts(database, {});
+        const cats = await listCategories(database);
+        const cols = await listCollections(database);
+        const prods = await listProducts(database, {});
 
         const staticUrls = [
           { loc: `${origin}/`, priority: '1.0', changefreq: 'daily' },
@@ -355,7 +368,7 @@ export function createProjapotiServer({ db } = {}) {
         return;
       }
 
-      // Serve uploaded media safely
+      // Serve locally uploaded media safely when Vercel Blob is not configured
       if (method === 'GET' && pathname.startsWith('/api/media/')) {
         const filename = decodeURIComponent(pathname.slice('/api/media/'.length));
         const { fullPath, mime } = resolveUploadedMedia(filename);
@@ -372,14 +385,14 @@ export function createProjapotiServer({ db } = {}) {
       if (method === 'POST' && pathname === '/api/newsletter/subscribe') {
         newsletterRateLimit(`newsletter:${getClientIp(req)}`);
         const body = await readJsonBody(req);
-        const result = subscribeNewsletter(database, body);
+        const result = await subscribeNewsletter(database, body);
         return sendJson(res, 200, result);
       }
 
       if (method === 'POST' && pathname === '/api/contact') {
         contactRateLimit(`contact:${getClientIp(req)}`);
         const body = await readJsonBody(req);
-        const result = submitContactMessage(database, body);
+        const result = await submitContactMessage(database, body);
         return sendJson(res, 201, result);
       }
 
@@ -387,16 +400,16 @@ export function createProjapotiServer({ db } = {}) {
       // PUBLIC STOREFRONT & CATALOG ENDPOINTS
       // =====================================================
       if (method === 'GET' && pathname === '/api/catalog/storefront') {
-        return sendJson(res, 200, getPublicStorefrontConfig(database));
+        return sendJson(res, 200, await getPublicStorefrontConfig(database));
       }
 
       if (method === 'GET' && pathname === '/api/catalog/categories') {
-        const categories = listCategories(database);
+        const categories = await listCategories(database);
         return sendJson(res, 200, { categories });
       }
 
       if (method === 'GET' && pathname === '/api/catalog/collections') {
-        const collections = listCollections(database);
+        const collections = await listCollections(database);
         return sendJson(res, 200, { collections });
       }
 
@@ -417,13 +430,13 @@ export function createProjapotiServer({ db } = {}) {
           newArrival: sp.get('newArrival') === 'true' ? true : undefined,
           trending: sp.get('trending') === 'true' ? true : undefined,
         };
-        const products = listProducts(database, filters);
+        const products = await listProducts(database, filters);
         return sendJson(res, 200, { products, total: products.length });
       }
 
       if (method === 'GET' && pathname.startsWith('/api/catalog/products/')) {
         const slug = decodeURIComponent(pathname.slice('/api/catalog/products/'.length));
-        const product = getProductBySlugFromDb(database, slug);
+        const product = await getProductBySlugFromDb(database, slug);
         if (!product) {
           throw new HttpError(404, 'Product not found.', 'NOT_FOUND');
         }
@@ -438,20 +451,20 @@ export function createProjapotiServer({ db } = {}) {
           countryCode: SERVER_CONFIG.countryCode,
           currencyCode: SERVER_CONFIG.currencyCode,
           currencySymbol: SERVER_CONFIG.currencySymbol,
-          divisions: BANGLADESH_DIVISIONS,
-          deliveryZones: listDeliveryZones(database),
+          divisions: US_STATES,
+          deliveryZones: await listDeliveryZones(database),
           paymentMethods: getPaymentCapabilities(),
         });
       }
 
       if (method === 'POST' && pathname === '/api/checkout/preview') {
-        const auth = getOptionalAuth(req);
+        const auth = await getOptionalAuth(database, req);
         const body = await readJsonBody(req);
         let items = body.items;
         if (auth && (!Array.isArray(items) || items.length === 0)) {
-          items = getCustomerCart(database, auth.customer.id);
+          items = await getCustomerCart(database, auth.customer.id);
         }
-        const preview = previewOrderPricing(database, {
+        const preview = await previewOrderPricing(database, {
           items,
           deliveryZoneId: body.deliveryZoneId,
         });
@@ -462,7 +475,7 @@ export function createProjapotiServer({ db } = {}) {
       // CUSTOMER AUTHENTICATION ENDPOINTS
       // =====================================================
       if (method === 'GET' && pathname === '/api/auth/me') {
-        const auth = getOptionalAuth(req);
+        const auth = await getOptionalAuth(database, req);
         return sendJson(res, 200, { customer: auth ? auth.customer : null });
       }
 
@@ -470,7 +483,7 @@ export function createProjapotiServer({ db } = {}) {
         authRateLimit(`register:${getClientIp(req)}`);
         const body = await readJsonBody(req);
         const { customer, session } = await registerCustomer(database, body);
-        const syncResult = syncGuestStateToCustomer(database, customer.id, {
+        const syncResult = await syncGuestStateToCustomer(database, customer.id, {
           guestCart: body.guestCart,
           guestWishlistIds: body.guestWishlistIds,
         });
@@ -493,7 +506,7 @@ export function createProjapotiServer({ db } = {}) {
         authRateLimit(`login:${getClientIp(req)}`);
         const body = await readJsonBody(req);
         const { customer, session } = await loginCustomer(database, body);
-        const syncResult = syncGuestStateToCustomer(database, customer.id, {
+        const syncResult = await syncGuestStateToCustomer(database, customer.id, {
           guestCart: body.guestCart,
           guestWishlistIds: body.guestWishlistIds,
         });
@@ -515,7 +528,7 @@ export function createProjapotiServer({ db } = {}) {
       if (method === 'POST' && pathname === '/api/auth/logout') {
         const cookies = parseCookies(req);
         const token = cookies[SERVER_CONFIG.sessionCookieName];
-        deleteSession(database, token);
+        await deleteSession(database, token);
         return sendJson(
           res,
           200,
@@ -554,14 +567,14 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED CUSTOMER ACCOUNT, ADDRESS, WISHLIST & CART
       // =====================================================
       if (method === 'PATCH' && pathname === '/api/account/profile') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
-        const updatedCustomer = updateCustomerProfile(database, customer.id, body);
+        const updatedCustomer = await updateCustomerProfile(database, customer.id, body);
         return sendJson(res, 200, { customer: updatedCustomer });
       }
 
       if (method === 'POST' && pathname === '/api/account/change-password') {
-        const { customer, sessionId } = requireAuth(req);
+        const { customer, sessionId } = await requireAuth(database, req);
         const body = await readJsonBody(req);
         await changeCustomerPassword(database, customer.id, sessionId, body);
         return sendJson(res, 200, {
@@ -571,22 +584,22 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'GET' && pathname === '/api/account/addresses') {
-        const { customer } = requireAuth(req);
-        return sendJson(res, 200, { addresses: listCustomerAddresses(database, customer.id) });
+        const { customer } = await requireAuth(database, req);
+        return sendJson(res, 200, { addresses: await listCustomerAddresses(database, customer.id) });
       }
 
       if (method === 'POST' && pathname === '/api/account/addresses') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
-        const addresses = createCustomerAddress(database, customer.id, body);
+        const addresses = await createCustomerAddress(database, customer.id, body);
         return sendJson(res, 201, { addresses });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/account/addresses/')) {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const addressId = decodeURIComponent(pathname.slice('/api/account/addresses/'.length));
         const body = await readJsonBody(req);
-        const addresses = updateCustomerAddress(database, customer.id, addressId, body);
+        const addresses = await updateCustomerAddress(database, customer.id, addressId, body);
         return sendJson(res, 200, { addresses });
       }
 
@@ -595,33 +608,33 @@ export function createProjapotiServer({ db } = {}) {
         pathname.startsWith('/api/account/addresses/') &&
         pathname.endsWith('/default')
       ) {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const addressId = decodeURIComponent(
           pathname.slice('/api/account/addresses/'.length).replace(/\/default$/, '')
         );
-        const addresses = setDefaultCustomerAddress(database, customer.id, addressId);
+        const addresses = await setDefaultCustomerAddress(database, customer.id, addressId);
         return sendJson(res, 200, { addresses });
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/account/addresses/')) {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const addressId = decodeURIComponent(pathname.slice('/api/account/addresses/'.length));
-        const addresses = deleteCustomerAddress(database, customer.id, addressId);
+        const addresses = await deleteCustomerAddress(database, customer.id, addressId);
         return sendJson(res, 200, { addresses });
       }
 
       if (method === 'GET' && pathname === '/api/wishlist') {
-        const { customer } = requireAuth(req);
-        return sendJson(res, 200, { wishlist: getCustomerWishlist(database, customer.id) });
+        const { customer } = await requireAuth(database, req);
+        return sendJson(res, 200, { wishlist: await getCustomerWishlist(database, customer.id) });
       }
 
       if (method === 'POST' && pathname === '/api/wishlist') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
         if (typeof body.productId !== 'string') {
           throw new HttpError(400, 'productId is required.');
         }
-        const wishlist = addCustomerWishlistItem(
+        const wishlist = await addCustomerWishlistItem(
           database,
           customer.id,
           body.productId,
@@ -631,57 +644,57 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/wishlist/')) {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const productId = decodeURIComponent(pathname.slice('/api/wishlist/'.length));
-        const wishlist = removeCustomerWishlistItem(database, customer.id, productId);
+        const wishlist = await removeCustomerWishlistItem(database, customer.id, productId);
         return sendJson(res, 200, { wishlist });
       }
 
       if (method === 'GET' && pathname === '/api/cart') {
-        const { customer } = requireAuth(req);
-        return sendJson(res, 200, { cart: getCustomerCart(database, customer.id) });
+        const { customer } = await requireAuth(database, req);
+        return sendJson(res, 200, { cart: await getCustomerCart(database, customer.id) });
       }
 
       if (method === 'POST' && pathname === '/api/cart/items') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
         if (typeof body.productId !== 'string') {
           throw new HttpError(400, 'productId is required.');
         }
-        const cart = addCustomerCartItem(database, customer.id, body);
+        const cart = await addCustomerCartItem(database, customer.id, body);
         return sendJson(res, 200, { cart });
       }
 
       if (method === 'PATCH' && pathname === '/api/cart/items') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
         if (typeof body.productId !== 'string') {
           throw new HttpError(400, 'productId is required.');
         }
-        const cart = updateCustomerCartItem(database, customer.id, body);
+        const cart = await updateCustomerCartItem(database, customer.id, body);
         return sendJson(res, 200, { cart });
       }
 
       if (method === 'DELETE' && pathname === '/api/cart/items') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
         if (typeof body.productId !== 'string') {
           throw new HttpError(400, 'productId is required.');
         }
-        const cart = removeCustomerCartItem(database, customer.id, body);
+        const cart = await removeCustomerCartItem(database, customer.id, body);
         return sendJson(res, 200, { cart });
       }
 
       if (method === 'DELETE' && pathname === '/api/cart') {
-        const { customer } = requireAuth(req);
-        const cart = clearCustomerCart(database, customer.id);
+        const { customer } = await requireAuth(database, req);
+        const cart = await clearCustomerCart(database, customer.id);
         return sendJson(res, 200, { cart });
       }
 
       if (method === 'POST' && pathname === '/api/cart/sync') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const body = await readJsonBody(req);
-        const synced = syncGuestStateToCustomer(database, customer.id, body);
+        const synced = await syncGuestStateToCustomer(database, customer.id, body);
         return sendJson(res, 200, synced);
       }
 
@@ -690,19 +703,23 @@ export function createProjapotiServer({ db } = {}) {
       // =====================================================
       if (method === 'POST' && pathname === '/api/orders') {
         orderRateLimit(`place:${getClientIp(req)}`);
-        const auth = getOptionalAuth(req);
+        const auth = await getOptionalAuth(database, req);
         const body = await readJsonBody(req);
+        const proto = req.headers['x-forwarded-proto']?.toString().split(',')[0] || 'http';
+        const host = req.headers.host || 'localhost:4000';
+        const requestOrigin = `${proto}://${host}`;
         const result = await placeOrder(database, {
           customer: auth ? auth.customer : null,
           payload: body,
+          requestOrigin,
         });
         return sendJson(res, result.deduplicated ? 200 : 201, result);
       }
 
       if (method === 'GET' && pathname === '/api/orders') {
-        const { customer } = requireAuth(req);
+        const { customer } = await requireAuth(database, req);
         const sp = urlObj.searchParams;
-        const result = listCustomerOrders(database, customer.id, {
+        const result = await listCustomerOrders(database, customer.id, {
           status: sp.get('status') || 'all',
           page: Number(sp.get('page') || 1),
           limit: Number(sp.get('limit') || 10),
@@ -715,7 +732,7 @@ export function createProjapotiServer({ db } = {}) {
         pathname.startsWith('/api/orders/') &&
         pathname.endsWith('/cancel')
       ) {
-        const auth = getOptionalAuth(req);
+        const auth = await getOptionalAuth(database, req);
         const orderNumber = decodeURIComponent(
           pathname.slice('/api/orders/'.length).replace(/\/cancel$/, '')
         );
@@ -730,13 +747,13 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'GET' && pathname.startsWith('/api/orders/')) {
-        const auth = getOptionalAuth(req);
+        const auth = await getOptionalAuth(database, req);
         const orderNumber = decodeURIComponent(pathname.slice('/api/orders/'.length));
         const guestToken =
           urlObj.searchParams.get('token') ||
           req.headers['x-guest-order-token']?.toString() ||
           '';
-        const order = getAuthorizedOrder(database, {
+        const order = await getAuthorizedOrder(database, {
           orderNumber,
           customer: auth ? auth.customer : null,
           guestToken,
@@ -745,34 +762,11 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       // =====================================================
-      // PAYMENT GATEWAY CALLBACKS (Server-Side Verification)
+      // STRIPE CHECKOUT CALLBACK (Server-Side Verification)
       // =====================================================
-      if (method === 'GET' && pathname === '/api/payments/bkash/callback') {
+      if (method === 'GET' && pathname === '/api/payments/stripe/callback') {
         const params = Object.fromEntries(urlObj.searchParams.entries());
-        const order = await handleGatewayCallback(database, { provider: 'bkash', params });
-        res.writeHead(302, {
-          Location: `${SERVER_CONFIG.appOrigin}/order-confirmation/${encodeURIComponent(
-            order.orderNumber
-          )}`,
-        });
-        res.end();
-        return;
-      }
-
-      if (
-        (method === 'GET' || method === 'POST') &&
-        (pathname === '/api/payments/sslcommerz/callback' ||
-          pathname === '/api/payments/sslcommerz/ipn')
-      ) {
-        const bodyParams = method === 'POST' ? await readFormOrJsonBody(req) : {};
-        const params = {
-          ...Object.fromEntries(urlObj.searchParams.entries()),
-          ...bodyParams,
-        };
-        const order = await handleGatewayCallback(database, { provider: 'sslcommerz', params });
-        if (pathname.endsWith('/ipn')) {
-          return sendJson(res, 200, { ok: true, paymentStatus: order.paymentStatus });
-        }
+        const order = await handleGatewayCallback(database, { provider: 'stripe', params });
         res.writeHead(302, {
           Location: `${SERVER_CONFIG.appOrigin}/order-confirmation/${encodeURIComponent(
             order.orderNumber
@@ -786,7 +780,7 @@ export function createProjapotiServer({ db } = {}) {
       // ADMIN AUTHENTICATION (No public registration)
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/auth/me') {
-        const auth = getOptionalAdminAuth(req);
+        const auth = await getOptionalAdminAuth(database, req);
         return sendJson(res, 200, { admin: auth ? auth.admin : null });
       }
 
@@ -810,7 +804,7 @@ export function createProjapotiServer({ db } = {}) {
 
       if (method === 'POST' && pathname === '/api/admin/auth/logout') {
         const cookies = parseCookies(req);
-        deleteAdminSession(database, cookies[SERVER_CONFIG.adminSessionCookieName]);
+        await deleteAdminSession(database, cookies[SERVER_CONFIG.adminSessionCookieName]);
         return sendJson(
           res,
           200,
@@ -839,13 +833,12 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       // =====================================================
-      // PROTECTED ADMIN MEDIA UPLOAD
+      // PROTECTED ADMIN MEDIA UPLOAD (Vercel Blob / Local Disk)
       // =====================================================
       if (method === 'POST' && pathname === '/api/admin/media/upload') {
-        requireAdmin(req);
-        // Allow up to ~6MB JSON body for base64 image upload
+        await requireAdmin(database, req);
         const body = await readJsonBody(req, 6 * 1024 * 1024);
-        const uploaded = saveUploadedImage({
+        const uploaded = await saveUploadedImage({
           base64Data: body.base64Data,
           filename: body.filename,
         });
@@ -856,9 +849,9 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN ANALYTICS & OVERVIEW
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/analytics') {
-        requireAdmin(req);
+        await requireAdmin(database, req);
         const sp = urlObj.searchParams;
-        const analytics = getAdminAnalytics(database, {
+        const analytics = await getAdminAnalytics(database, {
           range: sp.get('range') || '30d',
           dateFrom: sp.get('dateFrom') || '',
           dateTo: sp.get('dateTo') || '',
@@ -870,9 +863,9 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN PRODUCT MANAGEMENT
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/products') {
-        requireAdmin(req, 'products');
+        await requireAdmin(database, req, 'products');
         const sp = urlObj.searchParams;
-        const data = listAdminProducts(database, {
+        const data = await listAdminProducts(database, {
           q: sp.get('q') || '',
           category: sp.get('category') || 'all',
           brand: sp.get('brand') || 'all',
@@ -886,32 +879,32 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'POST' && pathname === '/api/admin/products/bulk') {
-        const { admin } = requireAdmin(req, 'products');
+        const { admin } = await requireAdmin(database, req, 'products');
         const body = await readJsonBody(req);
-        const resBulk = bulkOperateProducts(database, admin, body);
+        const resBulk = await bulkOperateProducts(database, admin, body);
         return sendJson(res, 200, resBulk);
       }
 
       if (method === 'POST' && pathname === '/api/admin/products') {
-        const { admin } = requireAdmin(req, 'products');
+        const { admin } = await requireAdmin(database, req, 'products');
         const body = await readJsonBody(req);
-        const product = createAdminProduct(database, admin, body);
+        const product = await createAdminProduct(database, admin, body);
         return sendJson(res, 201, { product });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/products/')) {
-        const { admin } = requireAdmin(req, 'products');
+        const { admin } = await requireAdmin(database, req, 'products');
         const productId = decodeURIComponent(pathname.slice('/api/admin/products/'.length));
         const body = await readJsonBody(req);
-        const product = updateAdminProduct(database, admin, productId, body);
+        const product = await updateAdminProduct(database, admin, productId, body);
         return sendJson(res, 200, { product });
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/admin/products/')) {
-        const { admin } = requireAdmin(req, 'products');
+        const { admin } = await requireAdmin(database, req, 'products');
         const productId = decodeURIComponent(pathname.slice('/api/admin/products/'.length));
         const hardDelete = urlObj.searchParams.get('hard') === 'true';
-        const result = archiveOrDeleteProduct(database, admin, productId, { hardDelete });
+        const result = await archiveOrDeleteProduct(database, admin, productId, { hardDelete });
         return sendJson(res, 200, result);
       }
 
@@ -919,47 +912,47 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN CATEGORIES & COLLECTIONS
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/categories') {
-        requireAdmin(req, 'categories');
+        await requireAdmin(database, req, 'categories');
         return sendJson(res, 200, {
-          categories: listCategories(database, { includeInactive: true }),
-          collections: listCollections(database, { includeInactive: true }),
+          categories: await listCategories(database, { includeInactive: true }),
+          collections: await listCollections(database, { includeInactive: true }),
         });
       }
 
       if (method === 'POST' && pathname === '/api/admin/categories') {
-        const { admin } = requireAdmin(req, 'categories');
+        const { admin } = await requireAdmin(database, req, 'categories');
         const body = await readJsonBody(req);
-        const categories = upsertAdminCategory(database, admin, body);
+        const categories = await upsertAdminCategory(database, admin, body);
         return sendJson(res, 201, { categories });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/categories/')) {
-        const { admin } = requireAdmin(req, 'categories');
+        const { admin } = await requireAdmin(database, req, 'categories');
         const categoryId = decodeURIComponent(pathname.slice('/api/admin/categories/'.length));
         const body = await readJsonBody(req);
-        const categories = upsertAdminCategory(database, admin, body, categoryId);
+        const categories = await upsertAdminCategory(database, admin, body, categoryId);
         return sendJson(res, 200, { categories });
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/admin/categories/')) {
-        const { admin } = requireAdmin(req, 'categories');
+        const { admin } = await requireAdmin(database, req, 'categories');
         const categoryId = decodeURIComponent(pathname.slice('/api/admin/categories/'.length));
-        const result = deleteOrDeactivateCategory(database, admin, categoryId);
-        return sendJson(res, 200, result);
+        const resDel = await deleteOrDeactivateCategory(database, admin, categoryId);
+        return sendJson(res, 200, resDel);
       }
 
       if (method === 'POST' && pathname === '/api/admin/collections') {
-        const { admin } = requireAdmin(req, 'categories');
+        const { admin } = await requireAdmin(database, req, 'categories');
         const body = await readJsonBody(req);
-        const collections = upsertAdminCollection(database, admin, body);
+        const collections = await upsertAdminCollection(database, admin, body);
         return sendJson(res, 201, { collections });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/collections/')) {
-        const { admin } = requireAdmin(req, 'categories');
+        const { admin } = await requireAdmin(database, req, 'categories');
         const collectionId = decodeURIComponent(pathname.slice('/api/admin/collections/'.length));
         const body = await readJsonBody(req);
-        const collections = upsertAdminCollection(database, admin, body, collectionId);
+        const collections = await upsertAdminCollection(database, admin, body, collectionId);
         return sendJson(res, 200, { collections });
       }
 
@@ -967,9 +960,9 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN INVENTORY MANAGEMENT
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/inventory') {
-        requireAdmin(req, 'inventory');
+        await requireAdmin(database, req, 'inventory');
         const sp = urlObj.searchParams;
-        const overview = getInventoryOverview(database, {
+        const overview = await getInventoryOverview(database, {
           filter: sp.get('filter') || 'all',
           q: sp.get('q') || '',
         });
@@ -977,9 +970,9 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'GET' && pathname === '/api/admin/inventory/movements') {
-        requireAdmin(req, 'inventory');
+        await requireAdmin(database, req, 'inventory');
         const sp = urlObj.searchParams;
-        const movements = listInventoryMovements(database, {
+        const movements = await listInventoryMovements(database, {
           productId: sp.get('productId') || 'all',
           limit: Number(sp.get('limit') || 60),
         });
@@ -987,10 +980,10 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'POST' && pathname.startsWith('/api/admin/inventory/')) {
-        const { admin } = requireAdmin(req, 'inventory');
+        const { admin } = await requireAdmin(database, req, 'inventory');
         const productId = decodeURIComponent(pathname.slice('/api/admin/inventory/'.length));
         const body = await readJsonBody(req);
-        const product = adjustProductInventory(database, admin, productId, body);
+        const product = await adjustProductInventory(database, admin, productId, body);
         return sendJson(res, 200, { product });
       }
 
@@ -998,9 +991,9 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN ORDER MANAGEMENT
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/orders') {
-        requireAdmin(req, 'orders');
+        await requireAdmin(database, req, 'orders');
         const sp = urlObj.searchParams;
-        const data = listAdminOrders(database, {
+        const data = await listAdminOrders(database, {
           q: sp.get('q') || '',
           orderStatus: sp.get('orderStatus') || 'all',
           paymentStatus: sp.get('paymentStatus') || 'all',
@@ -1019,7 +1012,7 @@ export function createProjapotiServer({ db } = {}) {
         pathname.startsWith('/api/admin/orders/') &&
         pathname.endsWith('/status')
       ) {
-        const { admin } = requireAdmin(req, 'orders');
+        const { admin } = await requireAdmin(database, req, 'orders');
         const orderNumber = decodeURIComponent(
           pathname.slice('/api/admin/orders/'.length).replace(/\/status$/, '')
         );
@@ -1029,9 +1022,9 @@ export function createProjapotiServer({ db } = {}) {
       }
 
       if (method === 'GET' && pathname.startsWith('/api/admin/orders/')) {
-        requireAdmin(req, 'orders');
+        await requireAdmin(database, req, 'orders');
         const orderNumber = decodeURIComponent(pathname.slice('/api/admin/orders/'.length));
-        const order = getAdminOrderByNumber(database, orderNumber);
+        const order = await getAdminOrderByNumber(database, orderNumber);
         return sendJson(res, 200, { order });
       }
 
@@ -1039,9 +1032,9 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN CUSTOMER MANAGEMENT
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/customers') {
-        requireAdmin(req, 'customers');
+        await requireAdmin(database, req, 'customers');
         const sp = urlObj.searchParams;
-        const customers = listAdminCustomers(database, {
+        const customers = await listAdminCustomers(database, {
           q: sp.get('q') || '',
           status: sp.get('status') || 'all',
         });
@@ -1053,19 +1046,19 @@ export function createProjapotiServer({ db } = {}) {
         pathname.startsWith('/api/admin/customers/') &&
         pathname.endsWith('/status')
       ) {
-        const { admin } = requireAdmin(req, 'customers');
+        const { admin } = await requireAdmin(database, req, 'customers');
         const customerId = decodeURIComponent(
           pathname.slice('/api/admin/customers/'.length).replace(/\/status$/, '')
         );
         const body = await readJsonBody(req);
-        const customer = updateCustomerStatus(database, admin, customerId, body.status);
+        const customer = await updateCustomerStatus(database, admin, customerId, body.status);
         return sendJson(res, 200, { customer });
       }
 
       if (method === 'GET' && pathname.startsWith('/api/admin/customers/')) {
-        requireAdmin(req, 'customers');
+        await requireAdmin(database, req, 'customers');
         const customerId = decodeURIComponent(pathname.slice('/api/admin/customers/'.length));
-        const details = getAdminCustomerDetails(database, customerId);
+        const details = await getAdminCustomerDetails(database, customerId);
         return sendJson(res, 200, details);
       }
 
@@ -1073,115 +1066,115 @@ export function createProjapotiServer({ db } = {}) {
       // PROTECTED ADMIN PROMOTIONS, CMS, DELIVERY & SETTINGS
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/cms') {
-        requireAdmin(req, 'promotions');
-        return sendJson(res, 200, getAdminCmsState(database));
+        await requireAdmin(database, req, 'promotions');
+        return sendJson(res, 200, await getAdminCmsState(database));
       }
 
       if (method === 'POST' && pathname === '/api/admin/cms/announcements') {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const body = await readJsonBody(req);
-        return sendJson(res, 201, upsertAnnouncement(database, admin, body));
+        return sendJson(res, 201, await upsertAnnouncement(database, admin, body));
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/cms/announcements/')) {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const id = decodeURIComponent(pathname.slice('/api/admin/cms/announcements/'.length));
         const body = await readJsonBody(req);
-        return sendJson(res, 200, upsertAnnouncement(database, admin, body, id));
+        return sendJson(res, 200, await upsertAnnouncement(database, admin, body, id));
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/admin/cms/announcements/')) {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const id = decodeURIComponent(pathname.slice('/api/admin/cms/announcements/'.length));
-        return sendJson(res, 200, deleteAnnouncement(database, admin, id));
+        return sendJson(res, 200, await deleteAnnouncement(database, admin, id));
       }
 
       if (method === 'POST' && pathname === '/api/admin/cms/banners') {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const body = await readJsonBody(req);
-        return sendJson(res, 201, upsertPromotionalBanner(database, admin, body));
+        return sendJson(res, 201, await upsertPromotionalBanner(database, admin, body));
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/cms/banners/')) {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const id = decodeURIComponent(pathname.slice('/api/admin/cms/banners/'.length));
         const body = await readJsonBody(req);
-        return sendJson(res, 200, upsertPromotionalBanner(database, admin, body, id));
+        return sendJson(res, 200, await upsertPromotionalBanner(database, admin, body, id));
       }
 
       if (method === 'DELETE' && pathname.startsWith('/api/admin/cms/banners/')) {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const id = decodeURIComponent(pathname.slice('/api/admin/cms/banners/'.length));
-        return sendJson(res, 200, deletePromotionalBanner(database, admin, id));
+        return sendJson(res, 200, await deletePromotionalBanner(database, admin, id));
       }
 
       if (method === 'PUT' && pathname === '/api/admin/cms/hero') {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const body = await readJsonBody(req);
-        return sendJson(res, 200, updateHeroSettings(database, admin, body));
+        return sendJson(res, 200, await updateHeroSettings(database, admin, body));
       }
 
       if (method === 'PUT' && pathname === '/api/admin/cms/featured-collections') {
-        const { admin } = requireAdmin(req, 'promotions');
+        const { admin } = await requireAdmin(database, req, 'promotions');
         const body = await readJsonBody(req);
         return sendJson(
           res,
           200,
-          updateFeaturedCollectionsSetting(database, admin, body.featuredCollections)
+          await updateFeaturedCollectionsSetting(database, admin, body.featuredCollections)
         );
       }
 
       if (method === 'PUT' && pathname === '/api/admin/settings/business') {
-        const { admin } = requireAdmin(req, 'settings');
+        const { admin } = await requireAdmin(database, req, 'settings');
         const body = await readJsonBody(req);
-        return sendJson(res, 200, updateBusinessSettings(database, admin, body));
+        return sendJson(res, 200, await updateBusinessSettings(database, admin, body));
       }
 
       if (method === 'GET' && pathname === '/api/admin/delivery-zones') {
-        requireAdmin(req, 'delivery');
-        return sendJson(res, 200, { zones: listAdminDeliveryZones(database) });
+        await requireAdmin(database, req, 'delivery');
+        return sendJson(res, 200, { zones: await listAdminDeliveryZones(database) });
       }
 
       if (method === 'POST' && pathname === '/api/admin/delivery-zones') {
-        const { admin } = requireAdmin(req, 'delivery');
+        const { admin } = await requireAdmin(database, req, 'delivery');
         const body = await readJsonBody(req);
-        return sendJson(res, 201, { zones: upsertDeliveryZone(database, admin, body) });
+        return sendJson(res, 201, { zones: await upsertDeliveryZone(database, admin, body) });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/delivery-zones/')) {
-        const { admin } = requireAdmin(req, 'delivery');
+        const { admin } = await requireAdmin(database, req, 'delivery');
         const id = decodeURIComponent(pathname.slice('/api/admin/delivery-zones/'.length));
         const body = await readJsonBody(req);
-        return sendJson(res, 200, { zones: upsertDeliveryZone(database, admin, body, id) });
+        return sendJson(res, 200, { zones: await upsertDeliveryZone(database, admin, body, id) });
       }
 
       // =====================================================
       // PROTECTED ADMIN TEAM & ACTIVITY LOG (Super Admin)
       // =====================================================
       if (method === 'GET' && pathname === '/api/admin/staff') {
-        requireAdmin(req, 'admins');
-        return sendJson(res, 200, { admins: listAdmins(database) });
+        await requireAdmin(database, req, 'admins');
+        return sendJson(res, 200, { admins: await listAdmins(database) });
       }
 
       if (method === 'POST' && pathname === '/api/admin/staff') {
-        const { admin } = requireAdmin(req, 'admins');
+        const { admin } = await requireAdmin(database, req, 'admins');
         const body = await readJsonBody(req);
         const created = await createStaffAdmin(database, admin, body);
         return sendJson(res, 201, { admin: created });
       }
 
       if (method === 'PATCH' && pathname.startsWith('/api/admin/staff/')) {
-        const { admin } = requireAdmin(req, 'admins');
+        const { admin } = await requireAdmin(database, req, 'admins');
         const targetId = decodeURIComponent(pathname.slice('/api/admin/staff/'.length));
         const body = await readJsonBody(req);
-        const updated = updateStaffAdminPermissions(database, admin, targetId, body);
+        const updated = await updateStaffAdminPermissions(database, admin, targetId, body);
         return sendJson(res, 200, { admin: updated });
       }
 
       if (method === 'GET' && pathname === '/api/admin/activity-logs') {
-        requireAdmin(req);
+        await requireAdmin(database, req);
         const sp = urlObj.searchParams;
-        const logs = listAdminActivityLogs(database, {
+        const logs = await listAdminActivityLogs(database, {
           entity: sp.get('entity') || 'all',
           limit: Number(sp.get('limit') || 60),
         });
@@ -1192,7 +1185,6 @@ export function createProjapotiServer({ db } = {}) {
         throw new HttpError(404, 'API endpoint not found.', 'NOT_FOUND');
       }
 
-      // Serve built frontend in production when dist/ exists
       if (method === 'GET' && fs.existsSync(distDir)) {
         const safeRel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
         let filePath = path.resolve(distDir, safeRel);
@@ -1227,7 +1219,6 @@ export function createProjapotiServer({ db } = {}) {
       if (err instanceof HttpError) {
         return sendJson(res, err.status, { error: err.message, code: err.code });
       }
-      // Avoid dumping request payloads or secrets in logs
       console.error('[Projapoti API Error]', {
         method,
         pathname,

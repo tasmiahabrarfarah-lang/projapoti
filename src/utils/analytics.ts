@@ -70,7 +70,7 @@ export function trackViewItem(item: {
   trackedViews.set(item.id, now);
 
   sendGaEvent('view_item', {
-    currency: 'BDT',
+    currency: 'USD',
     value: item.price,
     items: [
       {
@@ -96,7 +96,7 @@ export function trackAddToCart(item: {
   quantity: number;
 }) {
   sendGaEvent('add_to_cart', {
-    currency: 'BDT',
+    currency: 'USD',
     value: item.price * item.quantity,
     items: [
       {
@@ -111,7 +111,7 @@ export function trackAddToCart(item: {
 
 export function trackAddToWishlist(item: { id: string; name: string; price: number }) {
   sendGaEvent('add_to_wishlist', {
-    currency: 'BDT',
+    currency: 'USD',
     value: item.price,
     items: [{ item_id: item.id, item_name: item.name, price: item.price }],
   });
@@ -119,7 +119,7 @@ export function trackAddToWishlist(item: { id: string; name: string; price: numb
 
 export function trackBeginCheckout(value: number, itemCount: number) {
   sendGaEvent('begin_checkout', {
-    currency: 'BDT',
+    currency: 'USD',
     value,
     item_count: itemCount,
   });
@@ -135,7 +135,7 @@ export function trackPurchase(order: {
 
   sendGaEvent('purchase', {
     transaction_id: order.orderNumber,
-    currency: 'BDT',
+    currency: 'USD',
     value: order.finalTotal,
     shipping: order.deliveryCharge,
   });

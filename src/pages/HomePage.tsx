@@ -32,10 +32,10 @@ export const HomePage: React.FC = () => {
   };
 
   usePageSeo({
-    title: 'Projapoti (প্রজাপতি) — Japanese Stationery, Books, Manga & Gifts in Bangladesh',
+    title: 'Projapoti — Japanese Stationery, Books, Manga & Gifts in the USA',
     description:
       hero.supportingText ||
-      'Discover beautiful Japanese stationery, manga, books, cute collectibles, jewellery, tea, and gifts in Dhaka, Bangladesh.',
+      'Discover beautiful Japanese stationery, manga, books, cute collectibles, jewellery, tea, and gifts from our Washington, D.C. boutique.',
     canonicalPath: '/',
     image: hero.imageUrl || '/images/hero-illustration.jpg',
     jsonLd: [
@@ -43,19 +43,19 @@ export const HomePage: React.FC = () => {
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: storefront?.businessInfo?.storeName || 'Projapoti',
-        alternateName: 'প্রজাপতি',
         url: resolveAbsoluteUrl('/'),
         logo: resolveAbsoluteUrl('/favicon.svg'),
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Dhaka',
-          addressCountry: 'BD',
+          addressLocality: 'Washington',
+          addressRegion: 'DC',
+          addressCountry: 'US',
         },
       },
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: 'Projapoti (প্রজাপতি)',
+        name: 'Projapoti',
         url: resolveAbsoluteUrl('/'),
         potentialAction: {
           '@type': 'SearchAction',
@@ -94,11 +94,8 @@ export const HomePage: React.FC = () => {
               <div className="hero__eyebrow">
                 <ButterflyMark size={22} />
                 <span>
-                  {storefront?.businessInfo?.storeName || SITE_CONFIG.brand.name}{' '}
-                  <span className="bengali-accent" lang="bn">
-                    ({storefront?.businessInfo?.bengaliName || SITE_CONFIG.brand.bengaliName})
-                  </span>{' '}
-                  · {storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city}
+                  {storefront?.businessInfo?.storeName || SITE_CONFIG.brand.name} ·{' '}
+                  {storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city}
                 </span>
               </div>
 
@@ -197,7 +194,7 @@ export const HomePage: React.FC = () => {
             align="left"
             eyebrow="Boutique Favorites"
             title="Featured Treasures"
-            subtitle="Handpicked pieces loved by our Dhaka stationery and lifestyle community."
+            subtitle="Handpicked pieces loved by our stationery and lifestyle community."
             action={
               <Button to="/shop" variant="outline">
                 Shop All Products <ArrowRight size={16} aria-hidden="true" />
@@ -249,7 +246,7 @@ export const HomePage: React.FC = () => {
             align="left"
             eyebrow="Community Buzz"
             title="Trending Now"
-            subtitle="Little treasures catching everyone's eye across our Dhaka boutique this week."
+            subtitle="Little treasures catching everyone's eye across our boutique this week."
             action={
               <Button to="/trending" variant="secondary">
                 Explore Trending <ArrowRight size={16} aria-hidden="true" />
@@ -300,10 +297,7 @@ export const HomePage: React.FC = () => {
 
             <div className="brand-story__content">
               <span className="brand-story__eyebrow">
-                <GoldSparkle size={12} /> About Projapoti ·{' '}
-                <span className="bengali-accent" lang="bn">
-                  প্রজাপতি
-                </span>
+                <GoldSparkle size={12} /> About Projapoti · Washington, D.C.
               </span>
               <h2 id="story-heading" className="brand-story__title">
                 Magical to Explore. Effortless to Shop.
@@ -314,9 +308,9 @@ export const HomePage: React.FC = () => {
                 collectibles, we bring together things that make you smile.&rdquo;
               </p>
               <p className="brand-story__detail">
-                Born in Dhaka with a love for charming Japanese stationery nooks, cozy bookstores,
-                and South Asian warmth, every item is chosen to bring quiet joy to your desk,
-                bookshelf, or gift box.
+                Based in Washington, D.C. with a love for charming Japanese stationery nooks, cozy
+                bookstores, and thoughtful gifting, every item is chosen to bring quiet joy to your
+                desk, bookshelf, or gift box.
               </p>
               <div className="brand-story__actions">
                 <Button to="/about" variant="primary" size="lg">

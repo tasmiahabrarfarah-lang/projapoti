@@ -57,7 +57,7 @@ export const ProductDetailPage: React.FC = () => {
   usePageSeo(
     product
       ? {
-          title: `${product.name} — Projapoti (প্রজাপতি)`,
+          title: `${product.name} — Projapoti`,
           description: product.shortDescription || product.fullDescription.slice(0, 155),
           canonicalPath: `/product/${product.slug}`,
           image: product.image,
@@ -78,7 +78,7 @@ export const ProductDetailPage: React.FC = () => {
               offers: {
                 '@type': 'Offer',
                 url: resolveAbsoluteUrl(`/product/${product.slug}`),
-                priceCurrency: 'BDT',
+                priceCurrency: 'USD',
                 price: product.price,
                 availability: availabilitySchemaUrl,
                 itemCondition: 'https://schema.org/NewCondition',

@@ -1,27 +1,68 @@
 import crypto from 'node:crypto';
-import { normalizeBangladeshPhone } from '../utils/crypto.mjs';
+import { normalizeUsPhone } from '../utils/crypto.mjs';
 import { HttpError } from '../utils/http.mjs';
 
-export const BANGLADESH_DIVISIONS = [
-  'Dhaka',
-  'Chattogram',
-  'Rajshahi',
-  'Khulna',
-  'Sylhet',
-  'Rangpur',
-  'Barishal',
-  'Mymensingh',
+export const US_STATES = [
+  'District of Columbia',
+  'Washington',
+  'Virginia',
+  'Maryland',
+  'New York',
+  'California',
+  'Texas',
+  'Florida',
+  'Illinois',
+  'Massachusetts',
+  'New Jersey',
+  'Pennsylvania',
+  'Georgia',
+  'North Carolina',
+  'Michigan',
+  'Ohio',
+  'Arizona',
+  'Colorado',
+  'Oregon',
+  'Minnesota',
+  'Alabama',
+  'Alaska',
+  'Arkansas',
+  'Connecticut',
+  'Delaware',
+  'Hawaii',
+  'Idaho',
+  'Indiana',
+  'Iowa',
+  'Kansas',
+  'Kentucky',
+  'Louisiana',
+  'Maine',
+  'Mississippi',
+  'Missouri',
+  'Montana',
+  'Nebraska',
+  'Nevada',
+  'New Hampshire',
+  'New Mexico',
+  'North Dakota',
+  'Oklahoma',
+  'Rhode Island',
+  'South Carolina',
+  'South Dakota',
+  'Tennessee',
+  'Utah',
+  'Vermont',
+  'West Virginia',
+  'Wisconsin',
+  'Wyoming',
 ];
 
-export function listDeliveryZones(db) {
-  const rows = db
-    .prepare(
-      `SELECT id, slug, name, zone_type, delivery_charge, estimated_range, conditions
-       FROM delivery_zones
-       WHERE is_active = 1
-       ORDER BY sort_order ASC, delivery_charge ASC`
-    )
-    .all();
+export async function listDeliveryZones(db) {
+  const rows = await db.all(
+    `SELECT id, slug, name, zone_type, delivery_charge, estimated_range, conditions
+     FROM delivery_zones
+     WHERE is_active = 1
+     ORDER BY sort_order ASC, delivery_charge ASC`
+  );
 
   return rows.map((r) => ({
     id: r.id,
@@ -34,14 +75,13 @@ export function listDeliveryZones(db) {
   }));
 }
 
-export function getDeliveryZoneById(db, zoneId) {
-  const row = db
-    .prepare(
-      `SELECT id, slug, name, zone_type, delivery_charge, estimated_range, conditions
-       FROM delivery_zones
-       WHERE id = ? AND is_active = 1`
-    )
-    .get(zoneId);
+export async function getDeliveryZoneById(db, zoneId) {
+  const row = await db.get(
+    `SELECT id, slug, name, zone_type, delivery_charge, estimated_range, conditions
+     FROM delivery_zones
+     WHERE id = ? AND is_active = 1`,
+    zoneId
+  );
 
   if (!row) return null;
   return {
@@ -68,7 +108,7 @@ function mapAddressRow(r) {
     streetAddress: r.street_address,
     postalCode: r.postal_code || '',
     deliveryInstructions: r.delivery_instructions || '',
-    countryCode: r.country_code || 'BD',
+    countryCode: r.country_code || 'US',
     isDefault: Boolean(r.is_default),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -77,12 +117,14 @@ function mapAddressRow(r) {
 
 export function validateAddressPayload(raw) {
   const recipientName = typeof raw.recipientName === 'string' ? raw.recipientName.trim() : '';
-  const phone = normalizeBangladeshPhone(typeof raw.phone === 'string' ? raw.phone : '');
+  const phone = normalizeUsPhone(typeof raw.phone === 'string' ? raw.phone : '');
   const rawAltPhone =
     typeof raw.alternativePhone === 'string' ? raw.alternativePhone.trim() : '';
+  // Store State in `division`, City in `district`, and optional Neighborhood/Apt in `area`
   const division = typeof raw.division === 'string' ? raw.division.trim() : '';
   const district = typeof raw.district === 'string' ? raw.district.trim() : '';
-  const area = typeof raw.area === 'string' ? raw.area.trim() : '';
+  const rawArea = typeof raw.area === 'string' ? raw.area.trim() : '';
+  const area = rawArea || district;
   const streetAddress = typeof raw.streetAddress === 'string' ? raw.streetAddress.trim() : '';
   const postalCode = typeof raw.postalCode === 'string' ? raw.postalCode.trim() : '';
   const deliveryInstructions =
@@ -95,33 +137,30 @@ export function validateAddressPayload(raw) {
   if (!phone) {
     throw new HttpError(
       400,
-      'Please enter a valid Bangladesh mobile number (e.g., 017XXXXXXXX or +88017XXXXXXXX).'
+      'Please enter a valid US phone number (e.g., (202) 555-0148 or +12025550148).'
     );
   }
 
   let alternativePhone = '';
   if (rawAltPhone) {
-    const normalizedAlt = normalizeBangladeshPhone(rawAltPhone);
+    const normalizedAlt = normalizeUsPhone(rawAltPhone);
     if (!normalizedAlt) {
-      throw new HttpError(400, 'Alternative phone number must be a valid Bangladesh mobile number.');
+      throw new HttpError(400, 'Alternative phone number must be a valid US or E.164 phone number.');
     }
     alternativePhone = normalizedAlt;
   }
 
   if (!division) {
-    throw new HttpError(400, 'Please select a division.');
+    throw new HttpError(400, 'Please select a state.');
   }
   if (district.length < 2 || district.length > 60) {
-    throw new HttpError(400, 'Please enter your district.');
-  }
-  if (area.length < 2 || area.length > 80) {
-    throw new HttpError(400, 'Please enter your area or thana.');
+    throw new HttpError(400, 'Please enter your city.');
   }
   if (streetAddress.length < 5 || streetAddress.length > 300) {
-    throw new HttpError(400, 'Please provide a detailed street / house / road address.');
+    throw new HttpError(400, 'Please provide a detailed street address (house #, street, apt).');
   }
-  if (postalCode && !/^\d{4}$/.test(postalCode)) {
-    throw new HttpError(400, 'Bangladesh postal codes must be 4 digits.');
+  if (postalCode && !/^\d{5}(-\d{4})?$/.test(postalCode)) {
+    throw new HttpError(400, 'US ZIP codes must be 5 digits (or ZIP+4, e.g., 20001).');
   }
 
   return {
@@ -131,47 +170,42 @@ export function validateAddressPayload(raw) {
     alternativePhone,
     division: division.slice(0, 50),
     district,
-    area,
+    area: area.slice(0, 80),
     streetAddress,
     postalCode,
     deliveryInstructions: deliveryInstructions.slice(0, 300),
-    countryCode: 'BD',
+    countryCode: 'US',
   };
 }
 
-export function listCustomerAddresses(db, customerId) {
-  const rows = db
-    .prepare(
-      `SELECT * FROM customer_addresses
-       WHERE customer_id = ?
-       ORDER BY is_default DESC, updated_at DESC`
-    )
-    .all(customerId);
+export async function listCustomerAddresses(db, customerId) {
+  const rows = await db.all(
+    `SELECT * FROM customer_addresses
+     WHERE customer_id = ?
+     ORDER BY is_default DESC, updated_at DESC`,
+    customerId
+  );
   return rows.map(mapAddressRow);
 }
 
-export function createCustomerAddress(db, customerId, payload) {
+export async function createCustomerAddress(db, customerId, payload) {
   const clean = validateAddressPayload(payload);
-  const existing = listCustomerAddresses(db, customerId);
+  const existing = await listCustomerAddresses(db, customerId);
   const shouldBeDefault = Boolean(payload.isDefault) || existing.length === 0;
   const id = `addr_${crypto.randomUUID()}`;
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
+  await db.transaction(async (tx) => {
     if (shouldBeDefault) {
-      db.prepare('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?').run(
-        customerId
-      );
+      await tx.run('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?', customerId);
     }
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO customer_addresses (
         id, customer_id, label, recipient_name, phone, alternative_phone,
         division, district, area, street_address, postal_code, delivery_instructions,
         country_code, is_default, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       customerId,
       clean.label,
@@ -189,42 +223,37 @@ export function createCustomerAddress(db, customerId, payload) {
       now,
       now
     );
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  });
 
   return listCustomerAddresses(db, customerId);
 }
 
-export function updateCustomerAddress(db, customerId, addressId, payload) {
-  const own = db
-    .prepare('SELECT id, is_default FROM customer_addresses WHERE id = ? AND customer_id = ?')
-    .get(addressId, customerId);
+export async function updateCustomerAddress(db, customerId, addressId, payload) {
+  const own = await db.get(
+    'SELECT id, is_default FROM customer_addresses WHERE id = ? AND customer_id = ?',
+    addressId,
+    customerId
+  );
   if (!own) {
     throw new HttpError(404, 'Saved address not found.');
   }
 
   const clean = validateAddressPayload(payload);
-  const shouldBeDefault = payload.isDefault === undefined ? Boolean(own.is_default) : Boolean(payload.isDefault);
+  const shouldBeDefault =
+    payload.isDefault === undefined ? Boolean(own.is_default) : Boolean(payload.isDefault);
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
+  await db.transaction(async (tx) => {
     if (shouldBeDefault) {
-      db.prepare('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?').run(
-        customerId
-      );
+      await tx.run('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?', customerId);
     }
 
-    db.prepare(
+    await tx.run(
       `UPDATE customer_addresses
        SET label = ?, recipient_name = ?, phone = ?, alternative_phone = ?,
            division = ?, district = ?, area = ?, street_address = ?,
            postal_code = ?, delivery_instructions = ?, is_default = ?, updated_at = ?
-       WHERE id = ? AND customer_id = ?`
-    ).run(
+       WHERE id = ? AND customer_id = ?`,
       clean.label,
       clean.recipientName,
       clean.phone,
@@ -240,60 +269,58 @@ export function updateCustomerAddress(db, customerId, addressId, payload) {
       addressId,
       customerId
     );
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  });
 
   return listCustomerAddresses(db, customerId);
 }
 
-export function setDefaultCustomerAddress(db, customerId, addressId) {
-  const own = db
-    .prepare('SELECT id FROM customer_addresses WHERE id = ? AND customer_id = ?')
-    .get(addressId, customerId);
+export async function setDefaultCustomerAddress(db, customerId, addressId) {
+  const own = await db.get(
+    'SELECT id FROM customer_addresses WHERE id = ? AND customer_id = ?',
+    addressId,
+    customerId
+  );
   if (!own) {
     throw new HttpError(404, 'Saved address not found.');
   }
 
   const now = new Date().toISOString();
-  db.exec('BEGIN;');
-  try {
-    db.prepare('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?').run(customerId);
-    db.prepare(
-      'UPDATE customer_addresses SET is_default = 1, updated_at = ? WHERE id = ? AND customer_id = ?'
-    ).run(now, addressId, customerId);
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  await db.transaction(async (tx) => {
+    await tx.run('UPDATE customer_addresses SET is_default = 0 WHERE customer_id = ?', customerId);
+    await tx.run(
+      'UPDATE customer_addresses SET is_default = 1, updated_at = ? WHERE id = ? AND customer_id = ?',
+      now,
+      addressId,
+      customerId
+    );
+  });
 
   return listCustomerAddresses(db, customerId);
 }
 
-export function deleteCustomerAddress(db, customerId, addressId) {
-  const own = db
-    .prepare('SELECT id, is_default FROM customer_addresses WHERE id = ? AND customer_id = ?')
-    .get(addressId, customerId);
+export async function deleteCustomerAddress(db, customerId, addressId) {
+  const own = await db.get(
+    'SELECT id, is_default FROM customer_addresses WHERE id = ? AND customer_id = ?',
+    addressId,
+    customerId
+  );
   if (!own) {
     throw new HttpError(404, 'Saved address not found.');
   }
 
-  db.prepare('DELETE FROM customer_addresses WHERE id = ? AND customer_id = ?').run(
+  await db.run(
+    'DELETE FROM customer_addresses WHERE id = ? AND customer_id = ?',
     addressId,
     customerId
   );
 
   if (own.is_default) {
-    const nextRow = db
-      .prepare(
-        'SELECT id FROM customer_addresses WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 1'
-      )
-      .get(customerId);
+    const nextRow = await db.get(
+      'SELECT id FROM customer_addresses WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 1',
+      customerId
+    );
     if (nextRow) {
-      db.prepare('UPDATE customer_addresses SET is_default = 1 WHERE id = ?').run(nextRow.id);
+      await db.run('UPDATE customer_addresses SET is_default = 1 WHERE id = ?', nextRow.id);
     }
   }
 

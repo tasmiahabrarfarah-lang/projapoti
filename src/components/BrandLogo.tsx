@@ -122,7 +122,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className="brand-crest-frame">
           <img
             src="/images/projapoti-crest.png"
-            alt={`${SITE_CONFIG.brand.name} (${SITE_CONFIG.brand.bengaliName}) crest logo`}
+            alt={`${SITE_CONFIG.brand.name} crest logo`}
             className="brand-crest-img"
           />
         </div>
@@ -136,8 +136,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <span className="brand-logo__text">
         <span className="brand-logo__wordmark">
           {SITE_CONFIG.brand.name}
-          <span className="brand-logo__bengali" lang="bn">
-            {SITE_CONFIG.brand.bengaliName}
+          <span className="brand-logo__bengali">
+            {SITE_CONFIG.brand.meaning}
           </span>
         </span>
         {showTagline && <span className="brand-logo__sub">{SITE_CONFIG.brand.subtitle}</span>}

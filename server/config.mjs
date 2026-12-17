@@ -23,17 +23,29 @@ if (!sessionSecret) {
   sessionSecret = crypto.randomBytes(32).toString('hex');
 }
 
+const appOrigin = (process.env.APP_ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+const isHttpsOrigin = /^https:\/\//i.test(appOrigin);
+
 export const SERVER_CONFIG = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
   forceHttps: process.env.FORCE_HTTPS === 'true',
+  // Cross-site cookies (SameSite=None; Secure) are needed when frontend is on Vercel and API is on Render
+  crossOriginCookies:
+    process.env.CROSS_ORIGIN_COOKIES === 'true' ||
+    (nodeEnv === 'production' && isHttpsOrigin && Boolean(process.env.RENDER || process.env.CROSS_ORIGIN_COOKIES !== 'false')),
   port: Number(process.env.PORT || 4000),
-  appOrigin: process.env.APP_ORIGIN || 'http://localhost:5173',
+  appOrigin,
   databasePath: path.resolve(
     projectRoot,
     process.env.DATABASE_PATH || './data/projapoti.db'
   ),
   uploadsDir: path.resolve(projectRoot, process.env.UPLOADS_DIR || './uploads'),
+  turso: {
+    url: (process.env.TURSO_DATABASE_URL || '').trim(),
+    authToken: (process.env.TURSO_AUTH_TOKEN || '').trim(),
+  },
+  blobToken: (process.env.BLOB_READ_WRITE_TOKEN || '').trim(),
   sessionSecret,
   sessionCookieName: 'projapoti_session',
   adminSessionCookieName: 'projapoti_admin_session',
@@ -42,40 +54,21 @@ export const SERVER_CONFIG = {
     password: process.env.ADMIN_SEED_PASSWORD || '',
     fullName: process.env.ADMIN_SEED_NAME || 'Projapoti Owner',
   },
-  countryCode: process.env.COUNTRY_CODE || 'BD',
-  currencyCode: process.env.CURRENCY_CODE || 'BDT',
-  currencySymbol: process.env.CURRENCY_SYMBOL || '৳',
+  countryCode: process.env.COUNTRY_CODE || 'US',
+  currencyCode: process.env.CURRENCY_CODE || 'USD',
+  currencySymbol: process.env.CURRENCY_SYMBOL || '$',
   smtp: {
-    host: process.env.SMTP_HOST || '',
+    host: (process.env.SMTP_HOST || '').trim(),
     port: Number(process.env.SMTP_PORT || 587),
     secure: process.env.SMTP_SECURE === 'true',
-    user: process.env.SMTP_USER || '',
+    user: (process.env.SMTP_USER || '').trim(),
     pass: process.env.SMTP_PASS || '',
-    from: process.env.SMTP_FROM || 'Projapoti Boutique <no-reply@projapoti.example.com>',
+    from: process.env.SMTP_FROM || 'Projapoti Boutique <hello@projapoti.example.com>',
   },
   payments: {
-    bkash: {
-      baseUrl: process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
-      appKey: process.env.BKASH_APP_KEY || '',
-      appSecret: process.env.BKASH_APP_SECRET || '',
-      username: process.env.BKASH_USERNAME || '',
-      password: process.env.BKASH_PASSWORD || '',
-    },
-    sslcommerz: {
-      storeId: process.env.SSLCOMMERZ_STORE_ID || '',
-      storePassword: process.env.SSLCOMMERZ_STORE_PASSWD || '',
-      isSandbox: process.env.SSLCOMMERZ_IS_SANDBOX !== 'false',
-    },
-    nagad: {
-      baseUrl: process.env.NAGAD_BASE_URL || '',
-      merchantId: process.env.NAGAD_MERCHANT_ID || '',
-      privateKey: process.env.NAGAD_MERCHANT_PRIVATE_KEY || '',
-      pgPublicKey: process.env.NAGAD_PG_PUBLIC_KEY || '',
-    },
-    rocket: {
-      baseUrl: process.env.ROCKET_BASE_URL || '',
-      merchantId: process.env.ROCKET_MERCHANT_ID || '',
-      apiKey: process.env.ROCKET_API_KEY || '',
+    stripe: {
+      secretKey: (process.env.STRIPE_SECRET_KEY || '').trim(),
+      webhookSecret: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
     },
   },
 };

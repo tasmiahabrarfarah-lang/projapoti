@@ -48,8 +48,8 @@ export const RegisterPage: React.FC = () => {
     }
     if (phone.trim()) {
       const compact = phone.replace(/[\s\-()]/g, '').trim();
-      if (!/^(\+?88)?01[3-9]\d{8}$/.test(compact)) {
-        setError('Please enter a valid Bangladesh phone number (e.g., 017XXXXXXXX or +88017XXXXXXXX).');
+      if (!/^(\+?1)?[2-9]\d{2}[2-9]\d{6}$/.test(compact) && !/^\+\d{7,15}$/.test(compact)) {
+        setError('Please enter a valid US phone number (e.g., (202) 555-0148 or +1 202 555 0148).');
         return;
       }
     }
@@ -126,18 +126,18 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="auth-field">
-              <label htmlFor="reg-phone">Phone Number (Optional · Bangladesh)</label>
+              <label htmlFor="reg-phone">Phone Number (Optional · US)</label>
               <input
                 id="reg-phone"
                 type="tel"
                 autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="017XXXXXXXX or +88017XXXXXXXX"
+                placeholder="(202) 555-0148 or +1 202 555 0148"
                 className="auth-input"
               />
               <span className="auth-field-hint">
-                Supports Bangladeshi mobile numbers (+8801X or 01X).
+                Supports US phone numbers (10-digit or +1).
               </span>
             </div>
 

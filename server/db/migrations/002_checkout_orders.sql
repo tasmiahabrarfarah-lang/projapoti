@@ -4,13 +4,13 @@
 ALTER TABLE customer_addresses ADD COLUMN alternative_phone TEXT;
 ALTER TABLE customer_addresses ADD COLUMN delivery_instructions TEXT;
 
--- Configurable Bangladesh Delivery Zones
+-- Configurable Delivery Zones (US & Legacy Compatibility)
 CREATE TABLE IF NOT EXISTS delivery_zones (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
-  zone_type TEXT NOT NULL CHECK (zone_type IN ('inside_dhaka', 'suburban_dhaka', 'outside_dhaka', 'custom')),
-  delivery_charge INTEGER NOT NULL CHECK (delivery_charge >= 0),
+  zone_type TEXT NOT NULL CHECK (zone_type IN ('local_metro', 'us_standard', 'us_express', 'inside_dhaka', 'suburban_dhaka', 'outside_dhaka', 'custom')),
+  delivery_charge REAL NOT NULL CHECK (delivery_charge >= 0),
   estimated_range TEXT,
   conditions TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -34,13 +34,13 @@ CREATE TABLE IF NOT EXISTS orders (
   delivery_address_json TEXT NOT NULL,
   delivery_zone_id TEXT NOT NULL REFERENCES delivery_zones(id),
   delivery_zone_name TEXT NOT NULL,
-  delivery_charge INTEGER NOT NULL CHECK (delivery_charge >= 0),
+  delivery_charge REAL NOT NULL CHECK (delivery_charge >= 0),
   estimated_delivery_text TEXT,
-  product_subtotal INTEGER NOT NULL CHECK (product_subtotal >= 0),
-  discount_amount INTEGER NOT NULL DEFAULT 0 CHECK (discount_amount >= 0),
-  final_total INTEGER NOT NULL CHECK (final_total >= 0),
+  product_subtotal REAL NOT NULL CHECK (product_subtotal >= 0),
+  discount_amount REAL NOT NULL DEFAULT 0 CHECK (discount_amount >= 0),
+  final_total REAL NOT NULL CHECK (final_total >= 0),
   total_quantity INTEGER NOT NULL CHECK (total_quantity >= 1),
-  payment_method TEXT NOT NULL CHECK (payment_method IN ('cod', 'bkash', 'nagad', 'rocket', 'sslcommerz')),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('cod', 'stripe', 'bkash', 'nagad', 'rocket', 'sslcommerz')),
   payment_status TEXT NOT NULL CHECK (payment_status IN ('Pending', 'Paid', 'Failed', 'Cancelled', 'Refunded', 'Partially Refunded')),
   order_status TEXT NOT NULL CHECK (order_status IN ('Pending Confirmation', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled')),
   customer_notes TEXT,
@@ -64,10 +64,10 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_image_snapshot TEXT NOT NULL,
   selected_variations_json TEXT NOT NULL DEFAULT '{}',
   quantity INTEGER NOT NULL CHECK (quantity >= 1),
-  unit_price_at_purchase INTEGER NOT NULL CHECK (unit_price_at_purchase >= 0),
-  original_unit_price_at_purchase INTEGER,
-  discount_at_purchase INTEGER NOT NULL DEFAULT 0 CHECK (discount_at_purchase >= 0),
-  item_subtotal INTEGER NOT NULL CHECK (item_subtotal >= 0)
+  unit_price_at_purchase REAL NOT NULL CHECK (unit_price_at_purchase >= 0),
+  original_unit_price_at_purchase REAL,
+  discount_at_purchase REAL NOT NULL DEFAULT 0 CHECK (discount_at_purchase >= 0),
+  item_subtotal REAL NOT NULL CHECK (item_subtotal >= 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
@@ -93,8 +93,8 @@ CREATE TABLE IF NOT EXISTS payments (
   payment_method TEXT NOT NULL,
   provider_transaction_ref TEXT,
   provider_payment_id TEXT,
-  amount INTEGER NOT NULL CHECK (amount >= 0),
-  currency TEXT NOT NULL DEFAULT 'BDT',
+  amount REAL NOT NULL CHECK (amount >= 0),
+  currency TEXT NOT NULL DEFAULT 'USD',
   payment_status TEXT NOT NULL CHECK (payment_status IN ('Pending', 'Paid', 'Failed', 'Cancelled', 'Refunded', 'Partially Refunded')),
   provider_response_json TEXT,
   initiated_at TEXT NOT NULL,

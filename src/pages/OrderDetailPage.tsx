@@ -139,7 +139,7 @@ export const OrderDetailPage: React.FC = () => {
           <h1 className="page-hero__title">Order #{order.orderNumber}</h1>
           <p className="page-hero__desc">
             Placed on{' '}
-            {new Date(order.createdAt).toLocaleString('en-BD', {
+            {new Date(order.createdAt).toLocaleString('en-US', {
               dateStyle: 'long',
               timeStyle: 'short',
             })}
@@ -209,7 +209,7 @@ export const OrderDetailPage: React.FC = () => {
                       </strong>
                       <p>{h.note}</p>
                       <small>
-                        {new Date(h.createdAt).toLocaleString('en-BD', {
+                        {new Date(h.createdAt).toLocaleString('en-US', {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })}
@@ -284,11 +284,9 @@ export const OrderDetailPage: React.FC = () => {
                   <br />
                   {order.deliveryAddress.streetAddress}
                   <br />
-                  {order.deliveryAddress.area}, {order.deliveryAddress.district},{' '}
-                  {order.deliveryAddress.division}
-                  {order.deliveryAddress.postalCode
-                    ? ` - ${order.deliveryAddress.postalCode}`
-                    : ''}
+                  {order.deliveryAddress.area ? `${order.deliveryAddress.area}, ` : ''}
+                  {order.deliveryAddress.district}, {order.deliveryAddress.division}{' '}
+                  {order.deliveryAddress.postalCode || ''}
                 </p>
                 {order.deliveryAddress.deliveryInstructions && (
                   <p className="order-snapshot-note">

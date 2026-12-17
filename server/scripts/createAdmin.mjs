@@ -33,8 +33,8 @@ if (!email || !password) {
   process.exit(1);
 }
 
-const db = getDatabase();
-seedCatalog(db);
+const db = await getDatabase();
+await seedCatalog(db);
 
 const admin = await ensureAdminAccount(db, {
   fullName,

@@ -20,7 +20,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category }) => {
         />
       </div>
       <div className="category-card__content">
-        <span className="category-card__bengali" lang="bn">
+        <span className="category-card__bengali">
           {category.bengaliTag}
         </span>
         <h3 className="category-card__title">{category.name}</h3>

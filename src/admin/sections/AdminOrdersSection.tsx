@@ -164,9 +164,8 @@ export const AdminOrdersSection: React.FC = () => {
           }}
         >
           <option value="all">All Methods</option>
-          <option value="cod">COD</option>
-          <option value="bkash">bKash</option>
-          <option value="sslcommerz">SSLCommerz</option>
+          <option value="cod">Pay on Pickup / Local Delivery</option>
+          <option value="stripe">Stripe (Card)</option>
         </select>
         <select
           className="admin-select"
@@ -245,7 +244,7 @@ export const AdminOrdersSection: React.FC = () => {
                     </div>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    {new Date(ord.createdAt).toLocaleDateString('en-BD', { dateStyle: 'medium' })}
+                    {new Date(ord.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
                   </td>
                   <td>{ord.totalQuantity}</td>
                   <td>
@@ -335,7 +334,7 @@ export const AdminOrdersSection: React.FC = () => {
                     : `Order #${selectedOrder.orderNumber}`}
                 </h2>
                 <small style={{ color: 'var(--color-slate-500)' }}>
-                  Placed {new Date(selectedOrder.createdAt).toLocaleString('en-BD')}
+                  Placed {new Date(selectedOrder.createdAt).toLocaleString('en-US')}
                 </small>
               </div>
               <div className="admin-actions-row">
@@ -377,14 +376,14 @@ export const AdminOrdersSection: React.FC = () => {
                   }}
                 >
                   <div>
-                    <h2 style={{ fontSize: '1.8rem' }}>Projapoti (প্রজাপতি)</h2>
-                    <small>Stationery · Books · Gifts · Dhaka, Bangladesh</small>
+                    <h2 style={{ fontSize: '1.8rem' }}>Projapoti</h2>
+                    <small>Stationery · Books · Gifts · Washington, D.C., USA</small>
                   </div>
                   <div style={{ textAlign: 'right', fontSize: 'var(--text-xs)' }}>
                     <strong>INVOICE</strong>
                     <div>Order #{selectedOrder.orderNumber}</div>
                     <div>
-                      Date: {new Date(selectedOrder.createdAt).toLocaleDateString('en-BD')}
+                      Date: {new Date(selectedOrder.createdAt).toLocaleDateString('en-US')}
                     </div>
                     <div>
                       Payment: {selectedOrder.paymentMethod.toUpperCase()} (
@@ -610,7 +609,7 @@ export const AdminOrdersSection: React.FC = () => {
                       <li key={h.id}>
                         <strong>{h.orderStatus}</strong> ({h.paymentStatus}) — {h.note}{' '}
                         <span style={{ color: 'var(--color-slate-400)' }}>
-                          · {h.actor} · {new Date(h.createdAt).toLocaleString('en-BD')}
+                          · {h.actor} · {new Date(h.createdAt).toLocaleString('en-US')}
                         </span>
                       </li>
                     ))}

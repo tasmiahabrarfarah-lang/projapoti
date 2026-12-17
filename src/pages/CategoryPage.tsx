@@ -17,7 +17,7 @@ export const CategoryPage: React.FC = () => {
   usePageSeo(
     category
       ? {
-          title: `${category.name} — Projapoti (প্রজাপতি)`,
+          title: `${category.name} — Projapoti`,
           description: category.description,
           canonicalPath: `/category/${category.slug}`,
           image: category.image,
@@ -78,7 +78,7 @@ export const CategoryPage: React.FC = () => {
 
           <div className="category-banner__card">
             <div className="category-banner__copy">
-              <span className="category-banner__bengali" lang="bn">
+              <span className="category-banner__bengali">
                 {category.bengaliTag} · {categoryProductsCount}{' '}
                 {categoryProductsCount === 1 ? 'treasure' : 'treasures'} ·{' '}
                 {category.subcategories.length} subcategories

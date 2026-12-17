@@ -8,6 +8,10 @@ import {
   mapProductRow,
 } from './catalogService.mjs';
 
+function roundMoney(value) {
+  return Math.round(Number(value) * 100) / 100;
+}
+
 function slugify(str) {
   return String(str || '')
     .toLowerCase()
@@ -16,7 +20,7 @@ function slugify(str) {
     .replace(/^-+|-+$/g, '');
 }
 
-function validateProductPayload(db, payload, { isCreate = false, existingRow = null } = {}) {
+async function validateProductPayload(db, payload, { isCreate = false, existingRow = null } = {}) {
   const name = typeof payload.name === 'string' ? payload.name.trim() : existingRow?.name || '';
   if (name.length < 2 || name.length > 160) {
     throw new HttpError(400, 'Product name must be between 2 and 160 characters.');
@@ -34,9 +38,10 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
     typeof payload.categorySlug === 'string' && payload.categorySlug.trim()
       ? payload.categorySlug.trim()
       : existingRow?.category_slug;
-  const catRow = db
-    .prepare('SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id IS NULL')
-    .get(categorySlug);
+  const catRow = await db.get(
+    'SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id IS NULL',
+    categorySlug
+  );
   if (!catRow) {
     throw new HttpError(400, 'Please select a valid parent category.');
   }
@@ -46,9 +51,11 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
       ? payload.subcategorySlug.trim()
       : existingRow?.subcategory_slug || '';
   const subRow = subcategorySlug
-    ? db
-        .prepare('SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id = ?')
-        .get(subcategorySlug, catRow.id)
+    ? await db.get(
+        'SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id = ?',
+        subcategorySlug,
+        catRow.id
+      )
     : null;
   if (subcategorySlug && !subRow) {
     throw new HttpError(400, 'Selected subcategory does not belong to the chosen category.');
@@ -75,15 +82,15 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
     payload.rawOriginalPrice ?? payload.originalPrice ?? payload.regularPrice;
   const sellingPriceRaw = payload.price;
 
-  const price = Math.round(Number(sellingPriceRaw));
+  const price = roundMoney(sellingPriceRaw);
   if (!Number.isFinite(price) || price < 0) {
-    throw new HttpError(400, 'Product price must be a non-negative number in BDT.');
+    throw new HttpError(400, 'Product price must be a non-negative number in USD.');
   }
 
   let originalPrice = null;
   let discountPercentage = null;
   if (regularPriceRaw !== undefined && regularPriceRaw !== null && regularPriceRaw !== '') {
-    const parsedOrig = Math.round(Number(regularPriceRaw));
+    const parsedOrig = roundMoney(regularPriceRaw);
     if (Number.isFinite(parsedOrig) && parsedOrig > price) {
       originalPrice = parsedOrig;
       discountPercentage = Math.round(((parsedOrig - price) / parsedOrig) * 100);
@@ -154,7 +161,7 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
                     ? { stock: Math.max(0, Math.floor(Number(opt.stock) || 0)) }
                     : {}),
                   ...(opt.price !== undefined && opt.price !== ''
-                    ? { price: Math.max(0, Math.round(Number(opt.price) || 0)) }
+                    ? { price: Math.max(0, roundMoney(opt.price) || 0) }
                     : {}),
                   ...(opt.image ? { image: String(opt.image).trim() } : {}),
                 };
@@ -201,10 +208,11 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
       ? payload.sku.trim().toUpperCase()
       : existingRow?.sku || `PRJ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-  // Check slug uniqueness
-  const slugConflict = db
-    .prepare('SELECT id FROM products WHERE slug = ? AND id != ?')
-    .get(slug, existingRow?.id || '');
+  const slugConflict = await db.get(
+    'SELECT id FROM products WHERE slug = ? AND id != ?',
+    slug,
+    existingRow?.id || ''
+  );
   if (slugConflict) {
     throw new HttpError(409, `Another product already uses slug "${slug}".`);
   }
@@ -238,17 +246,29 @@ function validateProductPayload(db, payload, { isCreate = false, existingRow = n
     collectionSlugs,
     specifications: specifications && Object.keys(specifications).length > 0 ? specifications : null,
     importantInfo:
-      typeof payload.importantInfo === 'string' ? payload.importantInfo.trim() || null : existingRow?.important_info ?? null,
-    isBestseller: payload.isBestseller !== undefined ? Boolean(payload.isBestseller) : Boolean(existingRow?.is_bestseller),
-    isNewArrival: payload.isNewArrival !== undefined ? Boolean(payload.isNewArrival) : Boolean(existingRow?.is_new_arrival),
-    isFeatured: payload.isFeatured !== undefined ? Boolean(payload.isFeatured) : Boolean(existingRow?.is_featured),
-    isTrending: payload.isTrending !== undefined ? Boolean(payload.isTrending) : Boolean(existingRow?.is_trending),
-    isActive: payload.isActive !== undefined ? Boolean(payload.isActive) : existingRow ? Boolean(existingRow.is_active) : true,
-    isArchived: payload.isArchived !== undefined ? Boolean(payload.isArchived) : Boolean(existingRow?.is_archived),
+      typeof payload.importantInfo === 'string'
+        ? payload.importantInfo.trim() || null
+        : existingRow?.important_info ?? null,
+    isBestseller:
+      payload.isBestseller !== undefined ? Boolean(payload.isBestseller) : Boolean(existingRow?.is_bestseller),
+    isNewArrival:
+      payload.isNewArrival !== undefined ? Boolean(payload.isNewArrival) : Boolean(existingRow?.is_new_arrival),
+    isFeatured:
+      payload.isFeatured !== undefined ? Boolean(payload.isFeatured) : Boolean(existingRow?.is_featured),
+    isTrending:
+      payload.isTrending !== undefined ? Boolean(payload.isTrending) : Boolean(existingRow?.is_trending),
+    isActive:
+      payload.isActive !== undefined
+        ? Boolean(payload.isActive)
+        : existingRow
+          ? Boolean(existingRow.is_active)
+          : true,
+    isArchived:
+      payload.isArchived !== undefined ? Boolean(payload.isArchived) : Boolean(existingRow?.is_archived),
   };
 }
 
-export function listAdminProducts(db, query = {}) {
+export async function listAdminProducts(db, query = {}) {
   const {
     q = '',
     category = 'all',
@@ -260,22 +280,30 @@ export function listAdminProducts(db, query = {}) {
     limit = 15,
   } = query;
 
-  let rows = db.prepare('SELECT * FROM products').all().map(mapProductRow);
+  let rows = (await db.all('SELECT * FROM products')).map(mapProductRow);
 
-  if (activeStatus === 'active') rows = rows.filter((p) => p.isActive && !p.isArchived);
-  else if (activeStatus === 'inactive') rows = rows.filter((p) => !p.isActive && !p.isArchived);
-  else if (activeStatus === 'archived') rows = rows.filter((p) => p.isArchived);
-  else rows = rows.filter((p) => !p.isArchived);
+  if (activeStatus === 'active_all') {
+    rows = rows.filter((p) => !p.isArchived);
+  } else if (activeStatus === 'active') {
+    rows = rows.filter((p) => p.isActive && !p.isArchived);
+  } else if (activeStatus === 'inactive') {
+    rows = rows.filter((p) => !p.isActive && !p.isArchived);
+  } else if (activeStatus === 'archived') {
+    rows = rows.filter((p) => p.isArchived);
+  }
 
-  if (category !== 'all') rows = rows.filter((p) => p.categorySlug === category);
-  if (brand !== 'all') rows = rows.filter((p) => p.brand === brand);
-
-  if (stockStatus === 'low') {
-    rows = rows.filter((p) => p.stockQuantity > 0 && p.stockQuantity <= p.lowStockThreshold);
-  } else if (stockStatus === 'out') {
-    rows = rows.filter((p) => p.stockQuantity <= 0 || p.availabilityStatus === 'out_of_stock');
-  } else if (stockStatus === 'in_stock') {
+  if (category !== 'all') {
+    rows = rows.filter((p) => p.categorySlug === category);
+  }
+  if (brand !== 'all') {
+    rows = rows.filter((p) => p.brand === brand);
+  }
+  if (stockStatus === 'in_stock') {
     rows = rows.filter((p) => p.stockQuantity > p.lowStockThreshold && p.availabilityStatus === 'in_stock');
+  } else if (stockStatus === 'low_stock') {
+    rows = rows.filter((p) => p.stockQuantity > 0 && p.stockQuantity <= p.lowStockThreshold);
+  } else if (stockStatus === 'out_of_stock') {
+    rows = rows.filter((p) => p.stockQuantity <= 0 || p.availabilityStatus === 'out_of_stock');
   }
 
   if (q.trim()) {
@@ -323,18 +351,17 @@ export function listAdminProducts(db, query = {}) {
   };
 }
 
-export function createAdminProduct(db, admin, payload) {
-  const clean = validateProductPayload(db, payload, { isCreate: true });
+export async function createAdminProduct(db, admin, payload) {
+  const clean = await validateProductPayload(db, payload, { isCreate: true });
   const now = new Date().toISOString();
 
-  const existingId = db.prepare('SELECT id FROM products WHERE id = ?').get(clean.id);
+  const existingId = await db.get('SELECT id FROM products WHERE id = ?', clean.id);
   if (existingId) {
     throw new HttpError(409, `Product ID "${clean.id}" already exists.`);
   }
 
-  db.exec('BEGIN;');
-  try {
-    db.prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       `INSERT INTO products (
         id, sku, slug, name, short_description, full_description,
         category_id, subcategory_id, category_slug, subcategory_slug, brand,
@@ -355,8 +382,7 @@ export function createAdminProduct(db, admin, payload) {
         ?, ?, ?,
         ?, ?, ?, ?,
         50, 0, ?, ?, ?, ?, ?
-      )`
-    ).run(
+      )`,
       clean.id,
       clean.sku,
       clean.slug,
@@ -397,44 +423,45 @@ export function createAdminProduct(db, admin, payload) {
     );
 
     if (clean.stockQuantity > 0) {
-      db.prepare(
+      await tx.run(
         `INSERT INTO inventory_transactions (
           id, product_id, variation_key, previous_quantity, quantity_delta, new_quantity,
           transaction_type, reason, admin_id, admin_email, created_at
-        ) VALUES (?, ?, '', 0, ?, ?, 'initial_stock', 'Initial stock on product creation', ?, ?, ?)`
-      ).run(`inv_${crypto.randomUUID()}`, clean.id, clean.stockQuantity, clean.stockQuantity, admin.id, admin.email, now);
+        ) VALUES (?, ?, '', 0, ?, ?, 'initial_stock', 'Initial stock on product creation', ?, ?, ?)`,
+        `inv_${crypto.randomUUID()}`,
+        clean.id,
+        clean.stockQuantity,
+        clean.stockQuantity,
+        admin.id,
+        admin.email,
+        now
+      );
     }
 
-    logAdminAction(db, {
+    await logAdminAction(tx, {
       admin,
       actionType: 'product_created',
       affectedEntity: 'product',
       affectedId: clean.id,
       newValue: { name: clean.name, price: clean.price, stockQuantity: clean.stockQuantity },
     });
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
-
-  return mapProductRow(db.prepare('SELECT * FROM products WHERE id = ?').get(clean.id));
+  return mapProductRow(await db.get('SELECT * FROM products WHERE id = ?', clean.id));
 }
 
-export function updateAdminProduct(db, admin, productId, payload) {
-  const existingRow = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+export async function updateAdminProduct(db, admin, productId, payload) {
+  const existingRow = await db.get('SELECT * FROM products WHERE id = ?', productId);
   if (!existingRow) {
     throw new HttpError(404, 'Product not found.');
   }
 
   const prevSnapshot = mapProductRow(existingRow);
-  const clean = validateProductPayload(db, payload, { isCreate: false, existingRow });
+  const clean = await validateProductPayload(db, payload, { isCreate: false, existingRow });
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
-    db.prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       `UPDATE products SET
         sku = ?, slug = ?, name = ?, short_description = ?, full_description = ?,
         category_id = ?, subcategory_id = ?, category_slug = ?, subcategory_slug = ?, brand = ?,
@@ -445,8 +472,7 @@ export function updateAdminProduct(db, admin, productId, payload) {
         collection_slugs_json = ?, specifications_json = ?, important_info = ?,
         is_bestseller = ?, is_new_arrival = ?, is_featured = ?, is_trending = ?,
         is_active = ?, is_archived = ?, updated_by = ?, updated_at = ?
-      WHERE id = ?`
-    ).run(
+       WHERE id = ?`,
       clean.sku,
       clean.slug,
       clean.name,
@@ -487,12 +513,11 @@ export function updateAdminProduct(db, admin, productId, payload) {
 
     if (clean.stockQuantity !== existingRow.stock_quantity) {
       const delta = clean.stockQuantity - existingRow.stock_quantity;
-      db.prepare(
+      await tx.run(
         `INSERT INTO inventory_transactions (
           id, product_id, variation_key, previous_quantity, quantity_delta, new_quantity,
           transaction_type, reason, admin_id, admin_email, created_at
-        ) VALUES (?, ?, '', ?, ?, ?, 'manual_adjustment', 'Updated via product editor', ?, ?, ?)`
-      ).run(
+        ) VALUES (?, ?, '', ?, ?, ?, 'correction', 'Stock updated in product editor', ?, ?, ?)`,
         `inv_${crypto.randomUUID()}`,
         productId,
         existingRow.stock_quantity,
@@ -504,7 +529,7 @@ export function updateAdminProduct(db, admin, productId, payload) {
       );
     }
 
-    logAdminAction(db, {
+    await logAdminAction(tx, {
       admin,
       actionType:
         prevSnapshot.price !== clean.price ? 'product_price_updated' : 'product_updated',
@@ -523,57 +548,53 @@ export function updateAdminProduct(db, admin, productId, payload) {
         isActive: clean.isActive,
       },
     });
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
-
-  return mapProductRow(db.prepare('SELECT * FROM products WHERE id = ?').get(productId));
+  return mapProductRow(await db.get('SELECT * FROM products WHERE id = ?', productId));
 }
 
-export function archiveOrDeleteProduct(db, admin, productId, { hardDelete = false } = {}) {
-  const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+export async function archiveOrDeleteProduct(db, admin, productId, { hardDelete = false } = {}) {
+  const existing = await db.get('SELECT * FROM products WHERE id = ?', productId);
   if (!existing) throw new HttpError(404, 'Product not found.');
 
-  const inOrders = db
-    .prepare('SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1')
-    .get(productId);
+  const inOrders = await db.get(
+    'SELECT 1 AS ok FROM order_items WHERE product_id = ? LIMIT 1',
+    productId
+  );
 
   const now = new Date().toISOString();
 
   if (hardDelete && !inOrders) {
-    db.exec('BEGIN;');
-    try {
-      db.prepare('DELETE FROM inventory_transactions WHERE product_id = ?').run(productId);
-      db.prepare('DELETE FROM products WHERE id = ?').run(productId);
-      logAdminAction(db, {
+    await db.transaction(async (tx) => {
+      await tx.run('DELETE FROM inventory_transactions WHERE product_id = ?', productId);
+      await tx.run('DELETE FROM products WHERE id = ?', productId);
+      await logAdminAction(tx, {
         admin,
         actionType: 'product_deleted',
         affectedEntity: 'product',
         affectedId: productId,
         previousValue: { name: existing.name },
       });
-      db.exec('COMMIT;');
-    } catch (err) {
-      db.exec('ROLLBACK;');
-      throw err;
-    }
+    });
     return { archived: false, deleted: true };
   }
 
-  // Soft archive when product appears in historical orders or archive requested
-  db.prepare(
-    'UPDATE products SET is_archived = 1, is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?'
-  ).run(admin.email, now, productId);
+  await db.run(
+    'UPDATE products SET is_archived = 1, is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?',
+    admin.email,
+    now,
+    productId
+  );
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     admin,
     actionType: 'product_archived',
     affectedEntity: 'product',
     affectedId: productId,
-    previousValue: { isActive: Boolean(existing.is_active), isArchived: Boolean(existing.is_archived) },
+    previousValue: {
+      isActive: Boolean(existing.is_active),
+      isArchived: Boolean(existing.is_archived),
+    },
     newValue: { isActive: false, isArchived: true, preservedOrderSnapshots: Boolean(inOrders) },
   });
 
@@ -586,7 +607,7 @@ export function archiveOrDeleteProduct(db, admin, productId, { hardDelete = fals
   };
 }
 
-export function bulkOperateProducts(db, admin, payload) {
+export async function bulkOperateProducts(db, admin, payload) {
   const ids = Array.isArray(payload.productIds)
     ? payload.productIds.filter((id) => typeof id === 'string')
     : [];
@@ -598,38 +619,87 @@ export function bulkOperateProducts(db, admin, payload) {
   const now = new Date().toISOString();
   let updatedCount = 0;
 
-  db.exec('BEGIN;');
-  try {
+  await db.transaction(async (tx) => {
     for (const productId of ids) {
-      const row = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+      const row = await tx.get('SELECT * FROM products WHERE id = ?', productId);
       if (!row) continue;
 
       if (operation === 'activate') {
-        db.prepare('UPDATE products SET is_active = 1, is_archived = 0, updated_by = ?, updated_at = ? WHERE id = ?').run(admin.email, now, productId);
+        await tx.run(
+          'UPDATE products SET is_active = 1, is_archived = 0, updated_by = ?, updated_at = ? WHERE id = ?',
+          admin.email,
+          now,
+          productId
+        );
       } else if (operation === 'deactivate') {
-        db.prepare('UPDATE products SET is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?').run(admin.email, now, productId);
+        await tx.run(
+          'UPDATE products SET is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?',
+          admin.email,
+          now,
+          productId
+        );
       } else if (operation === 'archive') {
-        db.prepare('UPDATE products SET is_archived = 1, is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?').run(admin.email, now, productId);
+        await tx.run(
+          'UPDATE products SET is_archived = 1, is_active = 0, updated_by = ?, updated_at = ? WHERE id = ?',
+          admin.email,
+          now,
+          productId
+        );
       } else if (operation === 'assign_category') {
-        const cat = db.prepare('SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id IS NULL').get(payload.categorySlug);
+        const cat = await tx.get(
+          'SELECT id, slug FROM categories WHERE slug = ? AND parent_category_id IS NULL',
+          payload.categorySlug
+        );
         if (!cat) throw new HttpError(400, 'Valid target category is required.');
-        db.prepare('UPDATE products SET category_id = ?, category_slug = ?, updated_by = ?, updated_at = ? WHERE id = ?').run(cat.id, cat.slug, admin.email, now, productId);
+        await tx.run(
+          'UPDATE products SET category_id = ?, category_slug = ?, updated_by = ?, updated_at = ? WHERE id = ?',
+          cat.id,
+          cat.slug,
+          admin.email,
+          now,
+          productId
+        );
       } else if (operation === 'adjust_price') {
-        const delta = Math.round(Number(payload.priceDelta) || 0);
-        const nextPrice = Math.max(0, row.price + delta);
-        db.prepare('UPDATE products SET price = ?, updated_by = ?, updated_at = ? WHERE id = ?').run(nextPrice, admin.email, now, productId);
+        const delta = roundMoney(payload.priceDelta || 0);
+        const nextPrice = Math.max(0, roundMoney(row.price + delta));
+        await tx.run(
+          'UPDATE products SET price = ?, updated_by = ?, updated_at = ? WHERE id = ?',
+          nextPrice,
+          admin.email,
+          now,
+          productId
+        );
       } else if (operation === 'adjust_stock') {
         const delta = Math.floor(Number(payload.stockDelta) || 0);
         const nextStock = Math.max(0, row.stock_quantity + delta);
-        const nextStatus = computeEffectiveAvailability(nextStock, row.availability_status, row.low_stock_threshold ?? 5);
-        db.prepare('UPDATE products SET stock_quantity = ?, availability_status = ?, updated_by = ?, updated_at = ? WHERE id = ?').run(nextStock, nextStatus, admin.email, now, productId);
+        const nextStatus = computeEffectiveAvailability(
+          nextStock,
+          row.availability_status,
+          row.low_stock_threshold ?? 5
+        );
+        await tx.run(
+          'UPDATE products SET stock_quantity = ?, availability_status = ?, updated_by = ?, updated_at = ? WHERE id = ?',
+          nextStock,
+          nextStatus,
+          admin.email,
+          now,
+          productId
+        );
         if (nextStock !== row.stock_quantity) {
-          db.prepare(
+          await tx.run(
             `INSERT INTO inventory_transactions (
               id, product_id, variation_key, previous_quantity, quantity_delta, new_quantity,
               transaction_type, reason, admin_id, admin_email, created_at
-            ) VALUES (?, ?, '', ?, ?, ?, 'manual_adjustment', 'Bulk stock update', ?, ?, ?)`
-          ).run(`inv_${crypto.randomUUID()}`, productId, row.stock_quantity, nextStock - row.stock_quantity, nextStock, admin.id, admin.email, now);
+            ) VALUES (?, ?, '', ?, ?, ?, 'manual_adjustment', 'Bulk stock update', ?, ?, ?)`,
+            `inv_${crypto.randomUUID()}`,
+            productId,
+            row.stock_quantity,
+            nextStock - row.stock_quantity,
+            nextStock,
+            admin.id,
+            admin.email,
+            now
+          );
         }
       } else {
         throw new HttpError(400, 'Unsupported bulk operation.');
@@ -637,19 +707,14 @@ export function bulkOperateProducts(db, admin, payload) {
       updatedCount += 1;
     }
 
-    logAdminAction(db, {
+    await logAdminAction(tx, {
       admin,
       actionType: `bulk_${operation}`,
       affectedEntity: 'product',
       affectedId: ids.join(','),
       newValue: { count: updatedCount, operation },
     });
-
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  });
 
   return { updatedCount };
 }
@@ -657,7 +722,7 @@ export function bulkOperateProducts(db, admin, payload) {
 // =========================================================
 // CATEGORIES & SUBCATEGORIES MANAGEMENT
 // =========================================================
-export function upsertAdminCategory(db, admin, payload, categoryId = null) {
+export async function upsertAdminCategory(db, admin, payload, categoryId = null) {
   const name = typeof payload.name === 'string' ? payload.name.trim() : '';
   if (name.length < 2) throw new HttpError(400, 'Category name is required.');
   const slug = payload.slug?.trim() ? slugify(payload.slug) : slugify(name);
@@ -665,13 +730,18 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
 
   const parentCategoryId = payload.parentCategoryId || null;
   if (parentCategoryId) {
-    const parent = db.prepare('SELECT id FROM categories WHERE id = ? AND parent_category_id IS NULL').get(parentCategoryId);
+    const parent = await db.get(
+      'SELECT id FROM categories WHERE id = ? AND parent_category_id IS NULL',
+      parentCategoryId
+    );
     if (!parent) throw new HttpError(400, 'Parent category not found.');
   }
 
-  const conflict = db
-    .prepare('SELECT id FROM categories WHERE slug = ? AND id != ?')
-    .get(slug, categoryId || '');
+  const conflict = await db.get(
+    'SELECT id FROM categories WHERE slug = ? AND id != ?',
+    slug,
+    categoryId || ''
+  );
   if (conflict) throw new HttpError(409, `Slug "${slug}" is already used by another category.`);
 
   const now = new Date().toISOString();
@@ -679,15 +749,14 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
   const isActive = payload.isActive !== undefined ? (payload.isActive ? 1 : 0) : 1;
 
   if (categoryId) {
-    const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
+    const existing = await db.get('SELECT * FROM categories WHERE id = ?', categoryId);
     if (!existing) throw new HttpError(404, 'Category not found.');
-    db.prepare(
+    await db.run(
       `UPDATE categories SET
         slug = ?, name = ?, bengali_tag = ?, description = ?, image = ?,
         accent_tint = ?, item_count_label = ?, parent_category_id = ?,
         sort_order = ?, is_active = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
+       WHERE id = ?`,
       slug,
       name,
       payload.bengaliTag ?? existing.bengali_tag,
@@ -701,7 +770,7 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
       now,
       categoryId
     );
-    logAdminAction(db, {
+    await logAdminAction(db, {
       admin,
       actionType: 'category_updated',
       affectedEntity: 'category',
@@ -710,12 +779,11 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
     });
   } else {
     const id = `cat_${crypto.randomBytes(4).toString('hex')}`;
-    db.prepare(
+    await db.run(
       `INSERT INTO categories (
         id, slug, name, bengali_tag, description, image, accent_tint,
         item_count_label, parent_category_id, sort_order, is_active, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       slug,
       name,
@@ -730,7 +798,7 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
       now,
       now
     );
-    logAdminAction(db, {
+    await logAdminAction(db, {
       admin,
       actionType: 'category_created',
       affectedEntity: 'category',
@@ -742,48 +810,61 @@ export function upsertAdminCategory(db, admin, payload, categoryId = null) {
   return listCategories(db, { includeInactive: true });
 }
 
-export function deleteOrDeactivateCategory(db, admin, categoryId) {
-  const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
+export async function deleteOrDeactivateCategory(db, admin, categoryId) {
+  const existing = await db.get('SELECT * FROM categories WHERE id = ?', categoryId);
   if (!existing) throw new HttpError(404, 'Category not found.');
 
-  const hasProducts = db
-    .prepare('SELECT 1 FROM products WHERE category_id = ? OR subcategory_id = ? LIMIT 1')
-    .get(categoryId, categoryId);
+  const hasProducts = await db.get(
+    'SELECT 1 AS ok FROM products WHERE category_id = ? OR subcategory_id = ? LIMIT 1',
+    categoryId,
+    categoryId
+  );
   if (hasProducts) {
-    db.prepare('UPDATE categories SET is_active = 0, updated_at = ? WHERE id = ?').run(
+    await db.run(
+      'UPDATE categories SET is_active = 0, updated_at = ? WHERE id = ?',
       new Date().toISOString(),
       categoryId
     );
-    logAdminAction(db, {
+    await logAdminAction(db, {
       admin,
       actionType: 'category_deactivated',
       affectedEntity: 'category',
       affectedId: categoryId,
       newValue: { isActive: false },
     });
-    return { deactivated: true, deleted: false, categories: listCategories(db, { includeInactive: true }) };
+    return {
+      deactivated: true,
+      deleted: false,
+      categories: await listCategories(db, { includeInactive: true }),
+    };
   }
 
-  db.prepare('DELETE FROM categories WHERE id = ?').run(categoryId);
-  logAdminAction(db, {
+  await db.run('DELETE FROM categories WHERE id = ?', categoryId);
+  await logAdminAction(db, {
     admin,
     actionType: 'category_deleted',
     affectedEntity: 'category',
     affectedId: categoryId,
     previousValue: { name: existing.name },
   });
-  return { deactivated: false, deleted: true, categories: listCategories(db, { includeInactive: true }) };
+  return {
+    deactivated: false,
+    deleted: true,
+    categories: await listCategories(db, { includeInactive: true }),
+  };
 }
 
-export function upsertAdminCollection(db, admin, payload, collectionId = null) {
+export async function upsertAdminCollection(db, admin, payload, collectionId = null) {
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
   if (title.length < 2) throw new HttpError(400, 'Collection title is required.');
   const slug = payload.slug?.trim() ? slugify(payload.slug) : slugify(title);
   if (!slug) throw new HttpError(400, 'Valid slug is required.');
 
-  const conflict = db
-    .prepare('SELECT id FROM collections WHERE slug = ? AND id != ?')
-    .get(slug, collectionId || '');
+  const conflict = await db.get(
+    'SELECT id FROM collections WHERE slug = ? AND id != ?',
+    slug,
+    collectionId || ''
+  );
   if (conflict) throw new HttpError(409, `Slug "${slug}" is already in use.`);
 
   const now = new Date().toISOString();
@@ -791,14 +872,13 @@ export function upsertAdminCollection(db, admin, payload, collectionId = null) {
   const isActive = payload.isActive !== undefined ? (payload.isActive ? 1 : 0) : 1;
 
   if (collectionId) {
-    const existing = db.prepare('SELECT * FROM collections WHERE id = ?').get(collectionId);
+    const existing = await db.get('SELECT * FROM collections WHERE id = ?', collectionId);
     if (!existing) throw new HttpError(404, 'Collection not found.');
-    db.prepare(
+    await db.run(
       `UPDATE collections SET
         slug = ?, title = ?, subtitle = ?, description = ?, image = ?,
         tag = ?, target_url = ?, theme = ?, sort_order = ?, is_active = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
+       WHERE id = ?`,
       slug,
       title,
       payload.subtitle ?? existing.subtitle,
@@ -812,7 +892,7 @@ export function upsertAdminCollection(db, admin, payload, collectionId = null) {
       now,
       collectionId
     );
-    logAdminAction(db, {
+    await logAdminAction(db, {
       admin,
       actionType: 'collection_updated',
       affectedEntity: 'collection',
@@ -821,11 +901,10 @@ export function upsertAdminCollection(db, admin, payload, collectionId = null) {
     });
   } else {
     const id = `col_${crypto.randomBytes(4).toString('hex')}`;
-    db.prepare(
+    await db.run(
       `INSERT INTO collections (
         id, slug, title, subtitle, description, image, tag, target_url, theme, sort_order, is_active, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       slug,
       title,
@@ -840,7 +919,7 @@ export function upsertAdminCollection(db, admin, payload, collectionId = null) {
       now,
       now
     );
-    logAdminAction(db, {
+    await logAdminAction(db, {
       admin,
       actionType: 'collection_created',
       affectedEntity: 'collection',

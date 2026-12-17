@@ -12,40 +12,39 @@ export interface FooterLink {
 export const SITE_CONFIG = {
   brand: {
     name: 'Projapoti',
-    bengaliName: 'প্রজাপতি',
+    bengaliName: 'Butterfly Boutique',
     meaning: 'Butterfly',
     tagline: 'Magical to explore. Effortless to shop.',
     subtitle: 'Stationery · Books · Gifts',
     shortIntro:
-      'A Dhaka-based lifestyle boutique curating Japanese stationery, beloved reads, cute keepsakes, and little everyday treasures.',
+      'A Washington, D.C. lifestyle boutique curating Japanese stationery, beloved reads, cute keepsakes, and little everyday treasures.',
     copyrightYear: 2026,
   },
   currency: {
-    code: 'BDT',
-    symbol: '৳',
+    code: 'USD',
+    symbol: '$',
   },
   delivery: {
-    summary: 'Delivery available across Bangladesh.',
-    dhakaNote: 'Inside Dhaka and outside Dhaka delivery options available.',
-    feeNotice: 'Delivery charges will be calculated during checkout.',
+    summary: 'Shipping available across Washington, D.C. and all 50 US states.',
+    dhakaNote: 'Local DMV metro delivery and nationwide USPS/UPS shipping options available.',
+    feeNotice: 'Shipping charges are calculated by zone during checkout.',
     wrappingNote: 'Complimentary protective boutique packaging for delicate stationery & gifts.',
   },
   announcements: [
     'Discover our latest arrivals — Japanese stationery, plushies & keepsakes',
     'Little treasures, waiting to be discovered.',
-    'Nationwide delivery available across Bangladesh.',
+    'Nationwide shipping from Washington, D.C. across the United States.',
   ],
   contact: {
-    // Editable placeholders for Milestone 1 — update with final business details when ready
     email: 'hello@projapoti.example.com',
-    whatsapp: '+880 1700-000000',
-    whatsappNote: 'Placeholder number — update in src/config/site.ts',
-    city: 'Dhaka, Bangladesh',
-    studioHours: 'Saturday – Thursday, 10:00 AM – 8:00 PM (BST)',
+    whatsapp: '+1 (202) 555-0148',
+    whatsappNote: 'Update store contact details in Admin Settings or src/config/site.ts',
+    city: 'Washington, D.C., USA',
+    studioHours: 'Monday – Friday, 9:00 AM – 6:00 PM (EST)',
   },
   social: {
     instagram: {
-      handle: '@projapoti.dhaka',
+      handle: '@projapoti.dc',
       url: 'https://instagram.com',
     },
     facebook: {

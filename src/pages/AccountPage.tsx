@@ -76,14 +76,14 @@ export const AccountPage: React.FC = () => {
   // Saved addresses state
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [divisions, setDivisions] = useState<string[]>([
-    'Dhaka',
-    'Chattogram',
-    'Rajshahi',
-    'Khulna',
-    'Sylhet',
-    'Rangpur',
-    'Barishal',
-    'Mymensingh',
+    'District of Columbia',
+    'Virginia',
+    'Maryland',
+    'New York',
+    'California',
+    'Texas',
+    'Florida',
+    'Massachusetts',
   ]);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
@@ -91,8 +91,8 @@ export const AccountPage: React.FC = () => {
   const [addrRecipient, setAddrRecipient] = useState('');
   const [addrPhone, setAddrPhone] = useState('');
   const [addrAltPhone, setAddrAltPhone] = useState('');
-  const [addrDivision, setAddrDivision] = useState('Dhaka');
-  const [addrDistrict, setAddrDistrict] = useState('Dhaka');
+  const [addrDivision, setAddrDivision] = useState('District of Columbia');
+  const [addrDistrict, setAddrDistrict] = useState('Washington');
   const [addrArea, setAddrArea] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
   const [addrPostal, setAddrPostal] = useState('');
@@ -174,7 +174,7 @@ export const AccountPage: React.FC = () => {
     .map((p) => p[0]?.toUpperCase())
     .join('');
 
-  const memberSince = new Date(customer.createdAt).toLocaleDateString('en-BD', {
+  const memberSince = new Date(customer.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -205,8 +205,8 @@ export const AccountPage: React.FC = () => {
     setAddrRecipient(customer.fullName);
     setAddrPhone(customer.phone || '');
     setAddrAltPhone('');
-    setAddrDivision('Dhaka');
-    setAddrDistrict('Dhaka');
+    setAddrDivision('District of Columbia');
+    setAddrDistrict('Washington');
     setAddrArea('');
     setAddrStreet('');
     setAddrPostal('');
@@ -314,7 +314,7 @@ export const AccountPage: React.FC = () => {
           </span>
           <h1 className="page-hero__title">Hello, {customer.fullName}</h1>
           <p className="page-hero__desc">
-            Manage your orders, saved Bangladesh addresses, personal details, synced wishlist, and
+            Manage your orders, saved US addresses, personal details, synced wishlist, and
             shopping bag.
           </p>
         </div>
@@ -530,7 +530,7 @@ export const AccountPage: React.FC = () => {
                             <div className="account-order-row__main">
                               <strong>#{ord.orderNumber}</strong>
                               <span>
-                                {new Date(ord.createdAt).toLocaleDateString('en-BD', {
+                                {new Date(ord.createdAt).toLocaleDateString('en-US', {
                                   dateStyle: 'medium',
                                 })}{' '}
                                 · {ord.totalQuantity}{' '}
@@ -590,7 +590,7 @@ export const AccountPage: React.FC = () => {
                     <div>
                       <h2 className="account-panel__title">Saved Addresses</h2>
                       <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
-                        Manage your delivery addresses across Dhaka and nationwide Bangladesh.
+                        Manage your delivery addresses across Washington, D.C. and the United States.
                       </p>
                     </div>
                     <Button variant="primary" size="sm" onClick={openNewAddressForm}>
@@ -640,7 +640,7 @@ export const AccountPage: React.FC = () => {
                             className="auth-input"
                             value={addrPhone}
                             onChange={(e) => setAddrPhone(e.target.value)}
-                            placeholder="017XXXXXXXX"
+                            placeholder="(202) 555-0148"
                             required
                           />
                         </div>
@@ -648,7 +648,7 @@ export const AccountPage: React.FC = () => {
 
                       <div className="checkout-grid-3">
                         <div className="auth-field">
-                          <label htmlFor="book-div">Division</label>
+                          <label htmlFor="book-div">State / DC</label>
                           <select
                             id="book-div"
                             className="auth-input"
@@ -663,7 +663,7 @@ export const AccountPage: React.FC = () => {
                           </select>
                         </div>
                         <div className="auth-field">
-                          <label htmlFor="book-dist">District</label>
+                          <label htmlFor="book-dist">City</label>
                           <input
                             id="book-dist"
                             type="text"
@@ -674,14 +674,13 @@ export const AccountPage: React.FC = () => {
                           />
                         </div>
                         <div className="auth-field">
-                          <label htmlFor="book-area">Area / Thana</label>
+                          <label htmlFor="book-area">Apt / Neighborhood (Optional)</label>
                           <input
                             id="book-area"
                             type="text"
                             className="auth-input"
                             value={addrArea}
                             onChange={(e) => setAddrArea(e.target.value)}
-                            required
                           />
                         </div>
                       </div>
@@ -700,13 +699,15 @@ export const AccountPage: React.FC = () => {
 
                       <div className="checkout-grid-2">
                         <div className="auth-field">
-                          <label htmlFor="book-postal">Postal Code (Optional)</label>
+                          <label htmlFor="book-postal">ZIP Code</label>
                           <input
                             id="book-postal"
                             type="text"
                             className="auth-input"
                             value={addrPostal}
                             onChange={(e) => setAddrPostal(e.target.value)}
+                            placeholder="20001"
+                            required
                           />
                         </div>
                         <div className="auth-field">
@@ -748,7 +749,7 @@ export const AccountPage: React.FC = () => {
                     <div className="cart-empty">
                       <MapPin size={38} color="#4F92BA" />
                       <h3>No saved addresses yet</h3>
-                      <p>Save a Dhaka or nationwide address for faster one-tap checkout.</p>
+                      <p>Save a US address for faster one-tap checkout.</p>
                       <Button variant="primary" onClick={openNewAddressForm}>
                         Add Your First Address
                       </Button>
@@ -832,7 +833,7 @@ export const AccountPage: React.FC = () => {
                   <div>
                     <h2 className="account-panel__title">Personal Information</h2>
                     <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
-                      Update your name, Bangladesh contact number, or optional profile image.
+                      Update your name, US contact number, or optional profile image.
                     </p>
                   </div>
 
@@ -877,13 +878,13 @@ export const AccountPage: React.FC = () => {
                     </div>
 
                     <div className="auth-field">
-                      <label htmlFor="acc-phone">Phone Number (Bangladesh)</label>
+                      <label htmlFor="acc-phone">Phone Number (US)</label>
                       <input
                         id="acc-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="017XXXXXXXX or +88017XXXXXXXX"
+                        placeholder="(202) 555-0148 or +1 202 555 0148"
                         className="auth-input"
                       />
                     </div>

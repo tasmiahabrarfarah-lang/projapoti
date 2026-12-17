@@ -48,14 +48,14 @@ export interface DeliveryZone {
   id: string;
   slug: string;
   name: string;
-  zoneType: 'inside_dhaka' | 'suburban_dhaka' | 'outside_dhaka' | 'custom';
+  zoneType: 'local_metro' | 'us_standard' | 'us_express' | 'custom';
   deliveryCharge: number;
   estimatedRange: string | null;
   conditions: string | null;
 }
 
 export interface PaymentMethodCapability {
-  id: 'cod' | 'bkash' | 'sslcommerz' | 'nagad' | 'rocket';
+  id: 'cod' | 'stripe';
   name: string;
   description: string;
   available: boolean;
@@ -186,7 +186,7 @@ export interface OrderRecord {
   discountAmount: number;
   finalTotal: number;
   totalQuantity: number;
-  paymentMethod: 'cod' | 'bkash' | 'nagad' | 'rocket' | 'sslcommerz';
+  paymentMethod: 'cod' | 'stripe';
   paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Refunded' | 'Partially Refunded';
   orderStatus:
     | 'Pending Confirmation'

@@ -112,7 +112,7 @@ export const OrderConfirmationPage: React.FC = () => {
   const isPaymentFailed =
     order.paymentStatus === 'Failed' || order.paymentStatus === 'Cancelled';
 
-  const orderDate = new Date(order.createdAt).toLocaleString('en-BD', {
+  const orderDate = new Date(order.createdAt).toLocaleString('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -163,7 +163,7 @@ export const OrderConfirmationPage: React.FC = () => {
                 {isPaymentFailed
                   ? 'No successful payment was verified by the gateway for this order.'
                   : isCod
-                    ? 'Payment will be collected in cash upon delivery. Our Dhaka atelier will review and confirm your order shortly.'
+                    ? 'Payment will be collected upon local delivery or pickup. Our Washington, D.C. studio will review and confirm your order shortly.'
                     : isPaid
                       ? 'Your online payment has been verified on our server and your order is confirmed.'
                       : 'We have not yet received verified payment confirmation from the payment provider. Please do not treat this as paid until verified.'}
@@ -213,11 +213,10 @@ export const OrderConfirmationPage: React.FC = () => {
                     : ''}
                 </p>
                 <p>
-                  {order.deliveryAddress.streetAddress}, {order.deliveryAddress.area},{' '}
-                  {order.deliveryAddress.district}, {order.deliveryAddress.division}
-                  {order.deliveryAddress.postalCode
-                    ? ` - ${order.deliveryAddress.postalCode}`
-                    : ''}
+                  {order.deliveryAddress.streetAddress}
+                  {order.deliveryAddress.area ? `, ${order.deliveryAddress.area}` : ''},{' '}
+                  {order.deliveryAddress.district}, {order.deliveryAddress.division}{' '}
+                  {order.deliveryAddress.postalCode || ''}
                 </p>
                 <p className="order-confirm-zone">
                   <strong>Zone:</strong> {order.deliveryZoneName} ({formatPrice(order.deliveryCharge)})

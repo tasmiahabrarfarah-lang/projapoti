@@ -418,7 +418,7 @@ export const AdminProductsSection: React.FC = () => {
         <div>
           <h2>Product Catalog ({total})</h2>
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-slate-500)' }}>
-            Manage products, variations, BDT prices, scheduled discounts, and images. Changes reflect
+            Manage products, variations, USD prices, scheduled discounts, and images. Changes reflect
             live on the storefront.
           </p>
         </div>
@@ -521,7 +521,7 @@ export const AdminProductsSection: React.FC = () => {
             <option value="deactivate">Deactivate</option>
             <option value="archive">Archive</option>
             <option value="assign_category">Assign Category</option>
-            <option value="adjust_price">Adjust Price (৳ delta)</option>
+            <option value="adjust_price">Adjust Price ($ delta)</option>
             <option value="adjust_stock">Adjust Stock (qty delta)</option>
           </select>
           {bulkOp === 'assign_category' && (
@@ -837,10 +837,11 @@ export const AdminProductsSection: React.FC = () => {
               {/* Pricing & Scheduled Discounts */}
               <div className="admin-form-grid admin-form-grid--3">
                 <div className="auth-field">
-                  <label>Selling Price (৳ BDT)</label>
+                  <label>Selling Price ($ USD)</label>
                   <input
                     type="number"
                     min={0}
+                    step="0.01"
                     className="auth-input"
                     value={form.price}
                     onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
@@ -848,10 +849,11 @@ export const AdminProductsSection: React.FC = () => {
                   />
                 </div>
                 <div className="auth-field">
-                  <label>Regular / Original Price (৳)</label>
+                  <label>Regular / Original Price ($)</label>
                   <input
                     type="number"
                     min={0}
+                    step="0.01"
                     className="auth-input"
                     value={form.rawOriginalPrice}
                     onChange={(e) => setForm((p) => ({ ...p, rawOriginalPrice: e.target.value }))}

@@ -1,9 +1,8 @@
 import crypto from 'node:crypto';
-import { SERVER_CONFIG } from '../config.mjs';
 import {
   buildVariationKey,
   isValidEmail,
-  normalizeBangladeshPhone,
+  normalizeUsPhone,
   sanitizeVariations,
   sha256,
 } from '../utils/crypto.mjs';
@@ -14,11 +13,9 @@ import { getProductByIdFromDb } from './catalogService.mjs';
 import { getCustomerCart } from './customerStoreService.mjs';
 import {
   createPaymentRecord,
-  initiateBkashPayment,
-  initiateSslCommerzPayment,
+  initiateStripePayment,
   isPaymentMethodAvailable,
-  verifyBkashPayment,
-  verifySslCommerzPayment,
+  verifyStripePayment,
 } from './paymentService.mjs';
 
 export const ORDER_STATUSES = [
@@ -32,6 +29,10 @@ export const ORDER_STATUSES = [
 ];
 
 export const CANCELLABLE_ORDER_STATUSES = ['Pending Confirmation', 'Confirmed'];
+
+function roundMoney(num) {
+  return Math.round(Number(num || 0) * 100) / 100;
+}
 
 function generateOrderNumber() {
   const now = new Date();
@@ -58,44 +59,42 @@ function mapOrderItemRow(r) {
   };
 }
 
-export function mapOrderRow(db, row) {
+export async function mapOrderRow(db, row) {
   if (!row) return null;
-  const items = db
-    .prepare('SELECT * FROM order_items WHERE order_id = ?')
-    .all(row.id)
-    .map(mapOrderItemRow);
+  const itemRows = await db.all('SELECT * FROM order_items WHERE order_id = ?', row.id);
+  const items = itemRows.map(mapOrderItemRow);
 
-  const history = db
-    .prepare('SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC')
-    .all(row.id)
-    .map((h) => ({
-      id: h.id,
-      orderStatus: h.order_status,
-      paymentStatus: h.payment_status,
-      note: h.note,
-      actor: h.actor,
-      createdAt: h.created_at,
-    }));
+  const historyRows = await db.all(
+    'SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC',
+    row.id
+  );
+  const history = historyRows.map((h) => ({
+    id: h.id,
+    orderStatus: h.order_status,
+    paymentStatus: h.payment_status,
+    note: h.note,
+    actor: h.actor,
+    createdAt: h.created_at,
+  }));
 
-  const payments = db
-    .prepare(
-      `SELECT id, payment_provider, payment_method, provider_transaction_ref, provider_payment_id,
-              amount, currency, payment_status, initiated_at, completed_at
-       FROM payments WHERE order_id = ? ORDER BY initiated_at DESC`
-    )
-    .all(row.id)
-    .map((p) => ({
-      id: p.id,
-      provider: p.payment_provider,
-      method: p.payment_method,
-      transactionRef: p.provider_transaction_ref || null,
-      providerPaymentId: p.provider_payment_id || null,
-      amount: p.amount,
-      currency: p.currency,
-      paymentStatus: p.payment_status,
-      initiatedAt: p.initiated_at,
-      completedAt: p.completed_at || null,
-    }));
+  const paymentRows = await db.all(
+    `SELECT id, payment_provider, payment_method, provider_transaction_ref, provider_payment_id,
+            amount, currency, payment_status, initiated_at, completed_at
+     FROM payments WHERE order_id = ? ORDER BY initiated_at DESC`,
+    row.id
+  );
+  const payments = paymentRows.map((p) => ({
+    id: p.id,
+    provider: p.payment_provider,
+    method: p.payment_method,
+    transactionRef: p.provider_transaction_ref || null,
+    providerPaymentId: p.provider_payment_id || null,
+    amount: p.amount,
+    currency: p.currency,
+    paymentStatus: p.payment_status,
+    initiatedAt: p.initiated_at,
+    completedAt: p.completed_at || null,
+  }));
 
   return {
     id: row.id,
@@ -128,12 +127,11 @@ export function mapOrderRow(db, row) {
   };
 }
 
-function validateAndPriceItems(db, requestedItems) {
+async function validateAndPriceItems(db, requestedItems) {
   if (!Array.isArray(requestedItems) || requestedItems.length === 0) {
     throw new HttpError(400, 'Your shopping bag is empty.');
   }
 
-  // Merge duplicate product + variation lines before stock check
   const mergedMap = new Map();
   for (const raw of requestedItems) {
     if (!raw || typeof raw.productId !== 'string') {
@@ -144,7 +142,7 @@ function validateAndPriceItems(db, requestedItems) {
       throw new HttpError(400, 'Item quantity must be at least 1.');
     }
 
-    const product = getProductByIdFromDb(db, raw.productId);
+    const product = await getProductByIdFromDb(db, raw.productId);
     if (!product) {
       throw new HttpError(400, 'One of the products in your bag is no longer available.');
     }
@@ -181,7 +179,6 @@ function validateAndPriceItems(db, requestedItems) {
     });
   }
 
-  // Validate stock per product across all variations
   const qtyByProduct = new Map();
   for (const entry of mergedMap.values()) {
     const prev = qtyByProduct.get(entry.product.id) || 0;
@@ -189,7 +186,7 @@ function validateAndPriceItems(db, requestedItems) {
   }
 
   for (const [productId, totalReqQty] of qtyByProduct.entries()) {
-    const product = getProductByIdFromDb(db, productId);
+    const product = await getProductByIdFromDb(db, productId);
     if (
       !product ||
       product.availabilityStatus === 'out_of_stock' ||
@@ -214,11 +211,11 @@ function validateAndPriceItems(db, requestedItems) {
     const unitPrice = product.price;
     const originalUnit =
       product.originalPrice && product.originalPrice > unitPrice ? product.originalPrice : null;
-    const perUnitDiscount = originalUnit ? originalUnit - unitPrice : 0;
-    const itemSubtotal = unitPrice * quantity;
+    const perUnitDiscount = originalUnit ? roundMoney(originalUnit - unitPrice) : 0;
+    const itemSubtotal = roundMoney(unitPrice * quantity);
 
-    productSubtotal += itemSubtotal;
-    totalDiscountSavings += perUnitDiscount * quantity;
+    productSubtotal = roundMoney(productSubtotal + itemSubtotal);
+    totalDiscountSavings = roundMoney(totalDiscountSavings + perUnitDiscount * quantity);
     totalQuantity += quantity;
 
     return {
@@ -227,7 +224,7 @@ function validateAndPriceItems(db, requestedItems) {
       quantity,
       unitPrice,
       originalUnit,
-      discountAtPurchase: perUnitDiscount * quantity,
+      discountAtPurchase: roundMoney(perUnitDiscount * quantity),
       itemSubtotal,
     };
   });
@@ -235,9 +232,9 @@ function validateAndPriceItems(db, requestedItems) {
   return { lineItems, productSubtotal, totalDiscountSavings, totalQuantity };
 }
 
-export function previewOrderPricing(db, { items, deliveryZoneId }) {
-  const pricing = validateAndPriceItems(db, items);
-  const zone = getDeliveryZoneById(db, deliveryZoneId);
+export async function previewOrderPricing(db, { items, deliveryZoneId }) {
+  const pricing = await validateAndPriceItems(db, items);
+  const zone = await getDeliveryZoneById(db, deliveryZoneId);
   if (!zone) {
     throw new HttpError(400, 'Please select a valid delivery zone.');
   }
@@ -258,27 +255,27 @@ export function previewOrderPricing(db, { items, deliveryZoneId }) {
     discountSavings: pricing.totalDiscountSavings,
     deliveryZone: zone,
     deliveryCharge: zone.deliveryCharge,
-    finalTotal: pricing.productSubtotal + zone.deliveryCharge,
+    finalTotal: roundMoney(pricing.productSubtotal + zone.deliveryCharge),
   };
 }
 
-export async function placeOrder(db, { customer, payload }) {
+export async function placeOrder(db, { customer, payload, requestOrigin = null }) {
   const idempotencyKey =
     typeof payload.idempotencyKey === 'string' && payload.idempotencyKey.trim()
       ? payload.idempotencyKey.trim().slice(0, 120)
       : null;
 
-  // Prevent duplicate order creation on double-click / retry
   if (idempotencyKey) {
-    const existingOrderRow = db
-      .prepare('SELECT * FROM orders WHERE idempotency_key = ?')
-      .get(idempotencyKey);
+    const existingOrderRow = await db.get(
+      'SELECT * FROM orders WHERE idempotency_key = ?',
+      idempotencyKey
+    );
     if (existingOrderRow) {
       if (existingOrderRow.customer_id && customer && existingOrderRow.customer_id !== customer.id) {
         throw new HttpError(403, 'Unauthorized order access.');
       }
       return {
-        order: mapOrderRow(db, existingOrderRow),
+        order: await mapOrderRow(db, existingOrderRow),
         deduplicated: true,
         paymentRedirectUrl: null,
         emailNotification: { delivered: false, reason: 'DEDUPLICATED_ORDER' },
@@ -287,22 +284,21 @@ export async function placeOrder(db, { customer, payload }) {
   }
 
   const paymentMethod = typeof payload.paymentMethod === 'string' ? payload.paymentMethod : '';
-  if (!['cod', 'bkash', 'nagad', 'rocket', 'sslcommerz'].includes(paymentMethod)) {
+  if (!['cod', 'stripe'].includes(paymentMethod)) {
     throw new HttpError(400, 'Please select a valid payment method.');
   }
   if (!isPaymentMethodAvailable(paymentMethod)) {
     throw new HttpError(
       400,
-      'Selected online payment gateway is not configured with merchant credentials yet. Please choose Cash on Delivery.'
+      'Selected card payment gateway is not configured with merchant credentials yet. Please choose Cash on Delivery.'
     );
   }
 
-  const zone = getDeliveryZoneById(db, payload.deliveryZoneId);
+  const zone = await getDeliveryZoneById(db, payload.deliveryZoneId);
   if (!zone) {
     throw new HttpError(400, 'Please select a valid delivery zone.');
   }
 
-  // Validate customer contact + address snapshot
   const customerName =
     typeof payload.customerName === 'string' && payload.customerName.trim()
       ? payload.customerName.trim()
@@ -311,7 +307,7 @@ export async function placeOrder(db, { customer, payload }) {
     typeof payload.customerEmail === 'string' && payload.customerEmail.trim()
       ? payload.customerEmail.trim().toLowerCase()
       : customer?.email || '';
-  const customerPhone = normalizeBangladeshPhone(
+  const customerPhone = normalizeUsPhone(
     typeof payload.customerPhone === 'string' && payload.customerPhone.trim()
       ? payload.customerPhone
       : customer?.phone || ''
@@ -324,23 +320,22 @@ export async function placeOrder(db, { customer, payload }) {
     throw new HttpError(400, 'Please enter a valid email address for order updates.');
   }
   if (!customerPhone) {
-    throw new HttpError(400, 'Please enter a valid Bangladesh contact phone number.');
+    throw new HttpError(400, 'Please enter a valid US contact phone number.');
   }
 
   const addressSnapshot = validateAddressPayload(payload.deliveryAddress || {});
 
-  // Retrieve cart from DB for authenticated customers if no explicit items passed, or validate against DB stock
   let sourceItems = payload.items;
   if (customer && (!Array.isArray(sourceItems) || sourceItems.length === 0)) {
-    sourceItems = getCustomerCart(db, customer.id);
+    sourceItems = await getCustomerCart(db, customer.id);
   }
 
-  const pricing = validateAndPriceItems(db, sourceItems);
+  const pricing = await validateAndPriceItems(db, sourceItems);
   const deliveryCharge = zone.deliveryCharge;
-  const finalTotal = pricing.productSubtotal + deliveryCharge;
+  const finalTotal = roundMoney(pricing.productSubtotal + deliveryCharge);
   const estimatedDeliveryText =
     zone.estimatedRange ||
-    'Delivery schedule will be confirmed by our Dhaka team after order confirmation.';
+    'Delivery schedule will be confirmed by our Washington, D.C. studio team after order confirmation.';
 
   const orderId = `ord_${crypto.randomUUID()}`;
   const orderNumber = generateOrderNumber();
@@ -353,9 +348,8 @@ export async function placeOrder(db, { customer, payload }) {
   const customerNotes =
     typeof payload.customerNotes === 'string' ? payload.customerNotes.trim().slice(0, 500) : '';
 
-  db.exec('BEGIN IMMEDIATE;');
-  try {
-    db.prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       `INSERT INTO orders (
         id, order_number, idempotency_key, customer_id, guest_access_token_hash,
         customer_name, customer_email, customer_phone,
@@ -363,8 +357,7 @@ export async function placeOrder(db, { customer, payload }) {
         product_subtotal, discount_amount, final_total, total_quantity,
         payment_method, payment_status, order_status, customer_notes,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       orderId,
       orderNumber,
       idempotencyKey,
@@ -390,38 +383,13 @@ export async function placeOrder(db, { customer, payload }) {
       now
     );
 
-    const insertItem = db.prepare(
-      `INSERT INTO order_items (
-        id, order_id, product_id, product_name_snapshot, product_slug_snapshot,
-        product_image_snapshot, selected_variations_json, quantity,
-        unit_price_at_purchase, original_unit_price_at_purchase, discount_at_purchase, item_subtotal
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-
-    const deductStock = db.prepare(
-      `UPDATE products
-       SET stock_quantity = stock_quantity - ?,
-           sales_count = sales_count + ?,
-           availability_status = CASE
-             WHEN stock_quantity - ? <= 0 THEN 'out_of_stock'
-             WHEN stock_quantity - ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
-             ELSE 'in_stock'
-           END,
-           updated_at = ?
-       WHERE id = ? AND stock_quantity >= ?`
-    );
-
-    const getStockAfter = db.prepare('SELECT stock_quantity FROM products WHERE id = ?');
-
-    const logInventory = db.prepare(
-      `INSERT INTO inventory_transactions (
-        id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
-        transaction_type, reason, admin_email, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_deduction', ?, 'system', ?)`
-    );
-
     for (const line of pricing.lineItems) {
-      insertItem.run(
+      await tx.run(
+        `INSERT INTO order_items (
+          id, order_id, product_id, product_name_snapshot, product_slug_snapshot,
+          product_image_snapshot, selected_variations_json, quantity,
+          unit_price_at_purchase, original_unit_price_at_purchase, discount_at_purchase, item_subtotal
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         `oi_${crypto.randomUUID()}`,
         orderId,
         line.product.id,
@@ -436,7 +404,17 @@ export async function placeOrder(db, { customer, payload }) {
         line.itemSubtotal
       );
 
-      const updateRes = deductStock.run(
+      const updateRes = await tx.run(
+        `UPDATE products
+         SET stock_quantity = stock_quantity - ?,
+             sales_count = sales_count + ?,
+             availability_status = CASE
+               WHEN stock_quantity - ? <= 0 THEN 'out_of_stock'
+               WHEN stock_quantity - ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
+               ELSE 'in_stock'
+             END,
+             updated_at = ?
+         WHERE id = ? AND stock_quantity >= ?`,
         line.quantity,
         line.quantity,
         line.quantity,
@@ -452,11 +430,15 @@ export async function placeOrder(db, { customer, payload }) {
         );
       }
 
-      const postRow = getStockAfter.get(line.product.id);
+      const postRow = await tx.get('SELECT stock_quantity FROM products WHERE id = ?', line.product.id);
       const newQty = postRow ? postRow.stock_quantity : 0;
       const prevQty = newQty + line.quantity;
 
-      logInventory.run(
+      await tx.run(
+        `INSERT INTO inventory_transactions (
+          id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
+          transaction_type, reason, admin_email, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_deduction', ?, 'system', ?)`,
         `inv_${crypto.randomUUID()}`,
         line.product.id,
         orderId,
@@ -469,22 +451,21 @@ export async function placeOrder(db, { customer, payload }) {
       );
     }
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-       VALUES (?, ?, ?, ?, ?, 'customer', ?)`
-    ).run(
+       VALUES (?, ?, ?, ?, ?, 'customer', ?)`,
       `osh_${crypto.randomUUID()}`,
       orderId,
       initialOrderStatus,
       initialPaymentStatus,
       paymentMethod === 'cod'
-        ? 'Cash on Delivery order placed; awaiting confirmation.'
+        ? 'Cash on Delivery / Local Pickup order placed; awaiting confirmation.'
         : `Order created; awaiting ${paymentMethod.toUpperCase()} payment verification.`,
       now
     );
 
     if (paymentMethod === 'cod') {
-      createPaymentRecord(db, {
+      await createPaymentRecord(tx, {
         orderId,
         provider: 'cod',
         method: 'cod',
@@ -493,56 +474,30 @@ export async function placeOrder(db, { customer, payload }) {
       });
     }
 
-    // Clear authenticated DB cart only inside successful order transaction
     if (customer) {
-      db.prepare('DELETE FROM cart_items WHERE customer_id = ?').run(customer.id);
+      await tx.run('DELETE FROM cart_items WHERE customer_id = ?', customer.id);
     }
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  let createdOrder = await mapOrderRow(db, await db.get('SELECT * FROM orders WHERE id = ?', orderId));
 
-  let createdOrder = mapOrderRow(
-    db,
-    db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId)
-  );
-
-  // Initiate external payment if an online payment gateway was selected
   let paymentRedirectUrl = null;
-  if (paymentMethod === 'bkash') {
-    const callbackUrl = `${SERVER_CONFIG.appOrigin}/api/payments/bkash/callback?orderNumber=${encodeURIComponent(
+  if (paymentMethod === 'stripe') {
+    const callbackHost = requestOrigin || 'http://localhost:4000';
+    const baseCallback = `${callbackHost}/api/payments/stripe/callback?orderNumber=${encodeURIComponent(
       orderNumber
     )}`;
-    const init = await initiateBkashPayment({ order: createdOrder, callbackUrl });
-    createPaymentRecord(db, {
-      orderId,
-      provider: 'bkash',
-      method: 'bkash',
-      amount: finalTotal,
-      providerPaymentId: init.providerPaymentId,
-      status: 'Pending',
-      rawResponse: init.rawResponse,
-    });
-    paymentRedirectUrl = init.redirectUrl;
-  } else if (paymentMethod === 'sslcommerz') {
-    const baseCallback = `${SERVER_CONFIG.appOrigin}/api/payments/sslcommerz/callback?orderNumber=${encodeURIComponent(
-      orderNumber
-    )}`;
-    const init = await initiateSslCommerzPayment({
+    const init = await initiateStripePayment({
       order: createdOrder,
       urls: {
-        successUrl: `${baseCallback}&outcome=success`,
-        failUrl: `${baseCallback}&outcome=fail`,
+        successUrl: `${baseCallback}&outcome=success&session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${baseCallback}&outcome=cancel`,
-        ipnUrl: `${SERVER_CONFIG.appOrigin}/api/payments/sslcommerz/ipn`,
       },
     });
-    createPaymentRecord(db, {
+    await createPaymentRecord(db, {
       orderId,
-      provider: 'sslcommerz',
-      method: 'sslcommerz',
+      provider: 'stripe',
+      method: 'stripe',
       amount: finalTotal,
       providerPaymentId: init.providerPaymentId,
       status: 'Pending',
@@ -551,7 +506,7 @@ export async function placeOrder(db, { customer, payload }) {
     paymentRedirectUrl = init.redirectUrl;
   }
 
-  createdOrder = mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId));
+  createdOrder = await mapOrderRow(db, await db.get('SELECT * FROM orders WHERE id = ?', orderId));
 
   let emailNotification = { delivered: false, reason: 'SMTP_NOT_CONFIGURED' };
   try {
@@ -572,7 +527,7 @@ export async function placeOrder(db, { customer, payload }) {
   };
 }
 
-export function listCustomerOrders(db, customerId, { status = 'all', page = 1, limit = 10 } = {}) {
+export async function listCustomerOrders(db, customerId, { status = 'all', page = 1, limit = 10 } = {}) {
   const safeLimit = Math.max(1, Math.min(50, Number(limit) || 10));
   const safePage = Math.max(1, Number(page) || 1);
   const offset = (safePage - 1) * safeLimit;
@@ -592,21 +547,27 @@ export function listCustomerOrders(db, customerId, { status = 'all', page = 1, l
   }
 
   const where = clauses.join(' AND ');
-  const total = db.prepare(`SELECT COUNT(*) AS count FROM orders WHERE ${where}`).get(...params).count;
-  const rows = db
-    .prepare(`SELECT * FROM orders WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
-    .all(...params, safeLimit, offset);
+  const countRow = await db.get(`SELECT COUNT(*) AS count FROM orders WHERE ${where}`, ...params);
+  const total = countRow?.count || 0;
+  const rows = await db.all(
+    `SELECT * FROM orders WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    ...params,
+    safeLimit,
+    offset
+  );
+
+  const orders = await Promise.all(rows.map((r) => mapOrderRow(db, r)));
 
   return {
-    orders: rows.map((r) => mapOrderRow(db, r)),
+    orders,
     total,
     page: safePage,
     totalPages: Math.max(1, Math.ceil(total / safeLimit)),
   };
 }
 
-export function getAuthorizedOrder(db, { orderNumber, customer, guestToken }) {
-  const row = db.prepare('SELECT * FROM orders WHERE order_number = ?').get(orderNumber);
+export async function getAuthorizedOrder(db, { orderNumber, customer, guestToken }) {
+  const row = await db.get('SELECT * FROM orders WHERE order_number = ?', orderNumber);
   if (!row) {
     throw new HttpError(404, 'Order not found.');
   }
@@ -618,7 +579,6 @@ export function getAuthorizedOrder(db, { orderNumber, customer, guestToken }) {
     return mapOrderRow(db, row);
   }
 
-  // Guest order: verify guest access token or matching authenticated account email if registered after checkout
   if (guestToken && row.guest_access_token_hash === sha256(guestToken)) {
     return mapOrderRow(db, row);
   }
@@ -627,7 +587,7 @@ export function getAuthorizedOrder(db, { orderNumber, customer, guestToken }) {
 }
 
 export async function cancelCustomerOrder(db, { orderNumber, customer, guestToken, reason = '' }) {
-  const order = getAuthorizedOrder(db, { orderNumber, customer, guestToken });
+  const order = await getAuthorizedOrder(db, { orderNumber, customer, guestToken });
 
   if (!CANCELLABLE_ORDER_STATUSES.includes(order.orderStatus)) {
     throw new HttpError(
@@ -642,48 +602,49 @@ export async function cancelCustomerOrder(db, { orderNumber, customer, guestToke
       : 'Cancelled by customer request.';
 
   const now = new Date().toISOString();
-  const nextPaymentStatus = order.paymentStatus; // Never mark Paid order as Refunded without actual refund verification
+  const nextPaymentStatus = order.paymentStatus;
 
-  db.exec('BEGIN;');
-  try {
-    db.prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       `UPDATE orders
        SET order_status = 'Cancelled', cancellation_reason = ?, cancelled_at = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(cleanReason, now, now, order.id);
+       WHERE id = ?`,
+      cleanReason,
+      now,
+      now,
+      order.id
+    );
 
-    // Restore reserved stock quantities safely (guarding against duplicate restoration)
-    const alreadyRestored = db
-      .prepare(
-        "SELECT 1 FROM inventory_transactions WHERE order_id = ? AND transaction_type = 'order_cancellation_restock' LIMIT 1"
-      )
-      .get(order.id);
+    const alreadyRestored = await tx.get(
+      "SELECT 1 AS ok FROM inventory_transactions WHERE order_id = ? AND transaction_type = 'order_cancellation_restock' LIMIT 1",
+      order.id
+    );
 
     if (!alreadyRestored) {
-      const restoreStock = db.prepare(
-        `UPDATE products
-         SET stock_quantity = stock_quantity + ?,
-             sales_count = MAX(0, sales_count - ?),
-             availability_status = CASE
-               WHEN stock_quantity + ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
-               ELSE 'in_stock'
-             END,
-             updated_at = ?
-         WHERE id = ?`
-      );
-      const getStockNow = db.prepare('SELECT stock_quantity FROM products WHERE id = ?');
-      const logInventory = db.prepare(
-        `INSERT INTO inventory_transactions (
-          id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
-          transaction_type, reason, admin_email, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_cancellation_restock', ?, 'customer', ?)`
-      );
-
       for (const item of order.items) {
-        restoreStock.run(item.quantity, item.quantity, item.quantity, now, item.productId);
-        const postRow = getStockNow.get(item.productId);
+        await tx.run(
+          `UPDATE products
+           SET stock_quantity = stock_quantity + ?,
+               sales_count = MAX(0, sales_count - ?),
+               availability_status = CASE
+                 WHEN stock_quantity + ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
+                 ELSE 'in_stock'
+               END,
+               updated_at = ?
+           WHERE id = ?`,
+          item.quantity,
+          item.quantity,
+          item.quantity,
+          now,
+          item.productId
+        );
+        const postRow = await tx.get('SELECT stock_quantity FROM products WHERE id = ?', item.productId);
         const newQty = postRow ? postRow.stock_quantity : item.quantity;
-        logInventory.run(
+        await tx.run(
+          `INSERT INTO inventory_transactions (
+            id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
+            transaction_type, reason, admin_email, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_cancellation_restock', ?, 'customer', ?)`,
           `inv_${crypto.randomUUID()}`,
           item.productId,
           order.id,
@@ -702,24 +663,18 @@ export async function cancelCustomerOrder(db, { orderNumber, customer, guestToke
         ? ' Refund verification will be processed separately by our team.'
         : '';
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-       VALUES (?, ?, 'Cancelled', ?, ?, 'customer', ?)`
-    ).run(
+       VALUES (?, ?, 'Cancelled', ?, ?, 'customer', ?)`,
       `osh_${crypto.randomUUID()}`,
       order.id,
       nextPaymentStatus,
       `${cleanReason}${noteSuffix}`,
       now
     );
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
-
-  const updated = mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id));
+  const updated = await mapOrderRow(db, await db.get('SELECT * FROM orders WHERE id = ?', order.id));
 
   let emailNotification = { delivered: false, reason: 'SMTP_NOT_CONFIGURED' };
   try {
@@ -735,198 +690,121 @@ export async function cancelCustomerOrder(db, { orderNumber, customer, guestToke
 }
 
 /**
- * Handles server-side verification for bKash & SSLCommerz callbacks with duplicate-processing protection.
+ * Handles server-side verification for Stripe Checkout callbacks with duplicate-processing protection.
  */
 export async function handleGatewayCallback(db, { provider, params }) {
-  const orderNumber = params.orderNumber || params.tran_id;
+  const orderNumber = params.orderNumber;
   if (!orderNumber) {
     throw new HttpError(400, 'Missing order reference in payment callback.');
   }
 
-  const orderRow = db.prepare('SELECT * FROM orders WHERE order_number = ?').get(orderNumber);
+  const orderRow = await db.get('SELECT * FROM orders WHERE order_number = ?', orderNumber);
   if (!orderRow) {
     throw new HttpError(404, 'Order not found.');
   }
 
-  // Prevent duplicate payment processing if already marked Paid
   if (orderRow.payment_status === 'Paid') {
     return mapOrderRow(db, orderRow);
   }
 
-  // Do not mark an already-cancelled order as Paid without surfacing conflict
   if (orderRow.order_status === 'Cancelled') {
     throw new HttpError(409, 'Order was already cancelled and cannot accept payment completion.');
   }
 
   const now = new Date().toISOString();
 
-  if (provider === 'bkash') {
-    const paymentID = params.paymentID;
-    const statusParam = params.status;
-    const storedPayment = db
-      .prepare("SELECT * FROM payments WHERE order_id = ? AND payment_provider = 'bkash' ORDER BY initiated_at DESC LIMIT 1")
-      .get(orderRow.id);
-
-    if (
-      storedPayment?.provider_payment_id &&
-      paymentID &&
-      storedPayment.provider_payment_id !== paymentID
-    ) {
-      throw new HttpError(400, 'bKash payment reference does not match this order.');
-    }
-
-    if (statusParam === 'cancel' || statusParam === 'failure') {
-      const nextPayStatus = statusParam === 'cancel' ? 'Cancelled' : 'Failed';
-      db.prepare('UPDATE orders SET payment_status = ?, updated_at = ? WHERE id = ?').run(
-        nextPayStatus,
-        now,
-        orderRow.id
-      );
-      db.prepare(
-        `UPDATE payments SET payment_status = ?, completed_at = ? WHERE order_id = ? AND payment_provider = 'bkash'`
-      ).run(nextPayStatus, now, orderRow.id);
-      db.prepare(
-        `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-         VALUES (?, ?, ?, ?, ?, 'bkash', ?)`
-      ).run(
-        `osh_${crypto.randomUUID()}`,
-        orderRow.id,
-        orderRow.order_status,
-        nextPayStatus,
-        `bKash payment ${nextPayStatus.toLowerCase()}.`,
-        now
-      );
-      return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
-    }
-
-    const verification = await verifyBkashPayment({ paymentID });
-    if (
-      verification.verified &&
-      verification.amount === orderRow.final_total &&
-      verification.currency === 'BDT'
-    ) {
-      db.exec('BEGIN;');
-      try {
-        db.prepare(
-          `UPDATE orders SET payment_status = 'Paid', order_status = 'Confirmed', updated_at = ? WHERE id = ?`
-        ).run(now, orderRow.id);
-        db.prepare(
-          `UPDATE payments SET payment_status = 'Paid', provider_transaction_ref = ?, provider_response_json = ?, completed_at = ?
-           WHERE order_id = ? AND payment_provider = 'bkash'`
-        ).run(
-          verification.transactionRef,
-          JSON.stringify(verification.rawResponse),
-          now,
-          orderRow.id
-        );
-        db.prepare(
-          `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-           VALUES (?, ?, 'Confirmed', 'Paid', ?, 'bkash', ?)`
-        ).run(
-          `osh_${crypto.randomUUID()}`,
-          orderRow.id,
-          `bKash payment verified (Ref: ${verification.transactionRef}).`,
-          now
-        );
-        db.exec('COMMIT;');
-      } catch (err) {
-        db.exec('ROLLBACK;');
-        throw err;
-      }
-    } else {
-      db.prepare(`UPDATE orders SET payment_status = 'Failed', updated_at = ? WHERE id = ?`).run(
-        now,
-        orderRow.id
-      );
-      db.prepare(
-        `UPDATE payments SET payment_status = 'Failed', provider_response_json = ?, completed_at = ?
-         WHERE order_id = ? AND payment_provider = 'bkash'`
-      ).run(JSON.stringify(verification.rawResponse || {}), now, orderRow.id);
-      db.prepare(
-        `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-         VALUES (?, ?, ?, 'Failed', 'bKash server verification failed.', 'bkash', ?)`
-      ).run(`osh_${crypto.randomUUID()}`, orderRow.id, orderRow.order_status, now);
-    }
-    return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
-  }
-
-  if (provider === 'sslcommerz') {
-    const valId = params.val_id;
+  if (provider === 'stripe') {
+    const sessionId = params.session_id;
     const outcome = params.outcome;
-    if (outcome === 'fail' || outcome === 'cancel' || !valId) {
+
+    const storedPayment = await db.get(
+      "SELECT * FROM payments WHERE order_id = ? AND payment_provider = 'stripe' ORDER BY initiated_at DESC LIMIT 1",
+      orderRow.id
+    );
+    if (storedPayment?.provider_payment_id && sessionId && storedPayment.provider_payment_id !== sessionId) {
+      throw new HttpError(400, 'Stripe session reference does not match this order.');
+    }
+
+    if (outcome === 'cancel' || !sessionId) {
       const nextStatus = outcome === 'cancel' ? 'Cancelled' : 'Failed';
-      db.prepare('UPDATE orders SET payment_status = ?, updated_at = ? WHERE id = ?').run(
+      await db.run(
+        'UPDATE orders SET payment_status = ?, updated_at = ? WHERE id = ?',
         nextStatus,
         now,
         orderRow.id
       );
-      db.prepare(
-        `UPDATE payments SET payment_status = ?, completed_at = ? WHERE order_id = ? AND payment_provider = 'sslcommerz'`
-      ).run(nextStatus, now, orderRow.id);
-      db.prepare(
+      await db.run(
+        `UPDATE payments SET payment_status = ?, completed_at = ? WHERE order_id = ? AND payment_provider = 'stripe'`,
+        nextStatus,
+        now,
+        orderRow.id
+      );
+      await db.run(
         `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-         VALUES (?, ?, ?, ?, ?, 'sslcommerz', ?)`
-      ).run(
+         VALUES (?, ?, ?, ?, ?, 'stripe', ?)`,
         `osh_${crypto.randomUUID()}`,
         orderRow.id,
         orderRow.order_status,
         nextStatus,
-        `SSLCommerz payment ${nextStatus.toLowerCase()}.`,
+        `Stripe payment ${nextStatus.toLowerCase()}.`,
         now
       );
-      return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
+      return mapOrderRow(db, await db.get('SELECT * FROM orders WHERE id = ?', orderRow.id));
     }
 
-    const verification = await verifySslCommerzPayment({ valId });
+    const verification = await verifyStripePayment({ sessionId });
     if (
       verification.verified &&
-      verification.amount === orderRow.final_total &&
-      verification.currency === 'BDT' &&
+      roundMoney(verification.amount) === roundMoney(orderRow.final_total) &&
       (!verification.orderNumber || verification.orderNumber === orderRow.order_number)
     ) {
-      db.exec('BEGIN;');
-      try {
-        db.prepare(
-          `UPDATE orders SET payment_status = 'Paid', order_status = 'Confirmed', updated_at = ? WHERE id = ?`
-        ).run(now, orderRow.id);
-        db.prepare(
+      await db.transaction(async (tx) => {
+        await tx.run(
+          `UPDATE orders SET payment_status = 'Paid', order_status = 'Confirmed', updated_at = ? WHERE id = ?`,
+          now,
+          orderRow.id
+        );
+        await tx.run(
           `UPDATE payments SET payment_status = 'Paid', provider_transaction_ref = ?, provider_response_json = ?, completed_at = ?
-           WHERE order_id = ? AND payment_provider = 'sslcommerz'`
-        ).run(
+           WHERE order_id = ? AND payment_provider = 'stripe'`,
           verification.transactionRef,
           JSON.stringify(verification.rawResponse),
           now,
           orderRow.id
         );
-        db.prepare(
+        await tx.run(
           `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-           VALUES (?, ?, 'Confirmed', 'Paid', ?, 'sslcommerz', ?)`
-        ).run(
+           VALUES (?, ?, 'Confirmed', 'Paid', ?, 'stripe', ?)`,
           `osh_${crypto.randomUUID()}`,
           orderRow.id,
-          `SSLCommerz payment verified (Ref: ${verification.transactionRef}).`,
+          `Stripe payment verified (Ref: ${verification.transactionRef}).`,
           now
         );
-        db.exec('COMMIT;');
-      } catch (err) {
-        db.exec('ROLLBACK;');
-        throw err;
-      }
+      });
     } else {
-      db.prepare(`UPDATE orders SET payment_status = 'Failed', updated_at = ? WHERE id = ?`).run(
+      await db.run(
+        `UPDATE orders SET payment_status = 'Failed', updated_at = ? WHERE id = ?`,
         now,
         orderRow.id
       );
-      db.prepare(
+      await db.run(
         `UPDATE payments SET payment_status = 'Failed', provider_response_json = ?, completed_at = ?
-         WHERE order_id = ? AND payment_provider = 'sslcommerz'`
-      ).run(JSON.stringify(verification.rawResponse || {}), now, orderRow.id);
-      db.prepare(
+         WHERE order_id = ? AND payment_provider = 'stripe'`,
+        JSON.stringify(verification.rawResponse || {}),
+        now,
+        orderRow.id
+      );
+      await db.run(
         `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-         VALUES (?, ?, ?, 'Failed', 'SSLCommerz server verification failed.', 'sslcommerz', ?)`
-      ).run(`osh_${crypto.randomUUID()}`, orderRow.id, orderRow.order_status, now);
+         VALUES (?, ?, ?, 'Failed', 'Stripe server verification failed.', 'stripe', ?)`,
+        `osh_${crypto.randomUUID()}`,
+        orderRow.id,
+        orderRow.order_status,
+        now
+      );
     }
-    return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
+
+    return mapOrderRow(db, await db.get('SELECT * FROM orders WHERE id = ?', orderRow.id));
   }
 
   throw new HttpError(400, 'Unsupported payment callback provider.');

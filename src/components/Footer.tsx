@@ -11,7 +11,6 @@ export const Footer: React.FC = () => {
   const business = storefront?.businessInfo;
 
   const storeName = business?.storeName || SITE_CONFIG.brand.name;
-  const bengaliName = business?.bengaliName || SITE_CONFIG.brand.bengaliName;
   const tagline = business?.aboutTagline || SITE_CONFIG.brand.tagline;
   const city = business?.businessAddress || SITE_CONFIG.contact.city;
   const email = business?.contactEmail || SITE_CONFIG.contact.email;
@@ -82,9 +81,9 @@ export const Footer: React.FC = () => {
           </ul>
         </div>
 
-        {/* Dhaka Boutique Info */}
+        {/* Studio Info */}
         <div className="site-footer__col">
-          <h3 className="site-footer__heading">Dhaka Atelier</h3>
+          <h3 className="site-footer__heading">Washington, D.C. Studio</h3>
           <div className="site-footer__contact-list">
             <p className="site-footer__contact-item">
               <MapPin size={15} aria-hidden="true" />
@@ -100,8 +99,8 @@ export const Footer: React.FC = () => {
           </div>
           <div className="site-footer__motif" aria-hidden="true">
             <ButterflyMark size={38} tone="dark" />
-            <span className="site-footer__bengali" lang="bn">
-              {bengaliName} · ঢাকা
+            <span className="site-footer__bengali">
+              {storeName} · {city}
             </span>
           </div>
         </div>
@@ -110,10 +109,10 @@ export const Footer: React.FC = () => {
       <div className="site-footer__bottom">
         <div className="container site-footer__bottom-inner">
           <p>
-            © {new Date().getFullYear()} {storeName} ({bengaliName}). All prices in{' '}
+            © {new Date().getFullYear()} {storeName}. All prices in{' '}
             {SITE_CONFIG.currency.code} ({SITE_CONFIG.currency.symbol}).
           </p>
-          <p className="site-footer__milestone-note">Dhaka, Bangladesh · Magical to explore.</p>
+          <p className="site-footer__milestone-note">Washington, D.C., USA · Magical to explore.</p>
         </div>
       </div>
     </footer>

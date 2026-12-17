@@ -13,11 +13,11 @@ const VALID_TX_TYPES = new Set([
   'correction',
 ]);
 
-export function getInventoryOverview(db, { filter = 'all', q = '' } = {}) {
-  let products = db
-    .prepare('SELECT * FROM products WHERE COALESCE(is_archived, 0) = 0 ORDER BY stock_quantity ASC, name ASC')
-    .all()
-    .map(mapProductRow);
+export async function getInventoryOverview(db, { filter = 'all', q = '' } = {}) {
+  const rows = await db.all(
+    'SELECT * FROM products WHERE COALESCE(is_archived, 0) = 0 ORDER BY stock_quantity ASC, name ASC'
+  );
+  let products = rows.map(mapProductRow);
 
   if (q.trim()) {
     const needle = q.trim().toLowerCase();
@@ -67,7 +67,9 @@ export function getInventoryOverview(db, { filter = 'all', q = '' } = {}) {
   } else if (filter === 'out_of_stock') {
     filtered = products.filter((p) => p.stockQuantity <= 0 || p.availabilityStatus === 'out_of_stock');
   } else if (filter === 'unavailable') {
-    filtered = products.filter((p) => !p.isActive || p.availabilityStatus === 'coming_soon' || p.availabilityStatus === 'out_of_stock');
+    filtered = products.filter(
+      (p) => !p.isActive || p.availabilityStatus === 'coming_soon' || p.availabilityStatus === 'out_of_stock'
+    );
   }
 
   return {
@@ -80,11 +82,11 @@ export function getInventoryOverview(db, { filter = 'all', q = '' } = {}) {
   };
 }
 
-export function adjustProductInventory(db, admin, productId, payload) {
-  const row = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+export async function adjustProductInventory(db, admin, productId, payload) {
+  const row = await db.get('SELECT * FROM products WHERE id = ?', productId);
   if (!row) throw new HttpError(404, 'Product not found.');
 
-  const mode = payload.mode || 'set'; // 'add' | 'reduce' | 'set'
+  const mode = payload.mode || 'set';
   const amount = Math.floor(Number(payload.quantity) || 0);
   const transactionType = VALID_TX_TYPES.has(payload.transactionType)
     ? payload.transactionType
@@ -127,7 +129,6 @@ export function adjustProductInventory(db, admin, productId, payload) {
     );
   }
 
-  // Optional variation stock update
   let nextVariationsJson = row.variations_json;
   const variationKey = typeof payload.variationKey === 'string' ? payload.variationKey.trim() : '';
   if (Array.isArray(payload.variations)) {
@@ -137,14 +138,12 @@ export function adjustProductInventory(db, admin, productId, payload) {
   const now = new Date().toISOString();
   const delta = nextQty - prevQty;
 
-  db.exec('BEGIN IMMEDIATE;');
-  try {
-    db.prepare(
+  await db.transaction(async (tx) => {
+    await tx.run(
       `UPDATE products
        SET stock_quantity = ?, low_stock_threshold = ?, availability_status = ?,
            variations_json = ?, is_active = ?, updated_by = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(
+       WHERE id = ?`,
       nextQty,
       nextThreshold,
       nextAvailability,
@@ -155,12 +154,11 @@ export function adjustProductInventory(db, admin, productId, payload) {
       productId
     );
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO inventory_transactions (
         id, product_id, variation_key, previous_quantity, quantity_delta, new_quantity,
         transaction_type, reason, admin_id, admin_email, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       `inv_${crypto.randomUUID()}`,
       productId,
       variationKey,
@@ -174,7 +172,7 @@ export function adjustProductInventory(db, admin, productId, payload) {
       now
     );
 
-    logAdminAction(db, {
+    await logAdminAction(tx, {
       admin,
       actionType: 'inventory_adjusted',
       affectedEntity: 'product',
@@ -182,31 +180,25 @@ export function adjustProductInventory(db, admin, productId, payload) {
       previousValue: { stockQuantity: prevQty, availabilityStatus: row.availability_status },
       newValue: { stockQuantity: nextQty, availabilityStatus: nextAvailability, reason },
     });
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
-
-  return mapProductRow(db.prepare('SELECT * FROM products WHERE id = ?').get(productId));
+  return mapProductRow(await db.get('SELECT * FROM products WHERE id = ?', productId));
 }
 
-export function listInventoryMovements(db, { productId = 'all', limit = 60 } = {}) {
+export async function listInventoryMovements(db, { productId = 'all', limit = 60 } = {}) {
   const safeLimit = Math.max(1, Math.min(200, Number(limit) || 60));
   const where = productId && productId !== 'all' ? 'WHERE it.product_id = ?' : '';
   const params = productId && productId !== 'all' ? [productId, safeLimit] : [safeLimit];
 
-  const rows = db
-    .prepare(
-      `SELECT it.*, p.name AS product_name, p.sku AS product_sku
-       FROM inventory_transactions it
-       LEFT JOIN products p ON p.id = it.product_id
-       ${where}
-       ORDER BY it.created_at DESC
-       LIMIT ?`
-    )
-    .all(...params);
+  const rows = await db.all(
+    `SELECT it.*, p.name AS product_name, p.sku AS product_sku
+     FROM inventory_transactions it
+     LEFT JOIN products p ON p.id = it.product_id
+     ${where}
+     ORDER BY it.created_at DESC
+     LIMIT ?`,
+    ...params
+  );
 
   return rows.map((r) => ({
     id: r.id,

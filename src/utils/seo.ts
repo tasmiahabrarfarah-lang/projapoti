@@ -12,7 +12,7 @@ export interface PageSeoConfig {
 }
 
 const DEFAULT_OG_IMAGE = '/images/hero-illustration.jpg';
-const SITE_NAME = 'Projapoti (প্রজাপতি)';
+const SITE_NAME = 'Projapoti';
 
 function upsertMetaTag(attrName: 'name' | 'property', key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attrName}="${key}"]`);
@@ -73,7 +73,7 @@ export function applyPageSeo(config: PageSeoConfig) {
 
   // Open Graph & Twitter metadata
   upsertMetaTag('property', 'og:site_name', SITE_NAME);
-  upsertMetaTag('property', 'og:locale', 'en_BD');
+  upsertMetaTag('property', 'og:locale', 'en_US');
   upsertMetaTag('property', 'og:type', config.type === 'product' ? 'product' : 'website');
   upsertMetaTag('property', 'og:title', config.title);
   upsertMetaTag('property', 'og:description', config.description);
@@ -139,7 +139,7 @@ const ROUTE_DEFAULT_SEO: { match: (path: string) => boolean; seo: PageSeoConfig 
     match: (p) => p === '/checkout',
     seo: {
       title: 'Checkout — Projapoti',
-      description: 'Complete your Projapoti delivery details and payment in BDT.',
+      description: 'Complete your Projapoti delivery details and payment in USD.',
       noindex: true,
     },
   },

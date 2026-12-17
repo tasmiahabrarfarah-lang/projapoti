@@ -80,21 +80,31 @@ export function isValidEmail(email) {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-export function normalizeBangladeshPhone(rawPhone) {
+/**
+ * Normalizes US phone numbers to E.164 (`+1XXXXXXXXXX`), while also accepting
+ * international E.164 (`+...`) numbers of 10-15 digits.
+ */
+export function normalizeUsPhone(rawPhone) {
   if (!rawPhone || typeof rawPhone !== 'string') return null;
-  const compact = rawPhone.replace(/[\s\-()]/g, '').trim();
+  const compact = rawPhone.replace(/[\s\-().]/g, '').trim();
   if (!compact) return null;
-  if (/^01[3-9]\d{8}$/.test(compact)) {
-    return `+88${compact}`;
+
+  // 10-digit US local number (e.g., 2025550148)
+  if (/^[2-9]\d{2}[2-9]\d{6}$/.test(compact) || /^\d{10}$/.test(compact)) {
+    return `+1${compact}`;
   }
-  if (/^\+8801[3-9]\d{8}$/.test(compact)) {
-    return compact;
-  }
-  if (/^8801[3-9]\d{8}$/.test(compact)) {
+  // 11-digit starting with 1 (e.g., 12025550148)
+  if (/^1\d{10}$/.test(compact)) {
     return `+${compact}`;
+  }
+  // Explicit +1 or international E.164 (+8..15 digits)
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) {
+    return compact;
   }
   return null;
 }
+
+export const normalizePhoneNumber = normalizeUsPhone;
 
 export function validatePasswordStrength(password) {
   if (typeof password !== 'string' || password.length < 8) {

@@ -13,9 +13,9 @@ export const AboutPage: React.FC = () => {
   const city = storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city;
 
   usePageSeo({
-    title: 'Our Story — Projapoti (প্রজাপতি)',
+    title: 'Our Story — Projapoti',
     description:
-      'Born in Dhaka from a love for Japanese stationery, cozy manga & books, collectibles, jewellery, tea, and thoughtful gifting.',
+      'Born in Washington, D.C. from a love for Japanese stationery, cozy manga & books, collectibles, jewellery, tea, and thoughtful gifting.',
     canonicalPath: '/about',
   });
   return (
@@ -35,9 +35,9 @@ export const AboutPage: React.FC = () => {
                 <span className="about-hero__highlight">Little Beautiful Things</span>
               </h1>
               <p className="page-hero__desc">
-                <strong>Projapoti</strong> (<span className="bengali-accent" lang="bn">প্রজাপতি</span>)
-                is a Dhaka-based online lifestyle boutique where the quiet charm of a Japanese
-                stationery corner meets the warmth of a cozy neighborhood bookstore.
+                <strong>Projapoti</strong> is a Washington, D.C.-based online lifestyle boutique
+                where the quiet charm of a Japanese stationery corner meets the warmth of a cozy
+                neighborhood bookstore.
               </p>
             </div>
 
@@ -62,16 +62,12 @@ export const AboutPage: React.FC = () => {
 
             <div className="about-split__content">
               <span className="about-tag">
-                <GoldSparkle size={12} /> The Meaning of{' '}
-                <span className="bengali-accent" lang="bn">
-                  প্রজাপতি
-                </span>
+                <GoldSparkle size={12} /> The Meaning of Projapoti
               </span>
               <h2 className="about-heading">Why &ldquo;Projapoti&rdquo;?</h2>
               <p className="about-paragraph">
-                In Bengali, <em>Projapoti</em> (<span className="bengali-accent" lang="bn">প্রজাপতি</span>)
-                means <strong>Butterfly</strong> — a gentle symbol of wonder, grace, and the small
-                delights that brighten an ordinary afternoon.
+                <em>Projapoti</em> means <strong>Butterfly</strong> — a gentle symbol of wonder,
+                grace, and the small delights that brighten an ordinary afternoon.
               </p>
               <p className="about-paragraph">
                 Our brand was created around one simple belief:{' '}
@@ -83,10 +79,10 @@ export const AboutPage: React.FC = () => {
               <div className="about-dhaka-badge">
                 <MapPin size={18} aria-hidden="true" />
                 <div>
-                  <strong>Rooted in {SITE_CONFIG.contact.city}</strong>
+                  <strong>Based in {city}</strong>
                   <span>
-                    Blending Bengali warmth and thoughtful hospitality with Japanese &amp; Korean
-                    stationery culture.
+                    Bringing heartfelt warmth and thoughtful boutique curation together with
+                    Japanese &amp; Korean stationery culture.
                   </span>
                 </div>
               </div>
@@ -163,7 +159,7 @@ export const AboutPage: React.FC = () => {
             <p>
               Every notebook, manga volume, charm bracelet, and tea tin at Projapoti is selected
               in small batches with attention to paper quality, tactile details, and gift-ready
-              presentation—brought together for collectors and stationery lovers across Bangladesh.
+              presentation—brought together for collectors and stationery lovers across the United States.
             </p>
             <div className="about-note-box__actions">
               <Button to="/shop" variant="primary">

@@ -61,7 +61,7 @@ export const AdminReportsSection: React.FC = () => {
     if (!data) return;
     downloadCsv(
       `projapoti-revenue-report-${data.range}.csv`,
-      ['Date', 'Verified Paid Revenue (BDT)', 'Total Orders'],
+      ['Date', 'Verified Paid Revenue (USD)', 'Total Orders'],
       data.charts.revenueOverTime.map((r) => [r.date, r.revenue, r.orders])
     );
   };
@@ -70,7 +70,7 @@ export const AdminReportsSection: React.FC = () => {
     if (!data) return;
     downloadCsv(
       `projapoti-product-sales-${data.range}.csv`,
-      ['Product ID', 'Product Name', 'Units Sold', 'Gross Order Value (BDT)', 'Verified Paid Revenue (BDT)'],
+      ['Product ID', 'Product Name', 'Units Sold', 'Gross Order Value (USD)', 'Verified Paid Revenue (USD)'],
       data.charts.bestSellingProducts.map((p) => [
         p.productId,
         p.name,
@@ -85,7 +85,7 @@ export const AdminReportsSection: React.FC = () => {
     if (!data) return;
     downloadCsv(
       `projapoti-category-sales-${data.range}.csv`,
-      ['Category', 'Units Sold', 'Gross Value (BDT)', 'Verified Paid Revenue (BDT)'],
+      ['Category', 'Units Sold', 'Gross Value (USD)', 'Verified Paid Revenue (USD)'],
       data.charts.salesByCategory.map((c) => [
         c.categorySlug,
         c.unitsSold,

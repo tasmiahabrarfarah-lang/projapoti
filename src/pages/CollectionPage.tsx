@@ -18,7 +18,7 @@ export const CollectionPage: React.FC = () => {
   usePageSeo(
     collection
       ? {
-          title: `${collection.title} — Projapoti (প্রজাপতি)`,
+          title: `${collection.title} — Projapoti`,
           description: collection.description,
           canonicalPath: `/collections/${collection.slug}`,
           image: collection.image,

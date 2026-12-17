@@ -46,8 +46,8 @@ const EMPTY_ADDRESS_FORM: AddressFormState = {
   recipientName: '',
   phone: '',
   alternativePhone: '',
-  division: 'Dhaka',
-  district: 'Dhaka',
+  division: 'District of Columbia',
+  district: 'Washington',
   area: '',
   streetAddress: '',
   postalCode: '',
@@ -152,22 +152,19 @@ export const CheckoutPage: React.FC = () => {
     };
   }, [customer]);
 
-  // Auto-suggest delivery zone based on division/district when typing new address
+  // Auto-suggest delivery zone based on state/city when selecting a saved address
   useEffect(() => {
     if (!config || config.deliveryZones.length === 0) return;
     if (selectedAddressId !== 'new') {
       const chosen = savedAddresses.find((a) => a.id === selectedAddressId);
       if (!chosen) return;
-      const dist = chosen.district.trim().toLowerCase();
-      if (dist === 'dhaka') {
-        const inside = config.deliveryZones.find((z) => z.zoneType === 'inside_dhaka');
-        if (inside) setSelectedZoneId(inside.id);
-      } else if (['gazipur', 'narayanganj', 'savar', 'keraniganj'].includes(dist)) {
-        const sub = config.deliveryZones.find((z) => z.zoneType === 'suburban_dhaka');
-        if (sub) setSelectedZoneId(sub.id);
+      const state = chosen.division.trim().toLowerCase();
+      if (state === 'district of columbia' || chosen.district.trim().toLowerCase() === 'washington') {
+        const localZone = config.deliveryZones.find((z) => z.zoneType === 'local_metro');
+        if (localZone) setSelectedZoneId(localZone.id);
       } else {
-        const out = config.deliveryZones.find((z) => z.zoneType === 'outside_dhaka');
-        if (out) setSelectedZoneId(out.id);
+        const stdZone = config.deliveryZones.find((z) => z.zoneType === 'us_standard');
+        if (stdZone) setSelectedZoneId(stdZone.id);
       }
     }
   }, [selectedAddressId, savedAddresses, config]);
@@ -344,12 +341,12 @@ export const CheckoutPage: React.FC = () => {
           />
           <CheckoutProgress activeStep="delivery" />
           <span className="page-hero__eyebrow">
-            <ButterflyMark size={18} /> Secure Bangladesh Checkout
+            <ButterflyMark size={18} /> Secure US Checkout
           </span>
           <h1 className="page-hero__title">Complete Your Order</h1>
           <p className="page-hero__desc">
-            Review your delivery address, choose a delivery zone across Bangladesh, and select your
-            payment method.
+            Review your shipping address, choose a shipping option across the United States, and
+            select your payment method.
           </p>
         </div>
       </section>
@@ -402,19 +399,19 @@ export const CheckoutPage: React.FC = () => {
                         className="auth-input"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="e.g., Ayesha Rahman"
+                        placeholder="e.g., Maya Patel"
                         required
                       />
                     </div>
                     <div className="auth-field">
-                      <label htmlFor="co-phone">Mobile Number (Bangladesh)</label>
+                      <label htmlFor="co-phone">Phone Number (USA)</label>
                       <input
                         id="co-phone"
                         type="tel"
                         className="auth-input"
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
-                        placeholder="017XXXXXXXX"
+                        placeholder="(202) 555-0148"
                         required
                       />
                     </div>
@@ -490,9 +487,9 @@ export const CheckoutPage: React.FC = () => {
                         />
                         <div className="saved-address-tile__body">
                           <strong>
-                            <Plus size={14} aria-hidden="true" /> Use a new delivery address
+                            <Plus size={14} aria-hidden="true" /> Use a new shipping address
                           </strong>
-                          <small>Enter another address in Dhaka or nationwide</small>
+                          <small>Enter another address in Washington, D.C. or any US state</small>
                         </div>
                       </label>
                     </div>
@@ -525,7 +522,7 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, phone: e.target.value }))
                             }
-                            placeholder="017XXXXXXXX"
+                            placeholder="(202) 555-0148"
                             required
                           />
                         </div>
@@ -542,11 +539,11 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, alternativePhone: e.target.value }))
                             }
-                            placeholder="018XXXXXXXX"
+                            placeholder="(202) 555-0199"
                           />
                         </div>
                         <div className="auth-field">
-                          <label htmlFor="addr-division">Division</label>
+                          <label htmlFor="addr-division">State / Territory</label>
                           <select
                             id="addr-division"
                             className="auth-input"
@@ -555,7 +552,7 @@ export const CheckoutPage: React.FC = () => {
                               setAddressForm((p) => ({ ...p, division: e.target.value }))
                             }
                           >
-                            {(config?.divisions || ['Dhaka']).map((div) => (
+                            {(config?.divisions || ['District of Columbia']).map((div) => (
                               <option key={div} value={div}>
                                 {div}
                               </option>
@@ -566,7 +563,7 @@ export const CheckoutPage: React.FC = () => {
 
                       <div className="checkout-grid-3">
                         <div className="auth-field">
-                          <label htmlFor="addr-district">District</label>
+                          <label htmlFor="addr-district">City</label>
                           <input
                             id="addr-district"
                             type="text"
@@ -575,24 +572,23 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, district: e.target.value }))
                             }
-                            placeholder="e.g., Dhaka"
+                            placeholder="e.g., Washington"
                             required
                           />
                         </div>
                         <div className="auth-field">
-                          <label htmlFor="addr-area">Area / Thana</label>
+                          <label htmlFor="addr-area">Neighborhood / Apt (Optional)</label>
                           <input
                             id="addr-area"
                             type="text"
                             className="auth-input"
                             value={addressForm.area}
                             onChange={(e) => setAddressForm((p) => ({ ...p, area: e.target.value }))}
-                            placeholder="e.g., Dhanmondi / Banani"
-                            required
+                            placeholder="e.g., Dupont Circle / Apt 4B"
                           />
                         </div>
                         <div className="auth-field">
-                          <label htmlFor="addr-postal">Postal Code (Optional)</label>
+                          <label htmlFor="addr-postal">ZIP Code</label>
                           <input
                             id="addr-postal"
                             type="text"
@@ -601,13 +597,13 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, postalCode: e.target.value }))
                             }
-                            placeholder="e.g., 1209"
+                            placeholder="e.g., 20001"
                           />
                         </div>
                       </div>
 
                       <div className="auth-field">
-                        <label htmlFor="addr-street">Detailed Street / House / Road Address</label>
+                        <label htmlFor="addr-street">Street Address</label>
                         <input
                           id="addr-street"
                           type="text"
@@ -616,7 +612,7 @@ export const CheckoutPage: React.FC = () => {
                           onChange={(e) =>
                             setAddressForm((p) => ({ ...p, streetAddress: e.target.value }))
                           }
-                          placeholder="House #, Road #, Apartment / Floor"
+                          placeholder="Street number & name, suite or unit"
                           required
                         />
                       </div>
@@ -653,8 +649,8 @@ export const CheckoutPage: React.FC = () => {
                 <section className="checkout-card" aria-labelledby="checkout-zone-heading">
                   <div className="checkout-card__header">
                     <div>
-                      <h2 id="checkout-zone-heading">3. Delivery Zone &amp; Charges</h2>
-                      <p>Select the zone matching your delivery location in Bangladesh.</p>
+                      <h2 id="checkout-zone-heading">3. Shipping Zone &amp; Charges</h2>
+                      <p>Select the shipping option matching your delivery location in the USA.</p>
                     </div>
                   </div>
 
@@ -751,7 +747,7 @@ export const CheckoutPage: React.FC = () => {
                       className="auth-input"
                       value={customerNotes}
                       onChange={(e) => setCustomerNotes(e.target.value)}
-                      placeholder="Optional note for gift wrapping or our Dhaka studio..."
+                      placeholder="Optional note for gift wrapping or our Washington, D.C. studio..."
                     />
                   </div>
                 </section>

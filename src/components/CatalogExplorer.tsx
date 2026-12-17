@@ -201,10 +201,10 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
   if (minPriceParam || maxPriceParam) {
     const priceLabel =
       minPriceParam && maxPriceParam
-        ? `৳${minPriceParam} – ৳${maxPriceParam}`
+        ? `$${minPriceParam} – $${maxPriceParam}`
         : minPriceParam
-          ? `From ৳${minPriceParam}`
-          : `Under ৳${maxPriceParam}`;
+          ? `From $${minPriceParam}`
+          : `Under $${maxPriceParam}`;
     activeChips.push({
       key: 'price',
       label: `Price: ${priceLabel}`,
@@ -333,14 +333,14 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
 
       {/* Price Range: Presets + Custom Min/Max */}
       <div className="catalog-filter-group">
-        <p className="catalog-filter-group__title">Price Range (BDT)</p>
+        <p className="catalog-filter-group__title">Price Range (USD)</p>
         <div className="catalog-filter-options">
           {[
             { value: 'all', label: 'All Prices' },
-            { value: 'under-300', label: 'Under ৳300' },
-            { value: '300-500', label: '৳300 – ৳500' },
-            { value: '500-1000', label: '৳500 – ৳1,000' },
-            { value: 'over-1000', label: 'Above ৳1,000' },
+            { value: 'under-10', label: 'Under $10' },
+            { value: '10-20', label: '$10 – $20' },
+            { value: '20-35', label: '$20 – $35' },
+            { value: 'over-35', label: 'Above $35' },
           ].map((option) => (
             <label key={option.value} className="catalog-radio">
               <input
@@ -356,12 +356,12 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
 
         <div className="catalog-price-custom">
           <div className="catalog-price-custom__field">
-            <label htmlFor="min-price-input">Min ৳</label>
+            <label htmlFor="min-price-input">Min $</label>
             <input
               id="min-price-input"
               type="number"
               min={0}
-              step={50}
+              step={1}
               placeholder="0"
               value={minPriceParam}
               onChange={(e) => updateParams({ minPrice: e.target.value || null })}
@@ -371,13 +371,13 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
             –
           </span>
           <div className="catalog-price-custom__field">
-            <label htmlFor="max-price-input">Max ৳</label>
+            <label htmlFor="max-price-input">Max $</label>
             <input
               id="max-price-input"
               type="number"
               min={0}
-              step={50}
-              placeholder="2000"
+              step={1}
+              placeholder="60"
               value={maxPriceParam}
               onChange={(e) => updateParams({ maxPrice: e.target.value || null })}
             />

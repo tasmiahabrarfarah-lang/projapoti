@@ -7,7 +7,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-1',
     slug: 'stationery',
     name: 'Stationery',
-    bengaliTag: 'কাগজ ও কলম',
+    bengaliTag: 'Paper & Pens',
     description:
       'Japanese linen-bound notebooks, buttery gel pens, gold-foiled stickers, memo pads, and dreamy washi tapes for daily journaling.',
     image: '/images/cat-stationery.jpg',
@@ -32,7 +32,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-2',
     slug: 'books-manga',
     name: 'Books & Manga',
-    bengaliTag: 'বই ও মাঙ্গা',
+    bengaliTag: 'Reads & Manga',
     description:
       'Heartwarming Japanese manga, fiction novels, Bangla literature, Islamic reads, and botanical reading accessories.',
     image: '/images/cat-books.svg',
@@ -51,7 +51,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-3',
     slug: 'cute-merchandise',
     name: 'Cute Merchandise',
-    bengaliTag: 'মিষ্টি সংগ্রহ',
+    bengaliTag: 'Cute Collectibles',
     description:
       'Beloved Mofusand & Snoopy-inspired plushies, cozy character mugs, soft socks, canvas totes, and whimsical room keepsakes.',
     image: '/images/cat-cute-merch.jpg',
@@ -72,7 +72,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-4',
     slug: 'anime-kpop',
     name: 'Anime & K-pop',
-    bengaliTag: 'অ্যানিমে ও কে-পপ',
+    bengaliTag: 'Fandom Studio',
     description:
       'Iridescent photocard holders, pastel acrylic standees, enamel pins, posters, and collector desk treasures.',
     image: '/images/cat-anime-kpop.jpg',
@@ -91,7 +91,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-5',
     slug: 'accessories-jewellery',
     name: 'Jewellery & Accessories',
-    bengaliTag: 'গহনা ও অনুষঙ্গ',
+    bengaliTag: 'Fine Accents',
     description:
       'Dainty sky-blue crystal bracelets, champagne-gold butterfly hairpins, necklaces, rings, and South Asian artisanal jewellery.',
     image: '/images/cat-accessories.svg',
@@ -111,7 +111,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-6',
     slug: 'beauty-selfcare',
     name: 'Beauty & Self-care',
-    bengaliTag: 'সৌন্দর্য ও যত্ন',
+    bengaliTag: 'Botanical Care',
     description:
       'Gentle Korean and Japanese skincare essentials, soothing floral hand creams, makeup, and pastel beauty accessories.',
     image: '/images/cat-beauty.svg',
@@ -128,7 +128,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-7',
     slug: 'tea-lifestyle',
     name: 'Tea & Lifestyle',
-    bengaliTag: 'চা ও জীবনযাপন',
+    bengaliTag: 'Matcha & Blends',
     description:
       'Fragrant Japanese matcha, Korean blossom blends, specialty loose-leaf teas, and serene teaware companions.',
     image: '/images/cat-tea.svg',
@@ -146,7 +146,7 @@ export const CATEGORIES: Category[] = [
     id: 'cat-8',
     slug: 'gifts-collections',
     name: 'Gifts & Collections',
-    bengaliTag: 'উপহার ও বক্স',
+    bengaliTag: 'Ribboned Boxes',
     description:
       'Ribbon-tied keepsake gift sets, curated stationery bundles, reading gifts, and seasonal collections.',
     image: '/images/cat-gifts.svg',

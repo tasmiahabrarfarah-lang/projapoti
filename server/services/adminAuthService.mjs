@@ -56,17 +56,16 @@ export function hasAdminPermission(admin, permissionKey) {
   return Array.isArray(admin.permissions) && admin.permissions.includes(permissionKey);
 }
 
-export function logAdminAction(
+export async function logAdminAction(
   db,
   { admin, actionType, affectedEntity, affectedId = null, previousValue = null, newValue = null }
 ) {
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `INSERT INTO admin_activity_logs (
       id, admin_id, admin_email, action_type, affected_entity, affected_id,
       previous_value_json, new_value_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     `alog_${crypto.randomUUID()}`,
     admin.id,
     admin.email,
@@ -79,17 +78,21 @@ export function logAdminAction(
   );
 }
 
-export function createAdminSession(db, adminId) {
+export async function createAdminSession(db, adminId) {
   const sessionId = crypto.randomBytes(24).toString('hex');
   const now = new Date();
   const expiresAt = new Date(
     now.getTime() + ADMIN_SESSION_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO admin_sessions (id, admin_id, expires_at, created_at)
-     VALUES (?, ?, ?, ?)`
-  ).run(sessionId, adminId, expiresAt, now.toISOString());
+     VALUES (?, ?, ?, ?)`,
+    sessionId,
+    adminId,
+    expiresAt,
+    now.toISOString()
+  );
 
   return {
     signedToken: signSessionToken(sessionId),
@@ -98,23 +101,22 @@ export function createAdminSession(db, adminId) {
   };
 }
 
-export function getAuthenticatedAdmin(db, rawCookieToken) {
+export async function getAuthenticatedAdmin(db, rawCookieToken) {
   const sessionId = verifySignedSessionToken(rawCookieToken);
   if (!sessionId) return null;
 
-  const row = db
-    .prepare(
-      `SELECT s.id AS session_id, s.expires_at, a.*
-       FROM admin_sessions s
-       JOIN admin_users a ON a.id = s.admin_id
-       WHERE s.id = ? AND a.status = 'active'`
-    )
-    .get(sessionId);
+  const row = await db.get(
+    `SELECT s.id AS session_id, s.expires_at, a.*
+     FROM admin_sessions s
+     JOIN admin_users a ON a.id = s.admin_id
+     WHERE s.id = ? AND a.status = 'active'`,
+    sessionId
+  );
 
   if (!row) return null;
 
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare('DELETE FROM admin_sessions WHERE id = ?').run(sessionId);
+    await db.run('DELETE FROM admin_sessions WHERE id = ?', sessionId);
     return null;
   }
 
@@ -124,10 +126,10 @@ export function getAuthenticatedAdmin(db, rawCookieToken) {
   };
 }
 
-export function deleteAdminSession(db, rawCookieToken) {
+export async function deleteAdminSession(db, rawCookieToken) {
   const sessionId = verifySignedSessionToken(rawCookieToken);
   if (!sessionId) return;
-  db.prepare('DELETE FROM admin_sessions WHERE id = ?').run(sessionId);
+  await db.run('DELETE FROM admin_sessions WHERE id = ?', sessionId);
 }
 
 export async function loginAdmin(db, payload) {
@@ -138,7 +140,7 @@ export async function loginAdmin(db, payload) {
     throw new HttpError(400, 'Please enter your administrator email and password.');
   }
 
-  const row = db.prepare('SELECT * FROM admin_users WHERE email = ?').get(email);
+  const row = await db.get('SELECT * FROM admin_users WHERE email = ?', email);
   if (!row) {
     throw new HttpError(401, 'Invalid administrator credentials.', 'INVALID_CREDENTIALS');
   }
@@ -152,17 +154,18 @@ export async function loginAdmin(db, payload) {
   }
 
   const now = new Date().toISOString();
-  db.prepare('UPDATE admin_users SET last_login_at = ?, updated_at = ? WHERE id = ?').run(
+  await db.run(
+    'UPDATE admin_users SET last_login_at = ?, updated_at = ? WHERE id = ?',
     now,
     now,
     row.id
   );
 
-  const updated = db.prepare('SELECT * FROM admin_users WHERE id = ?').get(row.id);
+  const updated = await db.get('SELECT * FROM admin_users WHERE id = ?', row.id);
   const admin = sanitizeAdminRow(updated);
-  const session = createAdminSession(db, admin.id);
+  const session = await createAdminSession(db, admin.id);
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     admin,
     actionType: 'admin_login',
     affectedEntity: 'admin_user',
@@ -185,7 +188,7 @@ export async function ensureAdminAccount(
     throw new Error(pwErr);
   }
 
-  const existing = db.prepare('SELECT * FROM admin_users WHERE email = ?').get(cleanEmail);
+  const existing = await db.get('SELECT * FROM admin_users WHERE email = ?', cleanEmail);
   const now = new Date().toISOString();
   const passwordHash = await hashPassword(password);
   const cleanPermissions =
@@ -194,11 +197,10 @@ export async function ensureAdminAccount(
       : permissions.filter((p) => ADMIN_PERMISSIONS.includes(p));
 
   if (existing) {
-    db.prepare(
+    await db.run(
       `UPDATE admin_users
        SET full_name = ?, password_hash = ?, role = ?, permissions_json = ?, status = 'active', updated_at = ?
-       WHERE id = ?`
-    ).run(
+       WHERE id = ?`,
       fullName.trim(),
       passwordHash,
       role,
@@ -206,15 +208,14 @@ export async function ensureAdminAccount(
       now,
       existing.id
     );
-    return sanitizeAdminRow(db.prepare('SELECT * FROM admin_users WHERE id = ?').get(existing.id));
+    return sanitizeAdminRow(await db.get('SELECT * FROM admin_users WHERE id = ?', existing.id));
   }
 
   const id = `adm_${crypto.randomUUID()}`;
-  db.prepare(
+  await db.run(
     `INSERT INTO admin_users (
       id, full_name, email, password_hash, role, permissions_json, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`
-  ).run(
+    ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
     id,
     fullName.trim(),
     cleanEmail,
@@ -225,14 +226,14 @@ export async function ensureAdminAccount(
     now
   );
 
-  return sanitizeAdminRow(db.prepare('SELECT * FROM admin_users WHERE id = ?').get(id));
+  return sanitizeAdminRow(await db.get('SELECT * FROM admin_users WHERE id = ?', id));
 }
 
 export async function seedAdminFromEnvIfConfigured(db) {
   const { email, password, fullName } = SERVER_CONFIG.adminSeed;
   if (!email || !password) return null;
-  const existingCount = db.prepare('SELECT COUNT(*) AS count FROM admin_users').get().count;
-  if (existingCount > 0) return null;
+  const row = await db.get('SELECT COUNT(*) AS count FROM admin_users');
+  if ((row?.count || 0) > 0) return null;
   return ensureAdminAccount(db, {
     fullName,
     email,
@@ -248,9 +249,10 @@ export async function requestAdminPasswordReset(db, payload) {
     throw new HttpError(400, 'Please enter a valid administrator email.');
   }
 
-  const admin = db
-    .prepare("SELECT id, full_name, email FROM admin_users WHERE email = ? AND status = 'active'")
-    .get(email);
+  const admin = await db.get(
+    "SELECT id, full_name, email FROM admin_users WHERE email = ? AND status = 'active'",
+    email
+  );
   const smtpConfigured = isSmtpConfigured();
 
   if (!admin) {
@@ -268,13 +270,19 @@ export async function requestAdminPasswordReset(db, payload) {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + RESET_TOKEN_MINUTES * 60 * 1000).toISOString();
 
-  db.prepare(
-    'DELETE FROM admin_password_reset_tokens WHERE admin_id = ? AND used_at IS NULL'
-  ).run(admin.id);
-  db.prepare(
+  await db.run(
+    'DELETE FROM admin_password_reset_tokens WHERE admin_id = ? AND used_at IS NULL',
+    admin.id
+  );
+  await db.run(
     `INSERT INTO admin_password_reset_tokens (id, admin_id, token_hash, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(`arst_${crypto.randomUUID()}`, admin.id, tokenHash, expiresAt, now.toISOString());
+     VALUES (?, ?, ?, ?, ?)`,
+    `arst_${crypto.randomUUID()}`,
+    admin.id,
+    tokenHash,
+    expiresAt,
+    now.toISOString()
+  );
 
   const resetUrl = `${SERVER_CONFIG.appOrigin}/admin/reset-password?token=${rawToken}`;
   if (!smtpConfigured) {
@@ -313,9 +321,10 @@ export async function resetAdminPasswordWithToken(db, payload) {
     throw new HttpError(400, 'Passwords do not match.');
   }
 
-  const row = db
-    .prepare('SELECT * FROM admin_password_reset_tokens WHERE token_hash = ?')
-    .get(sha256(token));
+  const row = await db.get(
+    'SELECT * FROM admin_password_reset_tokens WHERE token_hash = ?',
+    sha256(token)
+  );
   if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) {
     throw new HttpError(400, 'This reset link is invalid or has expired.');
   }
@@ -323,24 +332,20 @@ export async function resetAdminPasswordWithToken(db, payload) {
   const nextHash = await hashPassword(newPassword);
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
-    db.prepare('UPDATE admin_users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+  await db.transaction(async (tx) => {
+    await tx.run(
+      'UPDATE admin_users SET password_hash = ?, updated_at = ? WHERE id = ?',
       nextHash,
       now,
       row.admin_id
     );
-    db.prepare('UPDATE admin_password_reset_tokens SET used_at = ? WHERE id = ?').run(now, row.id);
-    db.prepare('DELETE FROM admin_sessions WHERE admin_id = ?').run(row.admin_id);
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+    await tx.run('UPDATE admin_password_reset_tokens SET used_at = ? WHERE id = ?', now, row.id);
+    await tx.run('DELETE FROM admin_sessions WHERE admin_id = ?', row.admin_id);
+  });
 }
 
-export function listAdmins(db) {
-  const rows = db.prepare('SELECT * FROM admin_users ORDER BY created_at ASC').all();
+export async function listAdmins(db) {
+  const rows = await db.all('SELECT * FROM admin_users ORDER BY created_at ASC');
   return rows.map(sanitizeAdminRow);
 }
 
@@ -356,7 +361,7 @@ export async function createStaffAdmin(db, actingAdmin, payload) {
   const pwErr = validatePasswordStrength(password);
   if (pwErr) throw new HttpError(400, pwErr);
 
-  const existing = db.prepare('SELECT id FROM admin_users WHERE email = ?').get(email);
+  const existing = await db.get('SELECT id FROM admin_users WHERE email = ?', email);
   if (existing) throw new HttpError(409, 'An administrator with this email already exists.');
 
   const created = await ensureAdminAccount(db, {
@@ -367,7 +372,7 @@ export async function createStaffAdmin(db, actingAdmin, payload) {
     permissions,
   });
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     admin: actingAdmin,
     actionType: 'admin_created',
     affectedEntity: 'admin_user',
@@ -378,8 +383,8 @@ export async function createStaffAdmin(db, actingAdmin, payload) {
   return created;
 }
 
-export function updateStaffAdminPermissions(db, actingAdmin, targetAdminId, payload) {
-  const target = db.prepare('SELECT * FROM admin_users WHERE id = ?').get(targetAdminId);
+export async function updateStaffAdminPermissions(db, actingAdmin, targetAdminId, payload) {
+  const target = await db.get('SELECT * FROM admin_users WHERE id = ?', targetAdminId);
   if (!target) throw new HttpError(404, 'Administrator account not found.');
 
   if (target.id === actingAdmin.id && payload.status === 'inactive') {
@@ -396,11 +401,10 @@ export function updateStaffAdminPermissions(db, actingAdmin, targetAdminId, payl
     : prev.permissions;
 
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `UPDATE admin_users
      SET role = ?, permissions_json = ?, status = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(
+     WHERE id = ?`,
     nextRole,
     JSON.stringify(nextRole === 'super_admin' ? ADMIN_PERMISSIONS : nextPerms),
     nextStatus,
@@ -409,14 +413,14 @@ export function updateStaffAdminPermissions(db, actingAdmin, targetAdminId, payl
   );
 
   if (nextStatus === 'inactive') {
-    db.prepare('DELETE FROM admin_sessions WHERE admin_id = ?').run(targetAdminId);
+    await db.run('DELETE FROM admin_sessions WHERE admin_id = ?', targetAdminId);
   }
 
   const updated = sanitizeAdminRow(
-    db.prepare('SELECT * FROM admin_users WHERE id = ?').get(targetAdminId)
+    await db.get('SELECT * FROM admin_users WHERE id = ?', targetAdminId)
   );
 
-  logAdminAction(db, {
+  await logAdminAction(db, {
     admin: actingAdmin,
     actionType: 'admin_permissions_updated',
     affectedEntity: 'admin_user',
@@ -428,16 +432,15 @@ export function updateStaffAdminPermissions(db, actingAdmin, targetAdminId, payl
   return updated;
 }
 
-export function listAdminActivityLogs(db, { limit = 50, entity = 'all' } = {}) {
+export async function listAdminActivityLogs(db, { limit = 50, entity = 'all' } = {}) {
   const safeLimit = Math.max(1, Math.min(200, Number(limit) || 50));
   const where = entity && entity !== 'all' ? 'WHERE affected_entity = ?' : '';
   const params = entity && entity !== 'all' ? [entity, safeLimit] : [safeLimit];
 
-  const rows = db
-    .prepare(
-      `SELECT * FROM admin_activity_logs ${where} ORDER BY created_at DESC LIMIT ?`
-    )
-    .all(...params);
+  const rows = await db.all(
+    `SELECT * FROM admin_activity_logs ${where} ORDER BY created_at DESC LIMIT ?`,
+    ...params
+  );
 
   return rows.map((r) => ({
     id: r.id,

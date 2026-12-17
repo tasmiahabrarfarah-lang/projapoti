@@ -6,17 +6,38 @@ export function isSmtpConfigured() {
   return Boolean(SERVER_CONFIG.smtp.host && SERVER_CONFIG.smtp.user && SERVER_CONFIG.smtp.pass);
 }
 
+function extractEmailAddress(headerValue) {
+  if (!headerValue || typeof headerValue !== 'string') return '';
+  const match = /<([^>]+)>/.exec(headerValue);
+  if (match) return match[1].trim();
+  return headerValue.trim();
+}
+
 function connectSmtpSocket({ host, port, secure }) {
   return new Promise((resolve, reject) => {
     const socket = secure
       ? tls.connect({ host, port, servername: host })
       : net.connect({ host, port });
 
-    socket.setTimeout(10000);
+    socket.setTimeout(12000);
     socket.once('error', reject);
     socket.once('timeout', () => reject(new Error('SMTP connection timed out')));
-    socket.once('connect', () => resolve(socket));
-    if (secure) socket.once('secureConnect', () => resolve(socket));
+    socket.once(secure ? 'secureConnect' : 'connect', () => resolve(socket));
+  });
+}
+
+function upgradeSocketToTls(plainSocket, host) {
+  return new Promise((resolve, reject) => {
+    const tlsSocket = tls.connect(
+      {
+        socket: plainSocket,
+        servername: host,
+      },
+      () => resolve(tlsSocket)
+    );
+    tlsSocket.setTimeout(12000);
+    tlsSocket.once('error', reject);
+    tlsSocket.once('timeout', () => reject(new Error('SMTP TLS handshake timed out')));
   });
 }
 
@@ -63,49 +84,53 @@ async function sendPlainOrHtmlEmail({ toEmail, subject, textBody, htmlBody }) {
   }
 
   const { host, port, secure, user, pass, from } = SERVER_CONFIG.smtp;
-  const socket = await connectSmtpSocket({ host, port, secure });
+  const envelopeFrom = extractEmailAddress(from) || user;
+  const ehloHost = SERVER_CONFIG.appOrigin.replace(/^https?:\/\//, '').split('/')[0] || 'localhost';
+
+  let socket = await connectSmtpSocket({ host, port, secure });
   const boundary = `projapoti_${Date.now().toString(16)}`;
 
   try {
     await sendCommand(socket, null, [220]);
-    await sendCommand(socket, `EHLO ${SERVER_CONFIG.appOrigin.replace(/^https?:\/\//, '')}`, [250]);
+    const ehloReply = await sendCommand(socket, `EHLO ${ehloHost}`, [250]);
+
+    // Brevo & standard port 587 SMTP servers require STARTTLS upgrade before AUTH LOGIN
+    if (!secure && /STARTTLS/i.test(ehloReply.message)) {
+      await sendCommand(socket, 'STARTTLS', [220]);
+      socket = await upgradeSocketToTls(socket, host);
+      await sendCommand(socket, `EHLO ${ehloHost}`, [250]);
+    }
+
     await sendCommand(socket, 'AUTH LOGIN', [334]);
     await sendCommand(socket, Buffer.from(user).toString('base64'), [334]);
     await sendCommand(socket, Buffer.from(pass).toString('base64'), [235]);
-    await sendCommand(socket, `MAIL FROM:<${user}>`, [250]);
+    await sendCommand(socket, `MAIL FROM:<${envelopeFrom}>`, [250]);
     await sendCommand(socket, `RCPT TO:<${toEmail}>`, [250, 251]);
     await sendCommand(socket, 'DATA', [354]);
 
     const lines = [
       `From: ${from}`,
-      `To: ${toEmail}`,
+      `To: <${toEmail}>`,
       `Subject: ${subject}`,
       'MIME-Version: 1.0',
-      htmlBody
-        ? `Content-Type: multipart/alternative; boundary="${boundary}"`
-        : 'Content-Type: text/plain; charset=utf-8',
+      `Content-Type: multipart/alternative; boundary="${boundary}"`,
       '',
+      `--${boundary}`,
+      'Content-Type: text/plain; charset="UTF-8"',
+      '',
+      textBody,
+      '',
+      `--${boundary}`,
+      'Content-Type: text/html; charset="UTF-8"',
+      '',
+      htmlBody,
+      '',
+      `--${boundary}--`,
+      '.',
     ];
 
-    if (htmlBody) {
-      lines.push(
-        `--${boundary}`,
-        'Content-Type: text/plain; charset=utf-8',
-        '',
-        textBody,
-        `--${boundary}`,
-        'Content-Type: text/html; charset=utf-8',
-        '',
-        htmlBody,
-        `--${boundary}--`
-      );
-    } else {
-      lines.push(textBody);
-    }
-
-    lines.push('.');
     await sendCommand(socket, lines.join('\r\n'), [250]);
-    await sendCommand(socket, 'QUIT', [221]);
+    await sendCommand(socket, 'QUIT', [221, 250]).catch(() => null);
     return { delivered: true };
   } finally {
     socket.destroy();
@@ -113,177 +138,128 @@ async function sendPlainOrHtmlEmail({ toEmail, subject, textBody, htmlBody }) {
 }
 
 export async function sendPasswordResetEmail({ toEmail, fullName, resetUrl }) {
+  const subject = 'Reset your Projapoti account password';
   const textBody = [
-    `Hello ${fullName || 'there'},`,
+    `Hello ${fullName || 'Friend'},`,
     '',
-    'We received a request to reset the password for your Projapoti account.',
-    'Open the link below within 30 minutes to choose a new password:',
-    '',
-    resetUrl,
+    'We received a request to reset your Projapoti password.',
+    `Open this link within 30 minutes to choose a new password: ${resetUrl}`,
     '',
     'If you did not request this, you can safely ignore this email.',
-    '',
-    'Warmly,',
-    'Projapoti Boutique (Dhaka)',
-  ].join('\r\n');
+    '— Projapoti Boutique, Washington, D.C.',
+  ].join('\n');
 
-  return sendPlainOrHtmlEmail({
-    toEmail,
-    subject: 'Reset Your Projapoti Account Password',
-    textBody,
-  });
+  const htmlBody = `
+    <div style="font-family: Arial, sans-serif; color: #344454; max-width: 560px; margin: 0 auto; padding: 24px; background: #FFFCF7; border: 1px solid #D8BC7C; border-radius: 14px;">
+      <h2 style="color: #243445; margin-top: 0;">Projapoti Password Reset</h2>
+      <p>Hello ${fullName || 'Friend'},</p>
+      <p>We received a request to reset your password for your Projapoti account. Click the button below within 30 minutes:</p>
+      <p style="margin: 24px 0;">
+        <a href="${resetUrl}" style="background: #78B5D8; color: #FFFFFF; padding: 12px 22px; text-decoration: none; border-radius: 999px; font-weight: bold;">Reset Password</a>
+      </p>
+      <p style="font-size: 13px; color: #617386;">Or paste this link into your browser: ${resetUrl}</p>
+      <p style="font-size: 12px; color: #8A9BAC;">If you did not request a password reset, no action is needed.</p>
+    </div>
+  `;
+
+  return sendPlainOrHtmlEmail({ toEmail, subject, textBody, htmlBody });
 }
 
 function escapeHtml(str) {
-  return String(str || '')
+  return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
 
-export function buildOrderEmailContent({ event, order }) {
+function formatMoney(amount) {
+  const num = Number(amount || 0);
+  const symbol = SERVER_CONFIG.currencySymbol || '$';
+  const formatted = num % 1 === 0 ? String(num) : num.toFixed(2);
+  return `${symbol}${formatted}`;
+}
+
+export async function sendOrderNotificationEmail({ event, order, customMessage = '' }) {
+  if (!order?.customerEmail) {
+    return { delivered: false, reason: 'NO_CUSTOMER_EMAIL' };
+  }
+
   const eventLabels = {
-    order_placed: {
-      subject: `Order Received: ${order.orderNumber} — Projapoti`,
-      headline: 'Thank you for your order!',
-      intro:
-        order.paymentMethod === 'cod'
-          ? 'Your Cash on Delivery order has been received and is awaiting confirmation. Payment will be collected upon delivery.'
-          : 'Your order has been created and is awaiting payment verification.',
-    },
-    payment_success: {
-      subject: `Payment Confirmed: ${order.orderNumber} — Projapoti`,
-      headline: 'Payment Received',
-      intro: `We have verified your payment for order ${order.orderNumber}.`,
-    },
-    payment_failed: {
-      subject: `Payment Unsuccessful: ${order.orderNumber} — Projapoti`,
-      headline: 'Payment Could Not Be Completed',
-      intro: `Your payment attempt for order ${order.orderNumber} was not completed.`,
-    },
-    order_confirmed: {
-      subject: `Order Confirmed: ${order.orderNumber} — Projapoti`,
-      headline: 'Your Projapoti order is confirmed',
-      intro: `Our Dhaka atelier has confirmed your order ${order.orderNumber}.`,
-    },
-    order_shipped: {
-      subject: `Order Shipped: ${order.orderNumber} — Projapoti`,
-      headline: 'Your little treasures are on the way!',
-      intro: `Order ${order.orderNumber} has been handed over for delivery.`,
-    },
-    order_delivered: {
-      subject: `Order Delivered: ${order.orderNumber} — Projapoti`,
-      headline: 'Your order has been delivered',
-      intro: `Thank you for shopping with Projapoti. Order ${order.orderNumber} is marked delivered.`,
-    },
-    order_cancelled: {
-      subject: `Order Cancelled: ${order.orderNumber} — Projapoti`,
-      headline: 'Order Cancellation Recorded',
-      intro: `Order ${order.orderNumber} has been cancelled as requested.`,
-    },
+    order_placed: `Order Confirmation — ${order.orderNumber}`,
+    status_updated: `Order Update (${order.orderStatus}) — ${order.orderNumber}`,
+    order_cancelled: `Order Cancelled — ${order.orderNumber}`,
   };
 
-  const meta = eventLabels[event] || eventLabels.order_placed;
-  const itemLines = (order.items || [])
+  const subject = eventLabels[event] || `Projapoti Order ${order.orderNumber}`;
+  const orderLink = `${SERVER_CONFIG.appOrigin}/orders/${encodeURIComponent(order.orderNumber)}`;
+
+  const itemSummaryText = (order.items || [])
     .map(
-      (it) =>
-        `- ${it.productName} × ${it.quantity} — ৳${it.itemSubtotal}`
+      (item) =>
+        `• ${item.productName} × ${item.quantity} — ${formatMoney(item.itemSubtotal)}`
     )
-    .join('\r\n');
+    .join('\n');
 
   const textBody = [
     `Hello ${order.customerName},`,
     '',
-    meta.headline,
-    meta.intro,
+    customMessage ||
+      (event === 'order_placed'
+        ? 'Thank you for shopping with Projapoti! We have received your order.'
+        : event === 'order_cancelled'
+          ? 'Your Projapoti order has been cancelled.'
+          : `Your order status is now: ${order.orderStatus}.`),
     '',
     `Order Number: ${order.orderNumber}`,
     `Order Status: ${order.orderStatus}`,
     `Payment Method: ${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`,
-    `Delivery Zone: ${order.deliveryZoneName}`,
-    `Total Payable: ৳${order.finalTotal}`,
+    `Delivery Zone: ${order.deliveryZoneName} (${formatMoney(order.deliveryCharge)})`,
+    `Total Payable: ${formatMoney(order.finalTotal)}`,
     '',
     'Items:',
-    itemLines,
+    itemSummaryText,
     '',
-    'Projapoti (প্রজাপতি) · Dhaka, Bangladesh',
-  ].join('\r\n');
+    `View order details: ${orderLink}`,
+    '— Projapoti Boutique, Washington, D.C.',
+  ].join('\n');
 
-  const htmlRows = (order.items || [])
+  const itemsHtml = (order.items || [])
     .map(
-      (it) =>
-        `<tr><td style="padding:8px 0;border-bottom:1px solid #e7f4fc;">${escapeHtml(
-          it.productName
-        )} × ${it.quantity}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid #e7f4fc;">৳${it.itemSubtotal}</td></tr>`
+      (item) =>
+        `<li><strong>${escapeHtml(item.productName)}</strong> × ${item.quantity} — ${formatMoney(item.itemSubtotal)}</li>`
     )
     .join('');
 
-  const htmlBody = `<!doctype html>
-<html>
-  <body style="margin:0;padding:24px;background:#FFFCF7;font-family:Arial,sans-serif;color:#344454;">
-    <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #D8BC7C;border-radius:16px;overflow:hidden;">
-      <div style="padding:20px 24px;background:linear-gradient(135deg,#E7F4FC,#FAF3E0);border-bottom:1px solid #D8BC7C;">
-        <h1 style="margin:0;font-size:22px;color:#243240;">Projapoti (প্রজাপতি)</h1>
-        <p style="margin:4px 0 0;font-size:13px;color:#4F92BA;">${escapeHtml(meta.headline)}</p>
+  const htmlBody = `
+    <div style="font-family: Arial, sans-serif; color: #344454; max-width: 580px; margin: 0 auto; padding: 24px; background: #FFFCF7; border: 1px solid #D8BC7C; border-radius: 14px;">
+      <h2 style="color: #243445; margin-top: 0;">${escapeHtml(subject)}</h2>
+      <p>Hello ${escapeHtml(order.customerName)},</p>
+      <p>${escapeHtml(
+        customMessage ||
+          (event === 'order_placed'
+            ? 'Thank you for your order with Projapoti! Here is your order summary:'
+            : event === 'order_cancelled'
+              ? 'Your order has been cancelled as requested.'
+              : `Your order status has been updated to "${order.orderStatus}".`)
+      )}</p>
+      <div style="background: #F4FAFE; border: 1px solid #B9DDF3; border-radius: 10px; padding: 14px; margin: 16px 0;">
+        <p style="margin: 4px 0;"><strong>Order Number:</strong> ${escapeHtml(order.orderNumber)}</p>
+        <p style="margin: 4px 0;"><strong>Order Status:</strong> ${escapeHtml(order.orderStatus)}</p>
+        <p style="margin: 4px 0;"><strong>Payment:</strong> ${escapeHtml(order.paymentMethod.toUpperCase())} (${escapeHtml(order.paymentStatus)})</p>
+        <p style="margin: 4px 0;"><strong>Total:</strong> ${formatMoney(order.finalTotal)}</p>
       </div>
-      <div style="padding:24px;">
-        <p style="margin-top:0;">Hello ${escapeHtml(order.customerName)},</p>
-        <p style="line-height:1.55;">${escapeHtml(meta.intro)}</p>
-        <div style="padding:14px;border-radius:12px;background:#F4FAFE;border:1px solid #CFE8F8;margin:16px 0;font-size:13px;">
-          <div><strong>Order Number:</strong> ${escapeHtml(order.orderNumber)}</div>
-          <div><strong>Order Status:</strong> ${escapeHtml(order.orderStatus)}</div>
-          <div><strong>Payment:</strong> ${escapeHtml(order.paymentMethod.toUpperCase())} · ${escapeHtml(order.paymentStatus)}</div>
-          <div><strong>Delivery Zone:</strong> ${escapeHtml(order.deliveryZoneName)}</div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-          ${htmlRows}
-          <tr>
-            <td style="padding:10px 0 4px;">Delivery Charge</td>
-            <td style="padding:10px 0 4px;text-align:right;">৳${order.deliveryCharge}</td>
-          </tr>
-          <tr>
-            <td style="padding:6px 0;font-weight:bold;font-size:16px;">Total</td>
-            <td style="padding:6px 0;text-align:right;font-weight:bold;font-size:16px;">৳${order.finalTotal}</td>
-          </tr>
-        </table>
-      </div>
-      <div style="padding:14px 24px;background:#192836;color:#DBE8F3;font-size:12px;text-align:center;">
-        Projapoti · Dhaka, Bangladesh
-      </div>
+      <ul style="padding-left: 18px;">${itemsHtml}</ul>
+      <p style="margin-top: 20px;">
+        <a href="${orderLink}" style="background: #78B5D8; color: #FFFFFF; padding: 10px 20px; text-decoration: none; border-radius: 999px; font-weight: bold;">View Order Details</a>
+      </p>
+      <p style="font-size: 12px; color: #617386; margin-top: 20px;">Projapoti Boutique · Washington, D.C., USA</p>
     </div>
-  </body>
-</html>`;
+  `;
 
-  return { subject: meta.subject, textBody, htmlBody };
-}
-
-export async function sendOrderNotificationEmail({ event, order }) {
-  if (!order?.customerEmail) {
-    return { delivered: false, reason: 'NO_RECIPIENT' };
-  }
-  const { subject, textBody, htmlBody } = buildOrderEmailContent({ event, order });
   return sendPlainOrHtmlEmail({
     toEmail: order.customerEmail,
     subject,
     textBody,
     htmlBody,
-  });
-}
-
-export async function sendRegistrationConfirmationEmail({ toEmail, fullName }) {
-  const textBody = [
-    `Hello ${fullName},`,
-    '',
-    'Welcome to Projapoti (প্রজাপতি)! Your customer account has been created.',
-    'You can now save favourites to your wishlist, keep your bag synced, and manage delivery addresses.',
-    '',
-    'Warmly,',
-    'Projapoti Boutique (Dhaka)',
-  ].join('\r\n');
-
-  return sendPlainOrHtmlEmail({
-    toEmail,
-    subject: 'Welcome to Projapoti (প্রজাপতি)!',
-    textBody,
   });
 }

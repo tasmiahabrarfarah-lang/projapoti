@@ -36,7 +36,44 @@ const ALLOWED_SIGNATURES = [
   },
 ];
 
-export function saveUploadedImage({ base64Data, filename = 'image' }) {
+async function uploadBufferToVercelBlob({ storedName, buffer, mime }) {
+  const endpoint = `https://blob.vercel-storage.com/projapoti/${encodeURIComponent(
+    storedName
+  )}?access=public`;
+
+  const res = await fetch(endpoint, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${SERVER_CONFIG.blobToken}`,
+      'x-api-version': '13',
+      'x-content-type': mime,
+      'x-add-random-suffix': '1',
+      'Content-Type': mime,
+    },
+    body: buffer,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || typeof data.url !== 'string') {
+    throw new HttpError(
+      502,
+      typeof data.error?.message === 'string'
+        ? `Vercel Blob upload failed: ${data.error.message}`
+        : 'Unable to upload image to Vercel Blob storage.',
+      'BLOB_UPLOAD_FAILED'
+    );
+  }
+
+  return {
+    url: data.url,
+    filename: storedName,
+    mime,
+    bytes: buffer.length,
+    storage: 'vercel_blob',
+  };
+}
+
+export async function saveUploadedImage({ base64Data, filename = 'image' }) {
   if (typeof base64Data !== 'string' || !base64Data.trim()) {
     throw new HttpError(400, 'Image payload is required.');
   }
@@ -63,15 +100,26 @@ export function saveUploadedImage({ base64Data, filename = 'image' }) {
     );
   }
 
-  fs.mkdirSync(SERVER_CONFIG.uploadsDir, { recursive: true });
-  const baseSafe = path
-    .basename(String(filename || 'upload'), path.extname(String(filename || '')))
-    .replace(/[^a-zA-Z0-9_-]/g, '-')
-    .slice(0, 32)
-    .toLowerCase() || 'img';
+  const baseSafe =
+    path
+      .basename(String(filename || 'upload'), path.extname(String(filename || '')))
+      .replace(/[^a-zA-Z0-9_-]/g, '-')
+      .slice(0, 32)
+      .toLowerCase() || 'img';
   const storedName = `${baseSafe}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${detected.ext}`;
-  const fullPath = path.join(SERVER_CONFIG.uploadsDir, storedName);
 
+  // Persistent cloud storage via Vercel Blob when BLOB_READ_WRITE_TOKEN is configured
+  if (SERVER_CONFIG.blobToken) {
+    return uploadBufferToVercelBlob({
+      storedName,
+      buffer,
+      mime: detected.mime,
+    });
+  }
+
+  // Local filesystem storage fallback for offline dev and automated tests
+  fs.mkdirSync(SERVER_CONFIG.uploadsDir, { recursive: true });
+  const fullPath = path.join(SERVER_CONFIG.uploadsDir, storedName);
   fs.writeFileSync(fullPath, buffer);
 
   return {
@@ -79,6 +127,7 @@ export function saveUploadedImage({ base64Data, filename = 'image' }) {
     filename: storedName,
     mime: detected.mime,
     bytes: buffer.length,
+    storage: 'local_disk',
   };
 }
 
@@ -90,13 +139,22 @@ export function resolveUploadedMedia(filename) {
   if (safeName !== filename || !/^[a-zA-Z0-9._-]+$/.test(safeName)) {
     throw new HttpError(400, 'Invalid media filename.');
   }
+
   const fullPath = path.resolve(SERVER_CONFIG.uploadsDir, safeName);
-  if (!fullPath.startsWith(path.resolve(SERVER_CONFIG.uploadsDir)) || !fs.existsSync(fullPath)) {
+  if (!fullPath.startsWith(SERVER_CONFIG.uploadsDir) || !fs.existsSync(fullPath)) {
     throw new HttpError(404, 'Media file not found.');
   }
 
-  const ext = path.extname(safeName).toLowerCase();
-  const mime =
-    ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-  return { fullPath, mime };
+  const ext = path.extname(fullPath).toLowerCase();
+  const mimeMap = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+  };
+
+  return {
+    fullPath,
+    mime: mimeMap[ext] || 'application/octet-stream',
+  };
 }

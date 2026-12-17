@@ -1,87 +1,85 @@
-# Projapoti (প্রজাপতি) — Production Deployment & Operations Guide
+# Projapoti — Production Deployment & Operations Guide
 
-## 1. Recommended Production Hosting Architecture
+## 1. Production Hosting Architecture (Vercel + Render + Turso + Vercel Blob + Brevo)
 
-Projapoti runs a **React + Vite SPA** built into `dist/` and served directly by a **Node.js 24+ HTTP server** (`server/index.mjs`) backed by **native SQLite (`node:sqlite` + WAL mode)** and local disk media storage (`./uploads/`).
-
-Because SQLite and uploaded images (`./uploads/`) require **persistent filesystem storage across requests and restarts**:
-- **Recommended platforms**: **Railway** (with a Persistent Volume mounted at `/app/storage`), **Render** (Persistent Disk), **Fly.io** (Persistent Volume), or a **Linux VPS (Ubuntu + PM2 + Nginx/Caddy + Cloudflare)**.
-- **Vercel caveat**: Standard Vercel Serverless Functions have an ephemeral filesystem and cannot persist SQLite writes or uploaded images in `./uploads/`. Only use Vercel for static hosting if you replace `server/db/` and `server/services/mediaService.mjs` with managed remote Postgres and object storage (e.g., S3 / Cloudflare R2).
+Projapoti runs a split cloud architecture designed for Washington, D.C. & US nationwide e-commerce:
+- **Frontend**: Static React + Vite SPA deployed on **Vercel** (`vercel.json` handles SPA route rewrites).
+- **Backend API**: Node.js 24 HTTP server (`server/index.mjs`) deployed on **Render**.
+- **Database**: **Turso** managed cloud SQLite accessed via Turso HTTP Pipeline API (`/v2/pipeline`) using `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (falls back to `node:sqlite` at `DATABASE_PATH` for local development).
+- **Media Storage**: **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`) for admin product & promotional image uploads (falls back to `./uploads` locally).
+- **Transactional Email**: **Brevo SMTP** (`smtp-relay.brevo.com:587` with `STARTTLS`) for password resets and order confirmations.
+- **Payments**: **Pay on Pickup / Local Delivery** out of the box, plus **Stripe Checkout** (`USD`) via `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
 
 ---
 
-## 2. Environment Separation & Variables
+## 2. Environment Variables
 
-Maintain distinct `.env` files for **Development**, **Staging**, and **Production** (never commit `.env` to Git; copy from `.env.example`):
-
-### Mandatory Backend Variables (Production)
+### Render Backend Service Variables
 - `NODE_ENV=production`
-- `FORCE_HTTPS=true` (when behind Nginx/Caddy/Cloudflare TLS termination forwarding `X-Forwarded-Proto`)
-- `PORT=4000`
-- `APP_ORIGIN=https://yourdomain.com` (used for canonical callbacks, CORS, reset links, and `sitemap.xml`)
-- `SESSION_SECRET=<random 64-char hex secret>` (server refuses production boot without this)
-- `DATABASE_PATH=/var/lib/projapoti/projapoti.db` (or persistent volume path)
-- `UPLOADS_DIR=/var/lib/projapoti/uploads`
+- `FORCE_HTTPS=true`
+- `CROSS_ORIGIN_COOKIES=true` (automatically enabled in production over HTTPS, setting `SameSite=None; Secure` cookies across Vercel ↔ Render)
+- `APP_ORIGIN=https://your-vercel-app.vercel.app` (exact frontend origin without trailing slash; comma-separate multiple origins if needed for a custom domain)
+- `SESSION_SECRET=<64+ char random hex secret>`
+- `TURSO_DATABASE_URL=libsql://your-db-org.turso.io` (or `https://...`)
+- `TURSO_AUTH_TOKEN=<turso-database-token>`
+- `BLOB_READ_WRITE_TOKEN=<vercel-blob-read-write-token>`
+- `COUNTRY_CODE=US`
+- `CURRENCY_CODE=USD`
+- `CURRENCY_SYMBOL=$`
+- `SMTP_HOST=smtp-relay.brevo.com`
+- `SMTP_PORT=587`
+- `SMTP_SECURE=false`
+- `SMTP_USER=<your-brevo-smtp-login>`
+- `SMTP_PASS=<your-brevo-smtp-key>`
+- `SMTP_FROM="Projapoti Boutique <verified-sender@yourdomain.com>"`
+- `STRIPE_SECRET_KEY=sk_live_...` (optional; enables live card payments in USD)
+- `STRIPE_WEBHOOK_SECRET=whsec_...` (optional; verifies Stripe webhooks)
+- Optional initial owner seed on first boot: `ADMIN_SEED_NAME`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (remove or keep safe after creation)
 
-### Initial Owner Account (Do Not Hardcode in Repo)
-Run once on the production host (or pass `ADMIN_SEED_*` on first boot):
-```bash
-npm run admin:create -- --email owner@yourdomain.com --password "YourStrongPassword123" --name "Projapoti Owner"
-```
-
-### Optional Email & Merchant Gateways
-- **SMTP**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
-- **bKash Tokenized Checkout**: `BKASH_BASE_URL`, `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`
-- **SSLCommerz**: `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWD`, `SSLCOMMERZ_IS_SANDBOX=false`
-- **Nagad / Rocket**: `NAGAD_*`, `ROCKET_*`
-
-### Optional Public Build-Time Analytics / Search Console
-- `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
-- `VITE_GSC_VERIFICATION=<google-site-verification-token>`
-
----
-
-## 3. Production Build & Startup Steps
-
-```bash
-npm ci
-npm run db:seed       # Initializes empty database & preserves existing records
-npm run build         # Type-checks TypeScript & builds optimized chunks into dist/
-NODE_ENV=production node server/index.mjs
-```
-Note: `npm run db:seed` runs idempotent catalog seeding only when empty and skips existing customer/admin/order tables. **Do not copy test transactions into production.**
+### Vercel Frontend Project Variables
+- `VITE_API_BASE_URL=https://your-render-service.onrender.com` (exact Render URL, no trailing slash)
+- Optional: `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`, `VITE_GSC_VERIFICATION=<token>`
 
 ---
 
-## 4. Custom Domain, DNS & HTTPS Setup
+## 3. Database Initialization, Seeding & Admin Setup
 
-1. Point your apex domain (`@`) A/AAAA record (or `www` CNAME) to your production server / load balancer IP.
-2. Terminate HTTPS via **Caddy**, **Nginx + Certbot**, or **Cloudflare SSL (Full Strict)** proxying to `http://127.0.0.1:4000`, forwarding:
-   - `X-Forwarded-For` (for rate limiting)
-   - `X-Forwarded-Proto https` (for `FORCE_HTTPS=true` redirects & HSTS)
-3. Verify `/api/health` returns `200 OK` (`database: "connected"`, `uploadsWritable: true`).
-4. Register `https://yourdomain.com/sitemap.xml` in Google Search Console.
-
----
-
-## 5. Backups & Disaster Recovery
-
-- **Create online atomic snapshot (safe while server is running)**:
-  ```bash
-  npm run db:backup
-  ```
-  Generates `backups/projapoti-<timestamp>/projapoti.db`, copies `uploads/`, and writes SHA-256 checksum metadata (`manifest.json`).
-- **Recommended schedule**: Automate daily `npm run db:backup` via cron/systemd timer and sync `backups/` off-host (e.g., encrypted S3/Backblaze B2/Google Drive) retaining 30 daily snapshots.
-- **Restore & Verify**:
-  ```bash
-  # Stop application server before replacing live SQLite DB
-  npm run db:restore -- --from backups/projapoti-2026-12-17T...
-  ```
-  `restore.mjs` verifies SHA-256 checksums + `PRAGMA integrity_check` before restoring and keeps `.pre-restore.bak`.
+1. **Seed catalog & US delivery zones into Turso** (from local machine with `.env` pointing to Turso, or Render Shell):
+   ```bash
+   npm run db:seed            # Seeds tables when empty
+   npm run db:seed -- --force # Resets catalog/delivery zones/settings to current USD US seed values
+   ```
+   *(If your database previously held BDT sample data, run `npm run db:seed -- --force` once to refresh catalog prices to USD and delivery zones to Washington DMV / US Standard / US Express.)*
+2. **Create initial Owner / Super Admin**:
+   ```bash
+   npm run admin:create -- --email owner@yourdomain.com --password "YourStrongPassword123" --name "Projapoti Owner"
+   ```
 
 ---
 
-## 6. Ongoing Maintenance Plan
-- Run `npm audit` weekly on a connected host and apply security patches promptly.
-- Monitor `/api/health` uptime and review `[Projapoti API Error]` server logs.
-- Periodically review Admin Activity Logs and Low-Stock alerts inside `/admin`.
+## 4. Deployment Commands
+
+### Render Web Service
+- **Build Command**: `npm ci && npm run build`
+- **Start Command**: `node server/index.mjs`
+- **Health Check Path**: `/api/health`
+
+### Vercel Static Frontend
+- **Framework Preset**: Vite
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+
+---
+
+## 5. Verification Checklist After Deploy
+1. Visit `https://your-render-service.onrender.com/api/health` and confirm `200 OK` (`database: "connected"`, `databaseMode: "turso"`, `mediaStorage: "vercel_blob"`).
+2. Open your Vercel URL and confirm `/shop` loads products in `$` USD.
+3. Log in or register an account and refresh the page to confirm cross-origin session cookies persist.
+4. Log in to `/admin`, test uploading an image (verify returned URL is hosted on `*.public.blob.vercel-storage.com`), and test password reset email delivery via Brevo.
+
+---
+
+## 6. Backups & Maintenance
+- Run `npm run db:backup` locally or against Turso to save a verified checksummed snapshot in `backups/` (`turso-snapshot.json` when using Turso, or `projapoti.db` locally).
+- For production Turso databases, also use Turso's native point-in-time recovery.
+- Run `npm audit` regularly and monitor `/api/health` uptime.

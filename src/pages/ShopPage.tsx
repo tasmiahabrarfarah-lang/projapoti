@@ -11,9 +11,9 @@ export const ShopPage: React.FC = () => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
 
   usePageSeo({
-    title: 'Shop All Treasures — Projapoti (প্রজাপতি)',
+    title: 'Shop All Treasures — Projapoti',
     description:
-      'Browse Japanese stationery, manga & books, Mofusand collectibles, jewellery, K-beauty, teas, and curated gift sets in BDT.',
+      'Browse Japanese stationery, manga & books, Mofusand collectibles, jewellery, K-beauty, teas, and curated gift sets in USD.',
     canonicalPath: '/shop',
   });
 

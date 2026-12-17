@@ -4,7 +4,7 @@
       "id": "cat-1",
       "slug": "stationery",
       "name": "Stationery",
-      "bengaliTag": "কাগজ ও কলম",
+      "bengaliTag": "Paper & Pens",
       "description": "Japanese linen-bound notebooks, buttery gel pens, gold-foiled stickers, memo pads, and dreamy washi tapes for daily journaling.",
       "image": "/images/cat-stationery.jpg",
       "accentTint": "sky",
@@ -76,7 +76,7 @@
       "id": "cat-2",
       "slug": "books-manga",
       "name": "Books & Manga",
-      "bengaliTag": "বই ও মাঙ্গা",
+      "bengaliTag": "Reads & Manga",
       "description": "Heartwarming Japanese manga, fiction novels, Bangla literature, Islamic reads, and botanical reading accessories.",
       "image": "/images/cat-books.svg",
       "accentTint": "gold",
@@ -118,7 +118,7 @@
       "id": "cat-3",
       "slug": "cute-merchandise",
       "name": "Cute Merchandise",
-      "bengaliTag": "মিষ্টি সংগ্রহ",
+      "bengaliTag": "Cute Collectibles",
       "description": "Beloved Mofusand & Snoopy-inspired plushies, cozy character mugs, soft socks, canvas totes, and whimsical room keepsakes.",
       "image": "/images/cat-cute-merch.jpg",
       "accentTint": "sky",
@@ -170,7 +170,7 @@
       "id": "cat-4",
       "slug": "anime-kpop",
       "name": "Anime & K-pop",
-      "bengaliTag": "অ্যানিমে ও কে-পপ",
+      "bengaliTag": "Fandom Studio",
       "description": "Iridescent photocard holders, pastel acrylic standees, enamel pins, posters, and collector desk treasures.",
       "image": "/images/cat-anime-kpop.jpg",
       "accentTint": "lavender",
@@ -212,7 +212,7 @@
       "id": "cat-5",
       "slug": "accessories-jewellery",
       "name": "Jewellery & Accessories",
-      "bengaliTag": "গহনা ও অনুষঙ্গ",
+      "bengaliTag": "Fine Accents",
       "description": "Dainty sky-blue crystal bracelets, champagne-gold butterfly hairpins, necklaces, rings, and South Asian artisanal jewellery.",
       "image": "/images/cat-accessories.svg",
       "accentTint": "gold",
@@ -259,7 +259,7 @@
       "id": "cat-6",
       "slug": "beauty-selfcare",
       "name": "Beauty & Self-care",
-      "bengaliTag": "সৌন্দর্য ও যত্ন",
+      "bengaliTag": "Botanical Care",
       "description": "Gentle Korean and Japanese skincare essentials, soothing floral hand creams, makeup, and pastel beauty accessories.",
       "image": "/images/cat-beauty.svg",
       "accentTint": "blush",
@@ -291,7 +291,7 @@
       "id": "cat-7",
       "slug": "tea-lifestyle",
       "name": "Tea & Lifestyle",
-      "bengaliTag": "চা ও জীবনযাপন",
+      "bengaliTag": "Matcha & Blends",
       "description": "Fragrant Japanese matcha, Korean blossom blends, specialty loose-leaf teas, and serene teaware companions.",
       "image": "/images/cat-tea.svg",
       "accentTint": "sky",
@@ -328,7 +328,7 @@
       "id": "cat-8",
       "slug": "gifts-collections",
       "name": "Gifts & Collections",
-      "bengaliTag": "উপহার ও বক্স",
+      "bengaliTag": "Ribboned Boxes",
       "description": "Ribbon-tied keepsake gift sets, curated stationery bundles, reading gifts, and seasonal collections.",
       "image": "/images/cat-gifts.svg",
       "accentTint": "gold",
@@ -420,13 +420,13 @@
     },
     {
       "id": "col-6",
-      "slug": "gifts-under-500",
-      "title": "Gifts Under ৳500",
+      "slug": "gifts-under-15",
+      "title": "Gifts Under $15",
       "subtitle": "Sweet tokens of affection without stretching your budget",
       "description": "Stickers, washi tape sets, bookmarks, and fragrant tea tins that make effortless little surprises.",
       "image": "/images/cat-gifts.svg",
-      "tag": "Under ৳500",
-      "targetUrl": "/collections/gifts-under-500",
+      "tag": "Under $15",
+      "targetUrl": "/collections/gifts-under-15",
       "theme": "gold"
     }
   ],
@@ -446,9 +446,9 @@
         "/images/about-atelier.jpg"
       ],
       "image": "/images/prod-notebook.svg",
-      "price": 680,
-      "originalPrice": 780,
-      "discountPercentage": 13,
+      "price": 14.5,
+      "originalPrice": 16.5,
+      "discountPercentage": 12,
       "stockQuantity": 18,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -548,7 +548,7 @@
         "/images/cat-stationery.jpg"
       ],
       "image": "/images/prod-stickers.svg",
-      "price": 240,
+      "price": 5.5,
       "stockQuantity": 28,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -580,7 +580,7 @@
       "isTrending": true,
       "collectionSlugs": [
         "japanese-stationery-heaven",
-        "gifts-under-500",
+        "gifts-under-15",
         "blue-dreams"
       ],
       "popularityScore": 91,
@@ -618,9 +618,9 @@
         "/images/cat-cute-merch.jpg"
       ],
       "image": "/images/prod-plushie.jpg",
-      "price": 1250,
-      "originalPrice": 1450,
-      "discountPercentage": 14,
+      "price": 26,
+      "originalPrice": 30,
+      "discountPercentage": 13,
       "stockQuantity": 4,
       "availabilityStatus": "almost_gone",
       "colors": [
@@ -705,7 +705,7 @@
         "/images/cat-stationery.jpg"
       ],
       "image": "/images/prod-washi.jpg",
-      "price": 420,
+      "price": 8.99,
       "stockQuantity": 15,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -736,7 +736,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "japanese-stationery-heaven",
-        "gifts-under-500",
+        "gifts-under-15",
         "pink-paradise"
       ],
       "popularityScore": 95,
@@ -762,7 +762,7 @@
         "/images/cat-cute-merch.jpg"
       ],
       "image": "/images/prod-mug.svg",
-      "price": 790,
+      "price": 16.5,
       "stockQuantity": 11,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -833,9 +833,9 @@
         "/images/cat-accessories.svg"
       ],
       "image": "/images/cat-accessories.svg",
-      "price": 540,
-      "originalPrice": 620,
-      "discountPercentage": 13,
+      "price": 11.5,
+      "originalPrice": 13.5,
+      "discountPercentage": 15,
       "stockQuantity": 3,
       "availabilityStatus": "almost_gone",
       "colors": [
@@ -916,7 +916,7 @@
         "/images/prod-tote.svg"
       ],
       "image": "/images/prod-tote.svg",
-      "price": 850,
+      "price": 17.99,
       "stockQuantity": 14,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -971,7 +971,7 @@
         "/images/cat-stationery.jpg"
       ],
       "image": "/images/prod-gelpens.svg",
-      "price": 390,
+      "price": 7.99,
       "stockQuantity": 22,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1002,7 +1002,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "japanese-stationery-heaven",
-        "gifts-under-500"
+        "gifts-under-15"
       ],
       "popularityScore": 84,
       "salesCount": 82,
@@ -1026,7 +1026,7 @@
         "/images/cat-books.svg"
       ],
       "image": "/images/cat-books.svg",
-      "price": 980,
+      "price": 19.99,
       "stockQuantity": 9,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1082,7 +1082,7 @@
         "/images/cat-anime-kpop.jpg"
       ],
       "image": "/images/cat-anime-kpop.jpg",
-      "price": 640,
+      "price": 13.5,
       "stockQuantity": 12,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1136,9 +1136,9 @@
         "/images/cat-beauty.svg"
       ],
       "image": "/images/cat-beauty.svg",
-      "price": 1350,
-      "originalPrice": 1520,
-      "discountPercentage": 11,
+      "price": 28,
+      "originalPrice": 32,
+      "discountPercentage": 13,
       "stockQuantity": 8,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1184,7 +1184,7 @@
         "/images/cat-tea.svg"
       ],
       "image": "/images/cat-tea.svg",
-      "price": 490,
+      "price": 9.99,
       "stockQuantity": 16,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1204,7 +1204,7 @@
       "isFeatured": false,
       "isTrending": true,
       "collectionSlugs": [
-        "gifts-under-500",
+        "gifts-under-15",
         "blue-dreams"
       ],
       "popularityScore": 90,
@@ -1229,8 +1229,8 @@
         "/images/cat-gifts.svg"
       ],
       "image": "/images/cat-gifts.svg",
-      "price": 1490,
-      "originalPrice": 1680,
+      "price": 31,
+      "originalPrice": 35,
       "discountPercentage": 11,
       "stockQuantity": 5,
       "availabilityStatus": "almost_gone",
@@ -1284,7 +1284,7 @@
         "/images/col-pink-paradise.jpg"
       ],
       "image": "/images/col-pink-paradise.jpg",
-      "price": 480,
+      "price": 9.99,
       "stockQuantity": 0,
       "availabilityStatus": "out_of_stock",
       "colors": [
@@ -1305,7 +1305,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "pink-paradise",
-        "gifts-under-500"
+        "gifts-under-15"
       ],
       "popularityScore": 79,
       "salesCount": 61,
@@ -1328,7 +1328,7 @@
         "/images/cat-books.svg"
       ],
       "image": "/images/cat-books.svg",
-      "price": 220,
+      "price": 4.99,
       "stockQuantity": 30,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1348,7 +1348,7 @@
       "isFeatured": false,
       "isTrending": false,
       "collectionSlugs": [
-        "gifts-under-500",
+        "gifts-under-15",
         "manga-lovers-corner",
         "blue-dreams"
       ],
@@ -1362,10 +1362,10 @@
     },
     {
       "id": "prod-16",
-      "name": "Shonali Bikel — Dhaka Short Stories",
+      "name": "Shonali Bikel — Literary Short Stories",
       "slug": "shonali-bikel-bangla-stories",
-      "shortDescription": "Warm cloth-bound collection of contemporary Dhaka literary short stories in Bangla.",
-      "fullDescription": "An evocative anthology of rainy-afternoon stories set along old Dhaka booklanes and quiet rooftops, printed on gentle cream book paper.",
+      "shortDescription": "Warm cloth-bound collection of contemporary South Asian literary short stories in Bangla.",
+      "fullDescription": "An evocative anthology of rainy-afternoon stories set along quiet rooftops and vintage bookshops, printed on gentle cream book paper.",
       "categorySlug": "books-manga",
       "subcategorySlug": "bangla-books",
       "brand": "Prothoma Press",
@@ -1373,7 +1373,7 @@
         "/images/cat-books.svg"
       ],
       "image": "/images/cat-books.svg",
-      "price": 460,
+      "price": 9.5,
       "stockQuantity": 13,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1382,7 +1382,7 @@
       ],
       "tags": [
         "bangla books",
-        "dhaka",
+        "short stories",
         "literature",
         "fiction",
         "books"
@@ -1393,13 +1393,13 @@
       "isFeatured": false,
       "isTrending": false,
       "collectionSlugs": [
-        "gifts-under-500",
+        "gifts-under-15",
         "manga-lovers-corner"
       ],
       "popularityScore": 82,
       "salesCount": 53,
       "specifications": {
-        "author": "Contemporary Dhaka Collective",
+        "author": "Contemporary Literary Collective",
         "publisher": "Prothoma Press",
         "language": "Bangla",
         "edition": "First Hardcover Printing",
@@ -1420,7 +1420,7 @@
         "/images/prod-notebook.svg"
       ],
       "image": "/images/prod-notebook.svg",
-      "price": 620,
+      "price": 12.99,
       "stockQuantity": 10,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1447,7 +1447,7 @@
       "specifications": {
         "author": "Ustadha Mariam N.",
         "publisher": "Al-Noor Editions",
-        "language": "English with Arabic & Bangla quotes",
+        "language": "English with Arabic quotes",
         "edition": "Gilded Gift Edition"
       },
       "createdAt": "2026-11-25"
@@ -1465,7 +1465,7 @@
         "/images/col-pink-paradise.jpg"
       ],
       "image": "/images/col-pink-paradise.jpg",
-      "price": 360,
+      "price": 7.5,
       "stockQuantity": 19,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1486,7 +1486,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "pink-paradise",
-        "gifts-under-500"
+        "gifts-under-15"
       ],
       "popularityScore": 83,
       "salesCount": 66,
@@ -1509,7 +1509,7 @@
         "/images/cat-tea.svg"
       ],
       "image": "/images/cat-tea.svg",
-      "price": 1180,
+      "price": 24.5,
       "stockQuantity": 7,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1553,7 +1553,7 @@
         "/images/cat-cute-merch.jpg"
       ],
       "image": "/images/cat-cute-merch.jpg",
-      "price": 290,
+      "price": 5.99,
       "stockQuantity": 24,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1574,7 +1574,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "cute-little-things",
-        "gifts-under-500"
+        "gifts-under-15"
       ],
       "popularityScore": 80,
       "salesCount": 72,
@@ -1597,7 +1597,7 @@
         "/images/cat-beauty.svg"
       ],
       "image": "/images/cat-beauty.svg",
-      "price": 890,
+      "price": 18.5,
       "stockQuantity": 10,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1658,7 +1658,7 @@
         "/images/cat-anime-kpop.jpg"
       ],
       "image": "/images/cat-anime-kpop.jpg",
-      "price": 580,
+      "price": 12,
       "stockQuantity": 11,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1701,7 +1701,7 @@
         "/images/prod-gelpens.svg"
       ],
       "image": "/images/prod-gelpens.svg",
-      "price": 280,
+      "price": 5.99,
       "stockQuantity": 21,
       "availabilityStatus": "in_stock",
       "colors": [
@@ -1723,7 +1723,7 @@
       "isTrending": false,
       "collectionSlugs": [
         "japanese-stationery-heaven",
-        "gifts-under-500"
+        "gifts-under-15"
       ],
       "popularityScore": 81,
       "salesCount": 70,
@@ -1736,10 +1736,10 @@
     },
     {
       "id": "prod-24",
-      "name": "Dhakai Pearl & Gold Jhumka Drops",
-      "slug": "dhakai-pearl-gold-jhumka-drops",
+      "name": "Artisanal Pearl & Gold Jhumka Drops",
+      "slug": "artisanal-pearl-gold-jhumka-drops",
       "shortDescription": "Delicate South Asian inspired mini jhumka earrings with pastel blue enamel & pearls.",
-      "fullDescription": "Lightweight festive earrings blending traditional Bangladeshi filigree charm with soft powder-blue enamel and tiny pearl drops. Arriving in our next seasonal batch.",
+      "fullDescription": "Lightweight festive earrings blending traditional filigree charm with soft powder-blue enamel and tiny pearl drops. Arriving in our next seasonal batch.",
       "categorySlug": "accessories-jewellery",
       "subcategorySlug": "south-asian-jewellery",
       "brand": "Lune Jewels",
@@ -1747,7 +1747,7 @@
         "/images/cat-accessories.svg"
       ],
       "image": "/images/cat-accessories.svg",
-      "price": 920,
+      "price": 19.5,
       "stockQuantity": 0,
       "availabilityStatus": "coming_soon",
       "colors": [
@@ -1759,7 +1759,7 @@
         "south asian jewellery",
         "earrings",
         "jhumka",
-        "dhaka",
+        "filigree",
         "pearl",
         "gold"
       ],

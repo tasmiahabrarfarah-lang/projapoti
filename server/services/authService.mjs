@@ -3,7 +3,7 @@ import { SERVER_CONFIG } from '../config.mjs';
 import {
   hashPassword,
   isValidEmail,
-  normalizeBangladeshPhone,
+  normalizeUsPhone,
   sha256,
   signSessionToken,
   validatePasswordStrength,
@@ -32,16 +32,21 @@ export function sanitizeCustomerRow(row) {
   };
 }
 
-export function createSessionForCustomer(db, customerId, rememberMe = false) {
+export async function createSessionForCustomer(db, customerId, rememberMe = false) {
   const sessionId = crypto.randomBytes(24).toString('hex');
   const now = new Date();
   const days = rememberMe ? REMEMBER_ME_SESSION_DAYS : STANDARD_SESSION_DAYS;
   const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO sessions (id, customer_id, remember_me, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(sessionId, customerId, rememberMe ? 1 : 0, expiresAt, now.toISOString());
+     VALUES (?, ?, ?, ?, ?)`,
+    sessionId,
+    customerId,
+    rememberMe ? 1 : 0,
+    expiresAt,
+    now.toISOString()
+  );
 
   return {
     signedToken: signSessionToken(sessionId),
@@ -50,23 +55,22 @@ export function createSessionForCustomer(db, customerId, rememberMe = false) {
   };
 }
 
-export function getAuthenticatedCustomer(db, rawCookieToken) {
+export async function getAuthenticatedCustomer(db, rawCookieToken) {
   const sessionId = verifySignedSessionToken(rawCookieToken);
   if (!sessionId) return null;
 
-  const row = db
-    .prepare(
-      `SELECT s.id AS session_id, s.expires_at, c.*
-       FROM sessions s
-       JOIN customers c ON c.id = s.customer_id
-       WHERE s.id = ? AND c.status = 'active'`
-    )
-    .get(sessionId);
+  const row = await db.get(
+    `SELECT s.id AS session_id, s.expires_at, c.*
+     FROM sessions s
+     JOIN customers c ON c.id = s.customer_id
+     WHERE s.id = ? AND c.status = 'active'`,
+    sessionId
+  );
 
   if (!row) return null;
 
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
+    await db.run('DELETE FROM sessions WHERE id = ?', sessionId);
     return null;
   }
 
@@ -76,10 +80,10 @@ export function getAuthenticatedCustomer(db, rawCookieToken) {
   };
 }
 
-export function deleteSession(db, rawCookieToken) {
+export async function deleteSession(db, rawCookieToken) {
   const sessionId = verifySignedSessionToken(rawCookieToken);
   if (!sessionId) return;
-  db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
+  await db.run('DELETE FROM sessions WHERE id = ?', sessionId);
 }
 
 export async function registerCustomer(db, payload) {
@@ -110,16 +114,16 @@ export async function registerCustomer(db, payload) {
 
   let normalizedPhone = null;
   if (rawPhone) {
-    normalizedPhone = normalizeBangladeshPhone(rawPhone);
+    normalizedPhone = normalizeUsPhone(rawPhone);
     if (!normalizedPhone) {
       throw new HttpError(
         400,
-        'Please enter a valid Bangladesh phone number (e.g., 017XXXXXXXX or +88017XXXXXXXX).'
+        'Please enter a valid US phone number (e.g., (202) 555-0148 or +12025550148).'
       );
     }
   }
 
-  const existing = db.prepare('SELECT id FROM customers WHERE email = ?').get(email);
+  const existing = await db.get('SELECT id FROM customers WHERE email = ?', email);
   if (existing) {
     throw new HttpError(
       409,
@@ -132,13 +136,20 @@ export async function registerCustomer(db, payload) {
   const customerId = `cust_${crypto.randomUUID()}`;
   const now = new Date().toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO customers (id, full_name, email, phone, password_hash, status, email_verified, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'active', 0, ?, ?)`
-  ).run(customerId, fullName, email, normalizedPhone, passwordHash, now, now);
+     VALUES (?, ?, ?, ?, ?, 'active', 0, ?, ?)`,
+    customerId,
+    fullName,
+    email,
+    normalizedPhone,
+    passwordHash,
+    now,
+    now
+  );
 
-  const customerRow = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
-  const session = createSessionForCustomer(db, customerId, true);
+  const customerRow = await db.get('SELECT * FROM customers WHERE id = ?', customerId);
+  const session = await createSessionForCustomer(db, customerId, true);
 
   return {
     customer: sanitizeCustomerRow(customerRow),
@@ -155,7 +166,7 @@ export async function loginCustomer(db, payload) {
     throw new HttpError(400, 'Please provide both your email address and password.');
   }
 
-  const customerRow = db.prepare('SELECT * FROM customers WHERE email = ?').get(email);
+  const customerRow = await db.get('SELECT * FROM customers WHERE email = ?', email);
   if (!customerRow) {
     throw new HttpError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
   }
@@ -169,7 +180,7 @@ export async function loginCustomer(db, payload) {
     throw new HttpError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
   }
 
-  const session = createSessionForCustomer(db, customerRow.id, rememberMe);
+  const session = await createSessionForCustomer(db, customerRow.id, rememberMe);
 
   return {
     customer: sanitizeCustomerRow(customerRow),
@@ -177,7 +188,7 @@ export async function loginCustomer(db, payload) {
   };
 }
 
-export function updateCustomerProfile(db, customerId, payload) {
+export async function updateCustomerProfile(db, customerId, payload) {
   const fullName = typeof payload.fullName === 'string' ? payload.fullName.trim() : '';
   const rawPhone = typeof payload.phone === 'string' ? payload.phone.trim() : '';
   const profileImage =
@@ -189,11 +200,11 @@ export function updateCustomerProfile(db, customerId, payload) {
 
   let normalizedPhone = null;
   if (rawPhone) {
-    normalizedPhone = normalizeBangladeshPhone(rawPhone);
+    normalizedPhone = normalizeUsPhone(rawPhone);
     if (!normalizedPhone) {
       throw new HttpError(
         400,
-        'Please enter a valid Bangladesh phone number (e.g., 017XXXXXXXX or +88017XXXXXXXX).'
+        'Please enter a valid US phone number (e.g., (202) 555-0148 or +12025550148).'
       );
     }
   }
@@ -209,13 +220,18 @@ export function updateCustomerProfile(db, customerId, payload) {
   }
 
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `UPDATE customers
      SET full_name = ?, phone = ?, profile_image = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(fullName, normalizedPhone, profileImage || null, now, customerId);
+     WHERE id = ?`,
+    fullName,
+    normalizedPhone,
+    profileImage || null,
+    now,
+    customerId
+  );
 
-  const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
+  const updated = await db.get('SELECT * FROM customers WHERE id = ?', customerId);
   return sanitizeCustomerRow(updated);
 }
 
@@ -237,7 +253,7 @@ export async function changeCustomerPassword(db, customerId, currentSessionId, p
     throw new HttpError(400, 'New password and confirmation do not match.');
   }
 
-  const customerRow = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
+  const customerRow = await db.get('SELECT * FROM customers WHERE id = ?', customerId);
   if (!customerRow) {
     throw new HttpError(404, 'Customer account not found.');
   }
@@ -250,14 +266,15 @@ export async function changeCustomerPassword(db, customerId, currentSessionId, p
   const nextHash = await hashPassword(newPassword);
   const now = new Date().toISOString();
 
-  db.prepare('UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+  await db.run(
+    'UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?',
     nextHash,
     now,
     customerId
   );
 
-  // Invalidate any other active sessions on password change
-  db.prepare('DELETE FROM sessions WHERE customer_id = ? AND id != ?').run(
+  await db.run(
+    'DELETE FROM sessions WHERE customer_id = ? AND id != ?',
     customerId,
     currentSessionId
   );
@@ -269,13 +286,13 @@ export async function requestPasswordReset(db, payload) {
     throw new HttpError(400, 'Please enter a valid registered email address.');
   }
 
-  const customer = db
-    .prepare("SELECT id, full_name, email FROM customers WHERE email = ? AND status = 'active'")
-    .get(email);
+  const customer = await db.get(
+    "SELECT id, full_name, email FROM customers WHERE email = ? AND status = 'active'",
+    email
+  );
 
   const smtpConfigured = isSmtpConfigured();
 
-  // Always return uniform message if customer does not exist to prevent email enumeration
   if (!customer) {
     return {
       emailDelivered: smtpConfigured,
@@ -291,15 +308,20 @@ export async function requestPasswordReset(db, payload) {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + RESET_TOKEN_MINUTES * 60 * 1000).toISOString();
 
-  // Invalidate prior unused reset tokens for this customer
-  db.prepare('DELETE FROM password_reset_tokens WHERE customer_id = ? AND used_at IS NULL').run(
+  await db.run(
+    'DELETE FROM password_reset_tokens WHERE customer_id = ? AND used_at IS NULL',
     customer.id
   );
 
-  db.prepare(
+  await db.run(
     `INSERT INTO password_reset_tokens (id, customer_id, token_hash, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(`rst_${crypto.randomUUID()}`, customer.id, tokenHash, expiresAt, now.toISOString());
+     VALUES (?, ?, ?, ?, ?)`,
+    `rst_${crypto.randomUUID()}`,
+    customer.id,
+    tokenHash,
+    expiresAt,
+    now.toISOString()
+  );
 
   const resetUrl = `${SERVER_CONFIG.appOrigin}/reset-password?token=${rawToken}`;
 
@@ -309,7 +331,6 @@ export async function requestPasswordReset(db, payload) {
       smtpConfigured: false,
       message:
         'SMTP email delivery is not configured yet (set SMTP_HOST, SMTP_USER, SMTP_PASS in .env to send real emails).',
-      // Expose preview link only in non-production local environments when SMTP is unconfigured
       ...(SERVER_CONFIG.isProduction ? {} : { devResetUrl: resetUrl }),
     };
   }
@@ -352,9 +373,7 @@ export async function resetPasswordWithToken(db, payload) {
   }
 
   const tokenHash = sha256(token);
-  const row = db
-    .prepare('SELECT * FROM password_reset_tokens WHERE token_hash = ?')
-    .get(tokenHash);
+  const row = await db.get('SELECT * FROM password_reset_tokens WHERE token_hash = ?', tokenHash);
 
   if (!row) {
     throw new HttpError(400, 'This password reset link is invalid.', 'INVALID_RESET_TOKEN');
@@ -363,24 +382,24 @@ export async function resetPasswordWithToken(db, payload) {
     throw new HttpError(400, 'This password reset link has already been used.', 'USED_RESET_TOKEN');
   }
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    throw new HttpError(400, 'This password reset link has expired. Please request a new one.', 'EXPIRED_RESET_TOKEN');
+    throw new HttpError(
+      400,
+      'This password reset link has expired. Please request a new one.',
+      'EXPIRED_RESET_TOKEN'
+    );
   }
 
   const nextHash = await hashPassword(newPassword);
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
-    db.prepare('UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+  await db.transaction(async (tx) => {
+    await tx.run(
+      'UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?',
       nextHash,
       now,
       row.customer_id
     );
-    db.prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?').run(now, row.id);
-    db.prepare('DELETE FROM sessions WHERE customer_id = ?').run(row.customer_id);
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+    await tx.run('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?', now, row.id);
+    await tx.run('DELETE FROM sessions WHERE customer_id = ?', row.customer_id);
+  });
 }

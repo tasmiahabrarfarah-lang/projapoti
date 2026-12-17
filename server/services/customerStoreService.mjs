@@ -34,15 +34,14 @@ function validateVariationsForProduct(product, selectedVariations) {
   return clean;
 }
 
-export function getCustomerWishlist(db, customerId) {
-  const rows = db
-    .prepare(
-      `SELECT id, product_id, selected_variation_key, selected_variations_json, created_at
-       FROM wishlist_items
-       WHERE customer_id = ?
-       ORDER BY created_at DESC`
-    )
-    .all(customerId);
+export async function getCustomerWishlist(db, customerId) {
+  const rows = await db.all(
+    `SELECT id, product_id, selected_variation_key, selected_variations_json, created_at
+     FROM wishlist_items
+     WHERE customer_id = ?
+     ORDER BY created_at DESC`,
+    customerId
+  );
 
   return rows.map((r) => ({
     id: r.id,
@@ -52,8 +51,8 @@ export function getCustomerWishlist(db, customerId) {
   }));
 }
 
-export function addCustomerWishlistItem(db, customerId, productId, selectedVariations = {}) {
-  const product = getProductByIdFromDb(db, productId);
+export async function addCustomerWishlistItem(db, customerId, productId, selectedVariations = {}) {
+  const product = await getProductByIdFromDb(db, productId);
   if (!product) {
     throw new HttpError(404, 'Product not found.');
   }
@@ -61,10 +60,9 @@ export function addCustomerWishlistItem(db, customerId, productId, selectedVaria
   const variationKey = buildVariationKey(cleanVariations);
   const now = new Date().toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT OR IGNORE INTO wishlist_items (id, customer_id, product_id, selected_variation_key, selected_variations_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(
+     VALUES (?, ?, ?, ?, ?, ?)`,
     `wish_${crypto.randomUUID()}`,
     customerId,
     productId,
@@ -76,24 +74,24 @@ export function addCustomerWishlistItem(db, customerId, productId, selectedVaria
   return getCustomerWishlist(db, customerId);
 }
 
-export function removeCustomerWishlistItem(db, customerId, productId) {
-  db.prepare('DELETE FROM wishlist_items WHERE customer_id = ? AND product_id = ?').run(
+export async function removeCustomerWishlistItem(db, customerId, productId) {
+  await db.run(
+    'DELETE FROM wishlist_items WHERE customer_id = ? AND product_id = ?',
     customerId,
     productId
   );
   return getCustomerWishlist(db, customerId);
 }
 
-export function getCustomerCart(db, customerId) {
-  const rows = db
-    .prepare(
-      `SELECT ci.id, ci.product_id, ci.variation_key, ci.selected_variations_json, ci.quantity, ci.created_at, ci.updated_at
-       FROM cart_items ci
-       JOIN products p ON p.id = ci.product_id
-       WHERE ci.customer_id = ? AND p.is_active = 1
-       ORDER BY ci.created_at DESC`
-    )
-    .all(customerId);
+export async function getCustomerCart(db, customerId) {
+  const rows = await db.all(
+    `SELECT ci.id, ci.product_id, ci.variation_key, ci.selected_variations_json, ci.quantity, ci.created_at, ci.updated_at
+     FROM cart_items ci
+     JOIN products p ON p.id = ci.product_id
+     WHERE ci.customer_id = ? AND p.is_active = 1
+     ORDER BY ci.created_at DESC`,
+    customerId
+  );
 
   return rows.map((r) => ({
     id: r.id,
@@ -106,8 +104,8 @@ export function getCustomerCart(db, customerId) {
   }));
 }
 
-export function addCustomerCartItem(db, customerId, { productId, quantity = 1, selectedVariations = {} }) {
-  const product = getProductByIdFromDb(db, productId);
+export async function addCustomerCartItem(db, customerId, { productId, quantity = 1, selectedVariations = {} }) {
+  const product = await getProductByIdFromDb(db, productId);
   if (!product) {
     throw new HttpError(404, 'Product not found.');
   }
@@ -119,17 +117,19 @@ export function addCustomerCartItem(db, customerId, { productId, quantity = 1, s
   const variationKey = buildVariationKey(cleanVariations);
   const requestedQty = Math.max(1, Math.floor(Number(quantity) || 1));
 
-  const existing = db
-    .prepare(
-      'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?'
-    )
-    .get(customerId, productId, variationKey);
+  const existing = await db.get(
+    'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?',
+    customerId,
+    productId,
+    variationKey
+  );
 
-  const otherUnitsRow = db
-    .prepare(
-      'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?'
-    )
-    .get(customerId, productId, variationKey);
+  const otherUnitsRow = await db.get(
+    'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?',
+    customerId,
+    productId,
+    variationKey
+  );
 
   const maxAllowed = Math.max(0, product.stockQuantity - (otherUnitsRow?.total || 0));
   const currentQty = existing ? existing.quantity : 0;
@@ -146,16 +146,16 @@ export function addCustomerCartItem(db, customerId, { productId, quantity = 1, s
   const now = new Date().toISOString();
 
   if (existing) {
-    db.prepare('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?').run(
+    await db.run(
+      'UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?',
       finalQty,
       now,
       existing.id
     );
   } else {
-    db.prepare(
+    await db.run(
       `INSERT INTO cart_items (id, customer_id, product_id, variation_key, selected_variations_json, quantity, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       `cart_${crypto.randomUUID()}`,
       customerId,
       productId,
@@ -170,9 +170,9 @@ export function addCustomerCartItem(db, customerId, { productId, quantity = 1, s
   return getCustomerCart(db, customerId);
 }
 
-export function updateCustomerCartItem(db, customerId, payload) {
+export async function updateCustomerCartItem(db, customerId, payload) {
   const { productId, selectedVariations = {}, quantity, nextVariations } = payload;
-  const product = getProductByIdFromDb(db, productId);
+  const product = await getProductByIdFromDb(db, productId);
   if (!product) {
     throw new HttpError(404, 'Product not found.');
   }
@@ -181,11 +181,12 @@ export function updateCustomerCartItem(db, customerId, payload) {
   }
 
   const oldKey = buildVariationKey(sanitizeVariations(selectedVariations));
-  const existing = db
-    .prepare(
-      'SELECT id, quantity, selected_variations_json FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?'
-    )
-    .get(customerId, productId, oldKey);
+  const existing = await db.get(
+    'SELECT id, quantity, selected_variations_json FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?',
+    customerId,
+    productId,
+    oldKey
+  );
 
   if (!existing) {
     throw new HttpError(404, 'Cart item not found.');
@@ -194,41 +195,42 @@ export function updateCustomerCartItem(db, customerId, payload) {
   const desiredQty = Math.max(1, Math.floor(Number(quantity) || existing.quantity));
   const now = new Date().toISOString();
 
-  // Optional variation change inside customer account/cart
   if (nextVariations && typeof nextVariations === 'object') {
     const cleanNext = validateVariationsForProduct(product, nextVariations);
     const nextKey = buildVariationKey(cleanNext);
 
     if (nextKey !== oldKey) {
-      const targetRow = db
-        .prepare(
-          'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?'
-        )
-        .get(customerId, productId, nextKey);
+      const targetRow = await db.get(
+        'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?',
+        customerId,
+        productId,
+        nextKey
+      );
 
-      const otherUnitsRow = db
-        .prepare(
-          'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key NOT IN (?, ?)'
-        )
-        .get(customerId, productId, oldKey, nextKey);
+      const otherUnitsRow = await db.get(
+        'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key NOT IN (?, ?)',
+        customerId,
+        productId,
+        oldKey,
+        nextKey
+      );
 
       const maxAllowed = Math.max(1, product.stockQuantity - (otherUnitsRow?.total || 0));
       const mergedQty = Math.min(maxAllowed, desiredQty + (targetRow ? targetRow.quantity : 0));
 
-      db.exec('BEGIN;');
-      try {
-        db.prepare('DELETE FROM cart_items WHERE id = ?').run(existing.id);
+      await db.transaction(async (tx) => {
+        await tx.run('DELETE FROM cart_items WHERE id = ?', existing.id);
         if (targetRow) {
-          db.prepare('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?').run(
+          await tx.run(
+            'UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?',
             mergedQty,
             now,
             targetRow.id
           );
         } else {
-          db.prepare(
+          await tx.run(
             `INSERT INTO cart_items (id, customer_id, product_id, variation_key, selected_variations_json, quantity, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-          ).run(
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             `cart_${crypto.randomUUID()}`,
             customerId,
             productId,
@@ -239,26 +241,24 @@ export function updateCustomerCartItem(db, customerId, payload) {
             now
           );
         }
-        db.exec('COMMIT;');
-      } catch (err) {
-        db.exec('ROLLBACK;');
-        throw err;
-      }
+      });
 
       return getCustomerCart(db, customerId);
     }
   }
 
-  const otherUnitsRow = db
-    .prepare(
-      'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?'
-    )
-    .get(customerId, productId, oldKey);
+  const otherUnitsRow = await db.get(
+    'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?',
+    customerId,
+    productId,
+    oldKey
+  );
 
   const maxAllowed = Math.max(1, product.stockQuantity - (otherUnitsRow?.total || 0));
   const safeQty = Math.min(maxAllowed, desiredQty);
 
-  db.prepare('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?').run(
+  await db.run(
+    'UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?',
     safeQty,
     now,
     existing.id
@@ -267,16 +267,19 @@ export function updateCustomerCartItem(db, customerId, payload) {
   return getCustomerCart(db, customerId);
 }
 
-export function removeCustomerCartItem(db, customerId, { productId, selectedVariations = {} }) {
+export async function removeCustomerCartItem(db, customerId, { productId, selectedVariations = {} }) {
   const variationKey = buildVariationKey(sanitizeVariations(selectedVariations));
-  db.prepare(
-    'DELETE FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?'
-  ).run(customerId, productId, variationKey);
+  await db.run(
+    'DELETE FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?',
+    customerId,
+    productId,
+    variationKey
+  );
   return getCustomerCart(db, customerId);
 }
 
-export function clearCustomerCart(db, customerId) {
-  db.prepare('DELETE FROM cart_items WHERE customer_id = ?').run(customerId);
+export async function clearCustomerCart(db, customerId) {
+  await db.run('DELETE FROM cart_items WHERE customer_id = ?', customerId);
   return [];
 }
 
@@ -284,32 +287,32 @@ export function clearCustomerCart(db, customerId) {
  * Safely merges guest cart + guest wishlist into an authenticated customer's DB store
  * without overwriting or losing existing database entries.
  */
-export function syncGuestStateToCustomer(db, customerId, { guestCart = [], guestWishlistIds = [] }) {
+export async function syncGuestStateToCustomer(db, customerId, { guestCart = [], guestWishlistIds = [] }) {
   const now = new Date().toISOString();
 
-  db.exec('BEGIN;');
-  try {
-    // 1. Merge Wishlist (INSERT OR IGNORE prevents duplicates)
+  await db.transaction(async (tx) => {
     if (Array.isArray(guestWishlistIds)) {
-      const insertWish = db.prepare(
-        `INSERT OR IGNORE INTO wishlist_items (id, customer_id, product_id, selected_variation_key, selected_variations_json, created_at)
-         VALUES (?, ?, ?, '', '{}', ?)`
-      );
       for (const productId of guestWishlistIds) {
         if (typeof productId !== 'string') continue;
-        const product = getProductByIdFromDb(db, productId);
+        const product = await getProductByIdFromDb(tx, productId);
         if (!product) continue;
-        insertWish.run(`wish_${crypto.randomUUID()}`, customerId, productId, now);
+        await tx.run(
+          `INSERT OR IGNORE INTO wishlist_items (id, customer_id, product_id, selected_variation_key, selected_variations_json, created_at)
+           VALUES (?, ?, ?, '', '{}', ?)`,
+          `wish_${crypto.randomUUID()}`,
+          customerId,
+          productId,
+          now
+        );
       }
     }
 
-    // 2. Merge Cart (combines quantities for identical variation, keeps distinct variations separate)
     if (Array.isArray(guestCart)) {
       for (const entry of guestCart) {
         if (!entry || typeof entry !== 'object') continue;
         if (typeof entry.productId !== 'string') continue;
 
-        const product = getProductByIdFromDb(db, entry.productId);
+        const product = await getProductByIdFromDb(tx, entry.productId);
         if (!product || !isProductPurchasable(product)) continue;
 
         let cleanVariations = {};
@@ -322,33 +325,35 @@ export function syncGuestStateToCustomer(db, customerId, { guestCart = [], guest
         const variationKey = buildVariationKey(cleanVariations);
         const guestQty = Math.max(1, Math.floor(Number(entry.quantity) || 1));
 
-        const existing = db
-          .prepare(
-            'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?'
-          )
-          .get(customerId, product.id, variationKey);
+        const existing = await tx.get(
+          'SELECT id, quantity FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key = ?',
+          customerId,
+          product.id,
+          variationKey
+        );
 
-        const otherUnitsRow = db
-          .prepare(
-            'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?'
-          )
-          .get(customerId, product.id, variationKey);
+        const otherUnitsRow = await tx.get(
+          'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE customer_id = ? AND product_id = ? AND variation_key != ?',
+          customerId,
+          product.id,
+          variationKey
+        );
 
         const maxAllowed = Math.max(0, product.stockQuantity - (otherUnitsRow?.total || 0));
         if (maxAllowed <= 0) continue;
 
         const mergedQty = Math.min(maxAllowed, (existing ? existing.quantity : 0) + guestQty);
         if (existing) {
-          db.prepare('UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?').run(
+          await tx.run(
+            'UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?',
             mergedQty,
             now,
             existing.id
           );
         } else {
-          db.prepare(
+          await tx.run(
             `INSERT INTO cart_items (id, customer_id, product_id, variation_key, selected_variations_json, quantity, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-          ).run(
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             `cart_${crypto.randomUUID()}`,
             customerId,
             product.id,
@@ -361,15 +366,10 @@ export function syncGuestStateToCustomer(db, customerId, { guestCart = [], guest
         }
       }
     }
-
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
+  });
 
   return {
-    wishlist: getCustomerWishlist(db, customerId),
-    cart: getCustomerCart(db, customerId),
+    wishlist: await getCustomerWishlist(db, customerId),
+    cart: await getCustomerCart(db, customerId),
   };
 }

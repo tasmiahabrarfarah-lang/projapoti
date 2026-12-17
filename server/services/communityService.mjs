@@ -2,16 +2,17 @@ import crypto from 'node:crypto';
 import { HttpError } from '../utils/http.mjs';
 import { isValidEmail } from '../utils/crypto.mjs';
 
-export function subscribeNewsletter(db, payload) {
+export async function subscribeNewsletter(db, payload) {
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   if (!isValidEmail(email) || email.length > 180) {
     throw new HttpError(400, 'Please enter a valid email address (e.g., name@example.com).');
   }
 
   const now = new Date().toISOString();
-  const existing = db
-    .prepare('SELECT id, email, status FROM newsletter_subscribers WHERE email = ?')
-    .get(email);
+  const existing = await db.get(
+    'SELECT id, email, status FROM newsletter_subscribers WHERE email = ?',
+    email
+  );
 
   if (existing) {
     if (existing.status === 'subscribed') {
@@ -21,9 +22,11 @@ export function subscribeNewsletter(db, payload) {
         message: 'You are already subscribed to our Projapoti updates list.',
       };
     }
-    db.prepare(
-      "UPDATE newsletter_subscribers SET status = 'subscribed', updated_at = ? WHERE id = ?"
-    ).run(now, existing.id);
+    await db.run(
+      "UPDATE newsletter_subscribers SET status = 'subscribed', updated_at = ? WHERE id = ?",
+      now,
+      existing.id
+    );
     return {
       email,
       alreadySubscribed: false,
@@ -31,10 +34,14 @@ export function subscribeNewsletter(db, payload) {
     };
   }
 
-  db.prepare(
+  await db.run(
     `INSERT INTO newsletter_subscribers (id, email, status, source, created_at, updated_at)
-     VALUES (?, ?, 'subscribed', 'storefront', ?, ?)`
-  ).run(`sub_${crypto.randomUUID()}`, email, now, now);
+     VALUES (?, ?, 'subscribed', 'storefront', ?, ?)`,
+    `sub_${crypto.randomUUID()}`,
+    email,
+    now,
+    now
+  );
 
   return {
     email,
@@ -43,7 +50,7 @@ export function subscribeNewsletter(db, payload) {
   };
 }
 
-export function submitContactMessage(db, payload) {
+export async function submitContactMessage(db, payload) {
   const name = typeof payload.name === 'string' ? payload.name.trim() : '';
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   const subject = typeof payload.subject === 'string' ? payload.subject.trim() : '';
@@ -65,10 +72,16 @@ export function submitContactMessage(db, payload) {
   const id = `msg_${crypto.randomUUID()}`;
   const now = new Date().toISOString();
 
-  db.prepare(
+  await db.run(
     `INSERT INTO contact_messages (id, name, email, subject, message, status, created_at)
-     VALUES (?, ?, ?, ?, ?, 'new', ?)`
-  ).run(id, name, email, subject, message, now);
+     VALUES (?, ?, ?, ?, ?, 'new', ?)`,
+    id,
+    name,
+    email,
+    subject,
+    message,
+    now
+  );
 
   return {
     id,
@@ -77,6 +90,6 @@ export function submitContactMessage(db, payload) {
     subject,
     createdAt: now,
     message:
-      'Your inquiry has been received and saved by our Dhaka studio team. We will reply to your email address shortly.',
+      'Your inquiry has been received and saved by our Washington, D.C. studio team. We will reply to your email address shortly.',
   };
 }

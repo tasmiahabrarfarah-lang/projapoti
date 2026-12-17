@@ -1,3 +1,7 @@
+function roundCurrency(num) {
+  return Math.round(Number(num || 0) * 100) / 100;
+}
+
 function resolveDateRange(range = '30d', customFrom = '', customTo = '') {
   const now = new Date();
   const endIso = customTo ? `${customTo}T23:59:59.999Z` : now.toISOString();
@@ -22,22 +26,21 @@ function resolveDateRange(range = '30d', customFrom = '', customTo = '') {
   return { startIso: start.toISOString(), endIso };
 }
 
-export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '' } = {}) {
+export async function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '' } = {}) {
   const { startIso, endIso } = resolveDateRange(range, dateFrom, dateTo);
 
-  const ordersInPeriod = db
-    .prepare('SELECT * FROM orders WHERE created_at >= ? AND created_at <= ? ORDER BY created_at ASC')
-    .all(startIso, endIso);
+  const ordersInPeriod = await db.all(
+    'SELECT * FROM orders WHERE created_at >= ? AND created_at <= ? ORDER BY created_at ASC',
+    startIso,
+    endIso
+  );
 
-  const allProducts = db
-    .prepare('SELECT id, name, sku, category_slug, stock_quantity, low_stock_threshold, availability_status, is_active, is_archived FROM products WHERE COALESCE(is_archived, 0) = 0')
-    .all();
+  const allProducts = await db.all(
+    'SELECT id, name, sku, category_slug, stock_quantity, low_stock_threshold, availability_status, is_active, is_archived FROM products WHERE COALESCE(is_archived, 0) = 0'
+  );
 
-  const allCustomers = db
-    .prepare('SELECT id, created_at FROM customers')
-    .all();
+  const allCustomers = await db.all('SELECT id, created_at FROM customers');
 
-  // Strictly count ONLY verified Paid orders as received revenue (never unpaid COD or failed/cancelled online payments)
   let paidRevenue = 0;
   let paidOrderCount = 0;
   let pendingPaymentValue = 0;
@@ -55,7 +58,11 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
 
   for (const o of ordersInPeriod) {
     statusCounts.set(o.order_status, (statusCounts.get(o.order_status) || 0) + 1);
-    const pmEntry = paymentMethodCounts.get(o.payment_method) || { count: 0, paidRevenue: 0, pendingValue: 0 };
+    const pmEntry = paymentMethodCounts.get(o.payment_method) || {
+      count: 0,
+      paidRevenue: 0,
+      pendingValue: 0,
+    };
     pmEntry.count += 1;
 
     if (o.order_status === 'Pending Confirmation' || o.order_status === 'Confirmed') {
@@ -70,26 +77,25 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
       completedOrders += 1;
     } else if (o.order_status === 'Cancelled') {
       cancelledOrders += 1;
-      cancelledValue += o.final_total;
+      cancelledValue = roundCurrency(cancelledValue + o.final_total);
     }
 
     if (o.payment_status === 'Paid' && o.order_status !== 'Cancelled') {
-      paidRevenue += o.final_total;
+      paidRevenue = roundCurrency(paidRevenue + o.final_total);
       paidOrderCount += 1;
-      pmEntry.paidRevenue += o.final_total;
+      pmEntry.paidRevenue = roundCurrency(pmEntry.paidRevenue + o.final_total);
 
       const day = o.created_at.slice(0, 10);
       const dayBucket = revenueByDateMap.get(day) || { date: day, revenue: 0, orders: 0 };
-      dayBucket.revenue += o.final_total;
+      dayBucket.revenue = roundCurrency(dayBucket.revenue + o.final_total);
       revenueByDateMap.set(day, dayBucket);
     } else if (o.payment_status === 'Pending' && o.order_status !== 'Cancelled') {
-      pendingPaymentValue += o.final_total;
-      pmEntry.pendingValue += o.final_total;
+      pendingPaymentValue = roundCurrency(pendingPaymentValue + o.final_total);
+      pmEntry.pendingValue = roundCurrency(pmEntry.pendingValue + o.final_total);
     } else if (o.payment_status === 'Refunded' || o.payment_status === 'Partially Refunded') {
-      refundedValue += o.final_total;
+      refundedValue = roundCurrency(refundedValue + o.final_total);
     }
 
-    // Track orders count per day regardless of payment status
     const day = o.created_at.slice(0, 10);
     const dayBucket = revenueByDateMap.get(day) || { date: day, revenue: 0, orders: 0 };
     dayBucket.orders += 1;
@@ -98,17 +104,16 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
     paymentMethodCounts.set(o.payment_method, pmEntry);
   }
 
-  // Product & Category Sales from actual order_items in non-cancelled orders
-  const itemRows = db
-    .prepare(
-      `SELECT oi.product_id, oi.product_name_snapshot, oi.quantity, oi.item_subtotal,
-              p.category_slug, o.payment_status
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       LEFT JOIN products p ON p.id = oi.product_id
-       WHERE o.created_at >= ? AND o.created_at <= ? AND o.order_status != 'Cancelled'`
-    )
-    .all(startIso, endIso);
+  const itemRows = await db.all(
+    `SELECT oi.product_id, oi.product_name_snapshot, oi.quantity, oi.item_subtotal,
+            p.category_slug, o.payment_status
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id
+     LEFT JOIN products p ON p.id = oi.product_id
+     WHERE o.created_at >= ? AND o.created_at <= ? AND o.order_status != 'Cancelled'`,
+    startIso,
+    endIso
+  );
 
   const productSalesMap = new Map();
   const categorySalesMap = new Map();
@@ -122,8 +127,10 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
       paidRevenue: 0,
     };
     pBucket.unitsSold += r.quantity;
-    pBucket.grossValue += r.item_subtotal;
-    if (r.payment_status === 'Paid') pBucket.paidRevenue += r.item_subtotal;
+    pBucket.grossValue = roundCurrency(pBucket.grossValue + r.item_subtotal);
+    if (r.payment_status === 'Paid') {
+      pBucket.paidRevenue = roundCurrency(pBucket.paidRevenue + r.item_subtotal);
+    }
     productSalesMap.set(r.product_id, pBucket);
 
     const catSlug = r.category_slug || 'uncategorized';
@@ -134,8 +141,10 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
       paidRevenue: 0,
     };
     cBucket.unitsSold += r.quantity;
-    cBucket.grossValue += r.item_subtotal;
-    if (r.payment_status === 'Paid') cBucket.paidRevenue += r.item_subtotal;
+    cBucket.grossValue = roundCurrency(cBucket.grossValue + r.item_subtotal);
+    if (r.payment_status === 'Paid') {
+      cBucket.paidRevenue = roundCurrency(cBucket.paidRevenue + r.item_subtotal);
+    }
     categorySalesMap.set(catSlug, cBucket);
   }
 
@@ -163,16 +172,13 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
     (p) => p.stock_quantity <= 0 || p.availability_status === 'out_of_stock'
   ).length;
 
-  // Customer metrics
   const newCustomersCount = allCustomers.filter(
     (c) => c.created_at >= startIso && c.created_at <= endIso
   ).length;
 
-  const customerOrderCounts = db
-    .prepare(
-      "SELECT customer_id, COUNT(*) AS cnt FROM orders WHERE customer_id IS NOT NULL AND order_status != 'Cancelled' GROUP BY customer_id"
-    )
-    .all();
+  const customerOrderCounts = await db.all(
+    "SELECT customer_id, COUNT(*) AS cnt FROM orders WHERE customer_id IS NOT NULL AND order_status != 'Cancelled' GROUP BY customer_id"
+  );
   const returningCustomers = customerOrderCounts.filter((c) => c.cnt > 1).length;
   const totalOrderingCustomers = customerOrderCounts.length;
   const totalNonCancelledOrders = customerOrderCounts.reduce((s, c) => s + c.cnt, 0);
@@ -184,7 +190,7 @@ export function getAdminAnalytics(db, { range = '30d', dateFrom = '', dateTo = '
     overview: {
       totalRevenue: paidRevenue,
       paidOrderCount,
-      averageOrderValue: paidOrderCount > 0 ? Math.round(paidRevenue / paidOrderCount) : 0,
+      averageOrderValue: paidOrderCount > 0 ? roundCurrency(paidRevenue / paidOrderCount) : 0,
       pendingPaymentValue,
       cancelledValue,
       refundedValue,

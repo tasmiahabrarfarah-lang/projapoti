@@ -15,7 +15,7 @@ const ALLOWED_TRANSITIONS = {
   Cancelled: [],
 };
 
-export function listAdminOrders(db, query = {}) {
+export async function listAdminOrders(db, query = {}) {
   const {
     q = '',
     orderStatus = 'all',
@@ -53,7 +53,7 @@ export function listAdminOrders(db, query = {}) {
   }
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  let rows = db.prepare(`SELECT * FROM orders ${where}`).all(...params);
+  let rows = await db.all(`SELECT * FROM orders ${where}`, ...params);
 
   if (q.trim()) {
     const needle = q.trim().toLowerCase();
@@ -85,53 +85,54 @@ export function listAdminOrders(db, query = {}) {
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
   const safePage = Math.max(1, Math.min(totalPages, Number(page) || 1));
   const start = (safePage - 1) * safeLimit;
+  const sliced = rows.slice(start, start + safeLimit);
+  const orders = await Promise.all(sliced.map((r) => mapOrderRow(db, r)));
 
   return {
-    orders: rows.slice(start, start + safeLimit).map((r) => mapOrderRow(db, r)),
+    orders,
     total,
     page: safePage,
     totalPages,
   };
 }
 
-export function getAdminOrderByNumber(db, orderNumber) {
-  const row = db.prepare('SELECT * FROM orders WHERE order_number = ?').get(orderNumber);
+export async function getAdminOrderByNumber(db, orderNumber) {
+  const row = await db.get('SELECT * FROM orders WHERE order_number = ?', orderNumber);
   if (!row) throw new HttpError(404, 'Order not found.');
   return mapOrderRow(db, row);
 }
 
-function restoreOrderStockOnce(db, admin, order, reasonNote, now) {
-  const alreadyRestored = db
-    .prepare(
-      "SELECT 1 FROM inventory_transactions WHERE order_id = ? AND transaction_type = 'order_cancellation_restock' LIMIT 1"
-    )
-    .get(order.id);
+async function restoreOrderStockOnce(tx, admin, order, reasonNote, now) {
+  const alreadyRestored = await tx.get(
+    "SELECT 1 AS ok FROM inventory_transactions WHERE order_id = ? AND transaction_type = 'order_cancellation_restock' LIMIT 1",
+    order.id
+  );
   if (alreadyRestored) return false;
 
-  const restoreStock = db.prepare(
-    `UPDATE products
-     SET stock_quantity = stock_quantity + ?,
-         sales_count = MAX(0, sales_count - ?),
-         availability_status = CASE
-           WHEN stock_quantity + ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
-           ELSE 'in_stock'
-         END,
-         updated_at = ?
-     WHERE id = ?`
-  );
-  const getStockNow = db.prepare('SELECT stock_quantity FROM products WHERE id = ?');
-  const logInventory = db.prepare(
-    `INSERT INTO inventory_transactions (
-      id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
-      transaction_type, reason, admin_id, admin_email, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_cancellation_restock', ?, ?, ?, ?)`
-  );
-
   for (const item of order.items) {
-    restoreStock.run(item.quantity, item.quantity, item.quantity, now, item.productId);
-    const postRow = getStockNow.get(item.productId);
+    await tx.run(
+      `UPDATE products
+       SET stock_quantity = stock_quantity + ?,
+           sales_count = MAX(0, sales_count - ?),
+           availability_status = CASE
+             WHEN stock_quantity + ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
+             ELSE 'in_stock'
+           END,
+           updated_at = ?
+       WHERE id = ?`,
+      item.quantity,
+      item.quantity,
+      item.quantity,
+      now,
+      item.productId
+    );
+    const postRow = await tx.get('SELECT stock_quantity FROM products WHERE id = ?', item.productId);
     const newQty = postRow ? postRow.stock_quantity : item.quantity;
-    logInventory.run(
+    await tx.run(
+      `INSERT INTO inventory_transactions (
+        id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
+        transaction_type, reason, admin_id, admin_email, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_cancellation_restock', ?, ?, ?, ?)`,
       `inv_${crypto.randomUUID()}`,
       item.productId,
       order.id,
@@ -149,7 +150,7 @@ function restoreOrderStockOnce(db, admin, order, reasonNote, now) {
 }
 
 export async function updateAdminOrderStatus(db, admin, orderNumber, payload) {
-  const order = getAdminOrderByNumber(db, orderNumber);
+  const order = await getAdminOrderByNumber(db, orderNumber);
   const nextStatus = typeof payload.orderStatus === 'string' ? payload.orderStatus : '';
   if (!ORDER_STATUSES.includes(nextStatus)) {
     throw new HttpError(400, 'Invalid order status.');
@@ -171,7 +172,6 @@ export async function updateAdminOrderStatus(db, admin, orderNumber, payload) {
       ? payload.note.trim().slice(0, 300)
       : `Order moved from ${order.orderStatus} to ${nextStatus}.`;
 
-  // For Cash on Delivery orders, optionally confirm cash collection when marking Delivered
   let nextPaymentStatus = order.paymentStatus;
   if (
     order.paymentMethod === 'cod' &&
@@ -183,42 +183,51 @@ export async function updateAdminOrderStatus(db, admin, orderNumber, payload) {
 
   const now = new Date().toISOString();
 
-  db.exec('BEGIN IMMEDIATE;');
-  try {
+  await db.transaction(async (tx) => {
     if (nextStatus === 'Cancelled') {
-      db.prepare(
+      await tx.run(
         `UPDATE orders
          SET order_status = 'Cancelled', cancellation_reason = ?, cancelled_at = ?, updated_at = ?
-         WHERE id = ?`
-      ).run(note, now, now, order.id);
+         WHERE id = ?`,
+        note,
+        now,
+        now,
+        order.id
+      );
 
-      restoreOrderStockOnce(
-        db,
+      await restoreOrderStockOnce(
+        tx,
         admin,
         order,
         `Order ${order.orderNumber} cancelled by admin`,
         now
       );
     } else {
-      db.prepare(
+      await tx.run(
         `UPDATE orders
          SET order_status = ?, payment_status = ?, updated_at = ?
-         WHERE id = ?`
-      ).run(nextStatus, nextPaymentStatus, now, order.id);
+         WHERE id = ?`,
+        nextStatus,
+        nextPaymentStatus,
+        now,
+        order.id
+      );
 
       if (nextPaymentStatus === 'Paid' && order.paymentMethod === 'cod' && order.paymentStatus !== 'Paid') {
-        db.prepare(
+        await tx.run(
           `UPDATE payments
            SET payment_status = 'Paid', completed_at = ?, provider_transaction_ref = ?
-           WHERE order_id = ? AND payment_provider = 'cod'`
-        ).run(now, `COD-COLLECTED-${order.orderNumber}`, order.id);
+           WHERE order_id = ? AND payment_provider = 'cod'`,
+          now,
+          `COD-COLLECTED-${order.orderNumber}`,
+          order.id
+        );
       }
     }
 
-    db.prepare(
+    await tx.run(
       `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       `osh_${crypto.randomUUID()}`,
       order.id,
       nextStatus,
@@ -228,7 +237,7 @@ export async function updateAdminOrderStatus(db, admin, orderNumber, payload) {
       now
     );
 
-    logAdminAction(db, {
+    await logAdminAction(tx, {
       admin,
       actionType: 'order_status_updated',
       affectedEntity: 'order',
@@ -236,19 +245,14 @@ export async function updateAdminOrderStatus(db, admin, orderNumber, payload) {
       previousValue: { orderStatus: order.orderStatus, paymentStatus: order.paymentStatus },
       newValue: { orderStatus: nextStatus, paymentStatus: nextPaymentStatus, note },
     });
+  });
 
-    db.exec('COMMIT;');
-  } catch (err) {
-    db.exec('ROLLBACK;');
-    throw err;
-  }
-
-  const updated = getAdminOrderByNumber(db, orderNumber);
+  const updated = await getAdminOrderByNumber(db, orderNumber);
 
   const eventMap = {
-    Confirmed: 'order_confirmed',
-    Shipped: 'order_shipped',
-    Delivered: 'order_delivered',
+    Confirmed: 'status_updated',
+    Shipped: 'status_updated',
+    Delivered: 'status_updated',
     Cancelled: 'order_cancelled',
   };
   let emailNotification = { delivered: false, reason: 'NO_EMAIL_TRIGGER' };

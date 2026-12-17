@@ -65,14 +65,14 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
   },
   {
     id: 'col-6',
-    slug: 'gifts-under-500',
-    title: 'Gifts Under ৳500',
+    slug: 'gifts-under-15',
+    title: 'Gifts Under $15',
     subtitle: 'Sweet tokens of affection without stretching your budget',
     description:
       'Stickers, washi tape sets, bookmarks, and fragrant tea tins that make effortless little surprises.',
     image: '/images/cat-gifts.svg',
-    tag: 'Under ৳500',
-    targetUrl: '/collections/gifts-under-500',
+    tag: 'Under $15',
+    targetUrl: '/collections/gifts-under-15',
     theme: 'gold',
   },
 ];

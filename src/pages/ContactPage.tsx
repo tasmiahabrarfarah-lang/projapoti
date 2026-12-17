@@ -23,9 +23,9 @@ export const ContactPage: React.FC = () => {
   const businessInfo = storefront?.businessInfo;
 
   usePageSeo({
-    title: 'Contact Us — Projapoti (প্রজাপতি)',
+    title: 'Contact Us — Projapoti',
     description:
-      'Get in touch with Projapoti in Dhaka for Japanese stationery restocks, custom gift bundles, and order support.',
+      'Get in touch with Projapoti in Washington, D.C. for Japanese stationery restocks, custom gift bundles, and order support.',
     canonicalPath: '/contact',
   });
 
@@ -111,7 +111,7 @@ export const ContactPage: React.FC = () => {
           <h1 className="page-hero__title">Contact Projapoti</h1>
           <p className="page-hero__desc">
             Questions about stationery restocks, gift wrapping, or an existing order? Reach out to
-            our Dhaka studio team anytime.
+            our Washington, D.C. studio team anytime.
           </p>
         </div>
       </section>
@@ -123,7 +123,7 @@ export const ContactPage: React.FC = () => {
             <aside className="contact-info-panel">
               <h2>Direct Channels</h2>
               <p className="contact-info-panel__intro">
-                Connect with our Dhaka boutique team through your preferred channel.
+                Connect with our Washington, D.C. boutique team through your preferred channel.
               </p>
 
               <div className="contact-cards">

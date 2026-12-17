@@ -77,7 +77,7 @@ export const ProductSpecs: React.FC<ProductSpecsProps> = ({ product }) => {
           <div className="product-delivery-item">
             <Truck size={18} aria-hidden="true" />
             <div>
-              <strong>Bangladesh Nationwide Delivery</strong>
+              <strong>US Nationwide Shipping</strong>
               <p>{SITE_CONFIG.delivery.summary} {SITE_CONFIG.delivery.dhakaNote}</p>
             </div>
           </div>

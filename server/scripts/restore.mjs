@@ -23,7 +23,14 @@ export function restoreBackup({
     throw new Error('Specify --from <backup-directory>');
   }
   const resolvedBackup = path.resolve(projectRoot, backupDir);
+  const srcTursoJson = path.join(resolvedBackup, 'turso-snapshot.json');
   const srcDb = path.join(resolvedBackup, 'projapoti.db');
+
+  if (!fs.existsSync(srcDb) && fs.existsSync(srcTursoJson)) {
+    throw new Error(
+      `Found Turso JSON snapshot at ${srcTursoJson}. For Turso production databases, use Turso point-in-time recovery (turso db recover) or replay the verified snapshot intentionally.`
+    );
+  }
   if (!fs.existsSync(srcDb)) {
     throw new Error(`No projapoti.db found inside ${resolvedBackup}`);
   }

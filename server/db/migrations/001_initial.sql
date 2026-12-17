@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS customer_addresses (
   area TEXT NOT NULL,
   street_address TEXT NOT NULL,
   postal_code TEXT,
-  country_code TEXT NOT NULL DEFAULT 'BD',
+  country_code TEXT NOT NULL DEFAULT 'US',
   is_default INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

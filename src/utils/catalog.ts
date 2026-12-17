@@ -11,7 +11,7 @@ export type SortOption =
 
 export type AvailabilityFilter = 'all' | 'in_stock' | 'out_of_stock';
 
-export type PricePresetKey = 'all' | 'under-300' | '300-500' | '500-1000' | 'over-1000' | 'custom';
+export type PricePresetKey = 'all' | 'under-10' | '10-20' | '20-35' | 'over-35' | 'custom';
 
 export interface CatalogFilterCriteria {
   searchQuery?: string;
@@ -219,14 +219,14 @@ export function getSearchSuggestions(
 
 export function getPricePresetBounds(preset: PricePresetKey): { min?: number; max?: number } {
   switch (preset) {
-    case 'under-300':
-      return { max: 300 };
-    case '300-500':
-      return { min: 300, max: 500 };
-    case '500-1000':
-      return { min: 500, max: 1000 };
-    case 'over-1000':
-      return { min: 1001 };
+    case 'under-10':
+      return { max: 10 };
+    case '10-20':
+      return { min: 10, max: 20 };
+    case '20-35':
+      return { min: 20, max: 35 };
+    case 'over-35':
+      return { min: 36 };
     default:
       return {};
   }
@@ -234,9 +234,9 @@ export function getPricePresetBounds(preset: PricePresetKey): { min?: number; ma
 
 export function detectPricePreset(minPrice: string, maxPrice: string): PricePresetKey {
   if (!minPrice && !maxPrice) return 'all';
-  if (!minPrice && maxPrice === '300') return 'under-300';
-  if (minPrice === '300' && maxPrice === '500') return '300-500';
-  if (minPrice === '500' && maxPrice === '1000') return '500-1000';
-  if (minPrice === '1001' && !maxPrice) return 'over-1000';
+  if (!minPrice && maxPrice === '10') return 'under-10';
+  if (minPrice === '10' && maxPrice === '20') return '10-20';
+  if (minPrice === '20' && maxPrice === '35') return '20-35';
+  if (minPrice === '36' && !maxPrice) return 'over-35';
   return 'custom';
 }

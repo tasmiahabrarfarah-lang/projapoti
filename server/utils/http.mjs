@@ -34,13 +34,14 @@ export function serializeSessionCookie(
   maxAgeSeconds,
   cookieName = SERVER_CONFIG.sessionCookieName
 ) {
+  const sameSite = SERVER_CONFIG.isProduction && SERVER_CONFIG.crossOriginCookies ? 'None' : 'Lax';
   const parts = [
     `${cookieName}=${encodeURIComponent(value)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
   ];
-  if (SERVER_CONFIG.isProduction) {
+  if (SERVER_CONFIG.isProduction || sameSite === 'None') {
     parts.push('Secure');
   }
   if (typeof maxAgeSeconds === 'number') {

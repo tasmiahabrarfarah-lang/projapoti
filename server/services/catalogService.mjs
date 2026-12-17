@@ -94,16 +94,14 @@ export function mapProductRow(row) {
   };
 }
 
-export function listCategories(db, { includeInactive = false } = {}) {
+export async function listCategories(db, { includeInactive = false } = {}) {
   const where = includeInactive ? '' : 'WHERE is_active = 1';
-  const rows = db
-    .prepare(
-      `SELECT id, slug, name, bengali_tag, description, image, accent_tint, item_count_label, parent_category_id, sort_order, is_active
-       FROM categories
-       ${where}
-       ORDER BY sort_order ASC, name ASC`
-    )
-    .all();
+  const rows = await db.all(
+    `SELECT id, slug, name, bengali_tag, description, image, accent_tint, item_count_label, parent_category_id, sort_order, is_active
+     FROM categories
+     ${where}
+     ORDER BY sort_order ASC, name ASC`
+  );
 
   const parents = rows.filter((r) => !r.parent_category_id);
   const childrenByParent = new Map();
@@ -137,16 +135,14 @@ export function listCategories(db, { includeInactive = false } = {}) {
   }));
 }
 
-export function listCollections(db, { includeInactive = false } = {}) {
+export async function listCollections(db, { includeInactive = false } = {}) {
   const where = includeInactive ? '' : 'WHERE is_active = 1';
-  const rows = db
-    .prepare(
-      `SELECT id, slug, title, subtitle, description, image, tag, target_url, theme, sort_order, is_active
-       FROM collections
-       ${where}
-       ORDER BY sort_order ASC`
-    )
-    .all();
+  const rows = await db.all(
+    `SELECT id, slug, title, subtitle, description, image, tag, target_url, theme, sort_order, is_active
+     FROM collections
+     ${where}
+     ORDER BY sort_order ASC`
+  );
 
   return rows.map((r) => ({
     id: r.id,
@@ -163,7 +159,7 @@ export function listCollections(db, { includeInactive = false } = {}) {
   }));
 }
 
-export function listProducts(db, filters = {}) {
+export async function listProducts(db, filters = {}) {
   const clauses = ['is_active = 1', 'COALESCE(is_archived, 0) = 0'];
   const params = [];
 
@@ -197,7 +193,7 @@ export function listProducts(db, filters = {}) {
   if (filters.trending === true) clauses.push('is_trending = 1');
 
   const sql = `SELECT * FROM products WHERE ${clauses.join(' AND ')} ORDER BY popularity_score DESC, created_at DESC`;
-  let products = db.prepare(sql).all(...params).map(mapProductRow);
+  let products = (await db.all(sql, ...params)).map(mapProductRow);
 
   if (filters.collection && filters.collection !== 'all') {
     products = products.filter((p) => p.collectionSlugs.includes(filters.collection));
@@ -228,20 +224,18 @@ export function listProducts(db, filters = {}) {
   return products;
 }
 
-export function getProductBySlugFromDb(db, slug) {
-  const row = db
-    .prepare(
-      'SELECT * FROM products WHERE slug = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0'
-    )
-    .get(slug);
+export async function getProductBySlugFromDb(db, slug) {
+  const row = await db.get(
+    'SELECT * FROM products WHERE slug = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0',
+    slug
+  );
   return mapProductRow(row);
 }
 
-export function getProductByIdFromDb(db, id) {
-  const row = db
-    .prepare(
-      'SELECT * FROM products WHERE id = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0'
-    )
-    .get(id);
+export async function getProductByIdFromDb(db, id) {
+  const row = await db.get(
+    'SELECT * FROM products WHERE id = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0',
+    id
+  );
   return mapProductRow(row);
 }

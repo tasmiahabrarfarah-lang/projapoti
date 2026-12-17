@@ -15,8 +15,8 @@ export const AdminDeliverySection: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
-  const [zoneType, setZoneType] = useState<'inside_dhaka' | 'suburban_dhaka' | 'outside_dhaka' | 'custom'>('custom');
-  const [deliveryCharge, setDeliveryCharge] = useState('70');
+  const [zoneType, setZoneType] = useState<'local_metro' | 'us_standard' | 'us_express' | 'custom'>('custom');
+  const [deliveryCharge, setDeliveryCharge] = useState('5.99');
   const [estimatedRange, setEstimatedRange] = useState('');
   const [conditions, setConditions] = useState('');
   const [sortOrder, setSortOrder] = useState('0');
@@ -43,7 +43,7 @@ export const AdminDeliverySection: React.FC = () => {
     setName('');
     setSlug('');
     setZoneType('custom');
-    setDeliveryCharge('70');
+    setDeliveryCharge('5.99');
     setEstimatedRange('');
     setConditions('');
     setSortOrder(String(zones.length + 1));
@@ -124,7 +124,7 @@ export const AdminDeliverySection: React.FC = () => {
           <div>
             <h2>Delivery Zones & Charges ({zones.length})</h2>
             <p className="text-xs text-muted">
-              Configure Inside Dhaka, Outside Dhaka, and custom delivery regions with live BDT fees.
+              Configure Washington, D.C. metro, US standard/express, and custom delivery regions with live USD fees.
             </p>
           </div>
           <Button size="sm" onClick={openCreate}>
@@ -144,7 +144,7 @@ export const AdminDeliverySection: React.FC = () => {
                 <tr>
                   <th>Zone Name</th>
                   <th>Type</th>
-                  <th>Charge (BDT)</th>
+                  <th>Charge (USD)</th>
                   <th>Estimated Timeframe</th>
                   <th>Conditions</th>
                   <th>Status</th>
@@ -229,24 +229,25 @@ export const AdminDeliverySection: React.FC = () => {
                   onChange={(e) =>
                     setZoneType(
                       e.target.value as
-                        | 'inside_dhaka'
-                        | 'suburban_dhaka'
-                        | 'outside_dhaka'
+                        | 'local_metro'
+                        | 'us_standard'
+                        | 'us_express'
                         | 'custom'
                     )
                   }
                 >
-                  <option value="inside_dhaka">Inside Dhaka</option>
-                  <option value="suburban_dhaka">Suburban Dhaka</option>
-                  <option value="outside_dhaka">Outside Dhaka</option>
+                  <option value="local_metro">Washington DMV Local</option>
+                  <option value="us_standard">US Standard</option>
+                  <option value="us_express">US Express</option>
                   <option value="custom">Custom</option>
                 </select>
               </label>
               <label className="form-field">
-                <span>Delivery Charge (৳ BDT) *</span>
+                <span>Delivery Charge ($ USD) *</span>
                 <input
                   type="number"
                   min={0}
+                  step="0.01"
                   value={deliveryCharge}
                   onChange={(e) => setDeliveryCharge(e.target.value)}
                   required

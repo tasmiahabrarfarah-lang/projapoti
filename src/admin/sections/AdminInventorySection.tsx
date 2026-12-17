@@ -284,7 +284,7 @@ export const AdminInventorySection: React.FC = () => {
                 movements.map((m) => (
                   <tr key={m.id}>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {new Date(m.createdAt).toLocaleString('en-BD', {
+                      {new Date(m.createdAt).toLocaleString('en-US', {
                         dateStyle: 'short',
                         timeStyle: 'short',
                       })}
@@ -393,7 +393,7 @@ export const AdminInventorySection: React.FC = () => {
                   className="auth-input"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Dhaka restock shipment arrived"
+                  placeholder="e.g. Washington studio restock shipment arrived"
                   required
                 />
               </div>
