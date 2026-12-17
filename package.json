@@ -12,6 +12,7 @@
     "db:backup": "node server/scripts/backup.mjs",
     "db:restore": "node server/scripts/restore.mjs",
     "admin:create": "node server/scripts/createAdmin.mjs",
+    "admin:check": "node server/scripts/checkAdmin.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint ."

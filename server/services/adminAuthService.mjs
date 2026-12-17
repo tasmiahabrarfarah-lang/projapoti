@@ -140,8 +140,9 @@ export async function loginAdmin(db, payload) {
     throw new HttpError(400, 'Please enter your administrator email and password.');
   }
 
-  const row = await db.get('SELECT * FROM admin_users WHERE email = ?', email);
+  const row = await db.get('SELECT * FROM admin_users WHERE LOWER(email) = ?', email);
   if (!row) {
+    console.warn(`[admin-login] FAILED: no admin with that email (db driver: ${db.driver || 'sqlite'})`);
     throw new HttpError(401, 'Invalid administrator credentials.', 'INVALID_CREDENTIALS');
   }
   if (row.status !== 'active') {
@@ -150,6 +151,7 @@ export async function loginAdmin(db, payload) {
 
   const valid = await verifyPassword(password, row.password_hash);
   if (!valid) {
+    console.warn(`[admin-login] FAILED: password mismatch for existing admin (db driver: ${db.driver || 'sqlite'})`);
     throw new HttpError(401, 'Invalid administrator credentials.', 'INVALID_CREDENTIALS');
   }
 
@@ -188,7 +190,7 @@ export async function ensureAdminAccount(
     throw new Error(pwErr);
   }
 
-  const existing = await db.get('SELECT * FROM admin_users WHERE email = ?', cleanEmail);
+  const existing = await db.get('SELECT * FROM admin_users WHERE LOWER(email) = ?', cleanEmail);
   const now = new Date().toISOString();
   const passwordHash = await hashPassword(password);
   const cleanPermissions =

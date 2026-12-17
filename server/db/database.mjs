@@ -156,9 +156,9 @@ class LocalSqliteDatabase {
 
 class TursoPipelineClient {
   constructor({ url, authToken }) {
-    const cleanUrl = url.trim().replace(/\/+$/, '');
+    const cleanUrl = url.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '');
     this.pipelineUrl = `${cleanUrl.replace(/^libsql:\/\//i, 'https://')}/v2/pipeline`;
-    this.authToken = authToken;
+    this.authToken = String(authToken).trim().replace(/^['"]|['"]$/g, '');
     this.driver = 'turso';
   }
 
@@ -293,11 +293,15 @@ class TursoPipelineClient {
 
 export function openDatabase(dbPath) {
   if (!dbPath && SERVER_CONFIG.turso.url && SERVER_CONFIG.turso.authToken) {
+    console.log('[db] Using Turso database');
     return new TursoPipelineClient({
       url: SERVER_CONFIG.turso.url,
       authToken: SERVER_CONFIG.turso.authToken,
     });
   }
+  console.warn(
+    '[db] Using LOCAL SQLite file (TURSO_DATABASE_URL / TURSO_AUTH_TOKEN not both set in this environment)'
+  );
   return new LocalSqliteDatabase(dbPath || SERVER_CONFIG.databasePath);
 }
 

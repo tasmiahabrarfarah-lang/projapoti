@@ -1,0 +1,45 @@
+Environment variable names referenced in repository (values intentionally omitted)
+
+Backend/runtime (Render per PRODUCTION_DEPLOYMENT.md):
+SESSION_SECRET
+TURSO_DATABASE_URL
+TURSO_AUTH_TOKEN
+APP_ORIGIN
+ALLOWED_ORIGINS
+ADMIN_SEED_NAME
+ADMIN_SEED_EMAIL
+ADMIN_SEED_PASSWORD
+
+Additional backend names read by server/config.mjs:
+NODE_ENV
+FORCE_HTTPS
+CROSS_ORIGIN_COOKIES
+PORT
+DATABASE_PATH
+UPLOADS_DIR
+BLOB_READ_WRITE_TOKEN
+COUNTRY_CODE
+CURRENCY_CODE
+CURRENCY_SYMBOL
+SMTP_HOST
+SMTP_PORT
+SMTP_SECURE
+SMTP_USER
+SMTP_PASS
+SMTP_FROM
+STRIPE_SECRET_KEY
+STRIPE_WEBHOOK_SECRET
+RENDER (platform-provided detection flag)
+
+Frontend/build (Vercel per PRODUCTION_DEPLOYMENT.md):
+VITE_API_BASE_URL
+VITE_GA_MEASUREMENT_ID (optional)
+VITE_GSC_VERIFICATION (optional)
+
+Important: this inventory describes names referenced/documented in the repository. The Render and Vercel dashboards were not connected, so their actual configured names could not be inspected. No .env file or secret values are included.
+
+Relevant flow:
+POST /api/admin/auth/login is routed in server/app.mjs to loginAdmin in server/services/adminAuthService.mjs.
+Passwords are hashed and verified with Node crypto.scrypt (format scrypt:<salt>:<hex key>) in server/utils/crypto.mjs.
+Admin creation uses server/scripts/createAdmin.mjs / ensureAdminAccount; admin_users schema is in server/db/migrations/003_admin_cms_inventory.sql.
+The frontend submits through src/admin/AdminLoginPage.tsx -> AdminAuthContext.tsx -> adminAuthApi in src/services/adminApi.ts. API URL resolution uses VITE_API_BASE_URL in src/services/api.ts.
