@@ -58,7 +58,7 @@ function mapOrderItemRow(r) {
   };
 }
 
-function mapOrderRow(db, row) {
+export function mapOrderRow(db, row) {
   if (!row) return null;
   const items = db
     .prepare('SELECT * FROM order_items WHERE order_id = ?')
@@ -401,18 +401,23 @@ export async function placeOrder(db, { customer, payload }) {
     const deductStock = db.prepare(
       `UPDATE products
        SET stock_quantity = stock_quantity - ?,
+           sales_count = sales_count + ?,
            availability_status = CASE
              WHEN stock_quantity - ? <= 0 THEN 'out_of_stock'
-             WHEN stock_quantity - ? <= 5 THEN 'almost_gone'
+             WHEN stock_quantity - ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
              ELSE 'in_stock'
            END,
            updated_at = ?
        WHERE id = ? AND stock_quantity >= ?`
     );
 
+    const getStockAfter = db.prepare('SELECT stock_quantity FROM products WHERE id = ?');
+
     const logInventory = db.prepare(
-      `INSERT INTO inventory_transactions (id, product_id, order_id, quantity_delta, reason, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO inventory_transactions (
+        id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
+        transaction_type, reason, admin_email, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_deduction', ?, 'system', ?)`
     );
 
     for (const line of pricing.lineItems) {
@@ -435,6 +440,7 @@ export async function placeOrder(db, { customer, payload }) {
         line.quantity,
         line.quantity,
         line.quantity,
+        line.quantity,
         now,
         line.product.id,
         line.quantity
@@ -446,11 +452,18 @@ export async function placeOrder(db, { customer, payload }) {
         );
       }
 
+      const postRow = getStockAfter.get(line.product.id);
+      const newQty = postRow ? postRow.stock_quantity : 0;
+      const prevQty = newQty + line.quantity;
+
       logInventory.run(
         `inv_${crypto.randomUUID()}`,
         line.product.id,
         orderId,
+        buildVariationKey(line.selectedVariations),
+        prevQty,
         -line.quantity,
+        newQty,
         `Order ${orderNumber} placed`,
         now
       );
@@ -639,33 +652,49 @@ export async function cancelCustomerOrder(db, { orderNumber, customer, guestToke
        WHERE id = ?`
     ).run(cleanReason, now, now, order.id);
 
-    // Restore reserved stock quantities safely
-    const restoreStock = db.prepare(
-      `UPDATE products
-       SET stock_quantity = stock_quantity + ?,
-           availability_status = CASE
-             WHEN stock_quantity + ? <= 5 THEN 'almost_gone'
-             ELSE 'in_stock'
-           END,
-           updated_at = ?
-       WHERE id = ?`
-    );
+    // Restore reserved stock quantities safely (guarding against duplicate restoration)
+    const alreadyRestored = db
+      .prepare(
+        "SELECT 1 FROM inventory_transactions WHERE order_id = ? AND transaction_type = 'order_cancellation_restock' LIMIT 1"
+      )
+      .get(order.id);
 
-    const logInventory = db.prepare(
-      `INSERT INTO inventory_transactions (id, product_id, order_id, quantity_delta, reason, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    );
-
-    for (const item of order.items) {
-      restoreStock.run(item.quantity, item.quantity, now, item.productId);
-      logInventory.run(
-        `inv_${crypto.randomUUID()}`,
-        item.productId,
-        order.id,
-        item.quantity,
-        `Order ${order.orderNumber} cancelled — stock restored`,
-        now
+    if (!alreadyRestored) {
+      const restoreStock = db.prepare(
+        `UPDATE products
+         SET stock_quantity = stock_quantity + ?,
+             sales_count = MAX(0, sales_count - ?),
+             availability_status = CASE
+               WHEN stock_quantity + ? <= COALESCE(low_stock_threshold, 5) THEN 'almost_gone'
+               ELSE 'in_stock'
+             END,
+             updated_at = ?
+         WHERE id = ?`
       );
+      const getStockNow = db.prepare('SELECT stock_quantity FROM products WHERE id = ?');
+      const logInventory = db.prepare(
+        `INSERT INTO inventory_transactions (
+          id, product_id, order_id, variation_key, previous_quantity, quantity_delta, new_quantity,
+          transaction_type, reason, admin_email, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'order_cancellation_restock', ?, 'customer', ?)`
+      );
+
+      for (const item of order.items) {
+        restoreStock.run(item.quantity, item.quantity, item.quantity, now, item.productId);
+        const postRow = getStockNow.get(item.productId);
+        const newQty = postRow ? postRow.stock_quantity : item.quantity;
+        logInventory.run(
+          `inv_${crypto.randomUUID()}`,
+          item.productId,
+          order.id,
+          buildVariationKey(item.selectedVariations),
+          Math.max(0, newQty - item.quantity),
+          item.quantity,
+          newQty,
+          `Order ${order.orderNumber} cancelled — stock restored`,
+          now
+        );
+      }
     }
 
     const noteSuffix =
@@ -724,11 +753,27 @@ export async function handleGatewayCallback(db, { provider, params }) {
     return mapOrderRow(db, orderRow);
   }
 
+  // Do not mark an already-cancelled order as Paid without surfacing conflict
+  if (orderRow.order_status === 'Cancelled') {
+    throw new HttpError(409, 'Order was already cancelled and cannot accept payment completion.');
+  }
+
   const now = new Date().toISOString();
 
   if (provider === 'bkash') {
     const paymentID = params.paymentID;
     const statusParam = params.status;
+    const storedPayment = db
+      .prepare("SELECT * FROM payments WHERE order_id = ? AND payment_provider = 'bkash' ORDER BY initiated_at DESC LIMIT 1")
+      .get(orderRow.id);
+
+    if (
+      storedPayment?.provider_payment_id &&
+      paymentID &&
+      storedPayment.provider_payment_id !== paymentID
+    ) {
+      throw new HttpError(400, 'bKash payment reference does not match this order.');
+    }
 
     if (statusParam === 'cancel' || statusParam === 'failure') {
       const nextPayStatus = statusParam === 'cancel' ? 'Cancelled' : 'Failed';
@@ -793,6 +838,14 @@ export async function handleGatewayCallback(db, { provider, params }) {
         now,
         orderRow.id
       );
+      db.prepare(
+        `UPDATE payments SET payment_status = 'Failed', provider_response_json = ?, completed_at = ?
+         WHERE order_id = ? AND payment_provider = 'bkash'`
+      ).run(JSON.stringify(verification.rawResponse || {}), now, orderRow.id);
+      db.prepare(
+        `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
+         VALUES (?, ?, ?, 'Failed', 'bKash server verification failed.', 'bkash', ?)`
+      ).run(`osh_${crypto.randomUUID()}`, orderRow.id, orderRow.order_status, now);
     }
     return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
   }
@@ -807,11 +860,30 @@ export async function handleGatewayCallback(db, { provider, params }) {
         now,
         orderRow.id
       );
+      db.prepare(
+        `UPDATE payments SET payment_status = ?, completed_at = ? WHERE order_id = ? AND payment_provider = 'sslcommerz'`
+      ).run(nextStatus, now, orderRow.id);
+      db.prepare(
+        `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
+         VALUES (?, ?, ?, ?, ?, 'sslcommerz', ?)`
+      ).run(
+        `osh_${crypto.randomUUID()}`,
+        orderRow.id,
+        orderRow.order_status,
+        nextStatus,
+        `SSLCommerz payment ${nextStatus.toLowerCase()}.`,
+        now
+      );
       return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
     }
 
     const verification = await verifySslCommerzPayment({ valId });
-    if (verification.verified && verification.amount === orderRow.final_total) {
+    if (
+      verification.verified &&
+      verification.amount === orderRow.final_total &&
+      verification.currency === 'BDT' &&
+      (!verification.orderNumber || verification.orderNumber === orderRow.order_number)
+    ) {
       db.exec('BEGIN;');
       try {
         db.prepare(
@@ -840,6 +912,19 @@ export async function handleGatewayCallback(db, { provider, params }) {
         db.exec('ROLLBACK;');
         throw err;
       }
+    } else {
+      db.prepare(`UPDATE orders SET payment_status = 'Failed', updated_at = ? WHERE id = ?`).run(
+        now,
+        orderRow.id
+      );
+      db.prepare(
+        `UPDATE payments SET payment_status = 'Failed', provider_response_json = ?, completed_at = ?
+         WHERE order_id = ? AND payment_provider = 'sslcommerz'`
+      ).run(JSON.stringify(verification.rawResponse || {}), now, orderRow.id);
+      db.prepare(
+        `INSERT INTO order_status_history (id, order_id, order_status, payment_status, note, actor, created_at)
+         VALUES (?, ?, ?, 'Failed', 'SSLCommerz server verification failed.', 'sslcommerz', ?)`
+      ).run(`osh_${crypto.randomUUID()}`, orderRow.id, orderRow.order_status, now);
     }
     return mapOrderRow(db, db.prepare('SELECT * FROM orders WHERE id = ?').get(orderRow.id));
   }

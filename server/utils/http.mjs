@@ -29,9 +29,13 @@ export function parseCookies(req) {
   return cookies;
 }
 
-export function serializeSessionCookie(value, maxAgeSeconds) {
+export function serializeSessionCookie(
+  value,
+  maxAgeSeconds,
+  cookieName = SERVER_CONFIG.sessionCookieName
+) {
   const parts = [
-    `${SERVER_CONFIG.sessionCookieName}=${encodeURIComponent(value)}`,
+    `${cookieName}=${encodeURIComponent(value)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
@@ -101,21 +105,34 @@ export async function readFormOrJsonBody(req, maxBytes = 256 * 1024) {
   });
 }
 
+export function buildSecurityHeaders({ noStore = false } = {}) {
+  const headers = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  };
+  if (SERVER_CONFIG.isProduction) {
+    headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  }
+  if (noStore) {
+    headers['Cache-Control'] = 'no-store';
+  }
+  return headers;
+}
+
 export function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Cache-Control': 'no-store',
+    ...buildSecurityHeaders({ noStore: true }),
     ...extraHeaders,
   });
   res.end(body);
 }
 
 /**
- * Simple in-memory sliding window rate limiter for sensitive auth endpoints.
+ * Sliding window rate limiter with periodic key pruning for sensitive endpoints.
  */
 export function createRateLimiter({ windowMs, maxRequests }) {
   const hits = new Map();
@@ -123,6 +140,15 @@ export function createRateLimiter({ windowMs, maxRequests }) {
   return function checkRateLimit(key) {
     const now = Date.now();
     const cutoff = now - windowMs;
+
+    if (hits.size > 2000) {
+      for (const [entryKey, list] of hits.entries()) {
+        if (!list.some((ts) => ts > cutoff)) {
+          hits.delete(entryKey);
+        }
+      }
+    }
+
     const timestamps = (hits.get(key) || []).filter((ts) => ts > cutoff);
     if (timestamps.length >= maxRequests) {
       throw new HttpError(

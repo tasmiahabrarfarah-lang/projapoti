@@ -1,29 +1,93 @@
-import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CatalogProvider } from './context/CatalogContext';
 import { StorefrontUIProvider } from './context/StorefrontUIContext';
 import { Layout } from './components/Layout';
-import { AboutPage } from './pages/AboutPage';
-import { AccountPage } from './pages/AccountPage';
-import { CartPage } from './pages/CartPage';
-import { CategoryPage } from './pages/CategoryPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { CollectionPage } from './pages/CollectionPage';
-import { ContactPage } from './pages/ContactPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { AdminAuthProvider } from './context/AdminAuthContext';
 import { HomePage } from './pages/HomePage';
-import { InfoPage } from './pages/InfoPage';
-import { LoginPage } from './pages/LoginPage';
-import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
-import { OrderDetailPage } from './pages/OrderDetailPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ShopPage } from './pages/ShopPage';
-import { SpotlightPage } from './pages/SpotlightPage';
-import { WishlistPage } from './pages/WishlistPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { CategoryPage } from './pages/CategoryPage';
+import { CollectionPage } from './pages/CollectionPage';
 import { ButterflyMark } from './components/BrandLogo';
 import { Button } from './components/Button';
+import { RouteSeoDefaults } from './utils/seo';
+import { initAnalyticsAndVerification, trackPageView } from './utils/analytics';
+
+// Lazy-loaded admin workspace & secondary customer pages for smaller initial homepage bundle
+const AdminDashboardPage = lazy(() =>
+  import('./admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminLoginPage = lazy(() =>
+  import('./admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminResetPasswordPage = lazy(() =>
+  import('./admin/AdminResetPasswordPage').then((m) => ({ default: m.AdminResetPasswordPage }))
+);
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const InfoPage = lazy(() => import('./pages/InfoPage').then((m) => ({ default: m.InfoPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const OrderConfirmationPage = lazy(() =>
+  import('./pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage }))
+);
+const OrderDetailPage = lazy(() =>
+  import('./pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage }))
+);
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
+const SpotlightPage = lazy(() =>
+  import('./pages/SpotlightPage').then((m) => ({ default: m.SpotlightPage }))
+);
+const WishlistPage = lazy(() =>
+  import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div
+    style={{
+      minHeight: '45vh',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '0.75rem',
+      color: 'var(--color-slate-500)',
+    }}
+    role="status"
+    aria-live="polite"
+  >
+    <ButterflyMark size={36} />
+    <span>Loading Projapoti...</span>
+  </div>
+);
+
+const AnalyticsTracker: React.FC = () => {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    initAnalyticsAndVerification();
+  }, []);
+  useEffect(() => {
+    trackPageView(`${pathname}${search}`);
+  }, [pathname, search]);
+  return null;
+};
 
 const NotFoundPage: React.FC = () => (
   <section className="section">
@@ -50,40 +114,58 @@ const NotFoundPage: React.FC = () => (
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
+      <RouteSeoDefaults />
+      <AnalyticsTracker />
       <CatalogProvider>
-        <StorefrontUIProvider>
-          <Layout>
+        <AdminAuthProvider>
+          <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/product/:slug" element={<ProductDetailPage />} />
-              <Route path="/category/:slug" element={<CategoryPage />} />
-              <Route path="/collections/:slug" element={<CollectionPage />} />
-              <Route path="/new-arrivals" element={<SpotlightPage mode="new-arrivals" />} />
-              <Route path="/bestsellers" element={<SpotlightPage mode="bestsellers" />} />
-              <Route path="/trending" element={<SpotlightPage mode="trending" />} />
-              <Route path="/featured" element={<SpotlightPage mode="featured" />} />
-              <Route path="/wishlist" element={<WishlistPage />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/checkout-preview" element={<Navigate to="/checkout" replace />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
               <Route
-                path="/order-confirmation/:orderNumber"
-                element={<OrderConfirmationPage />}
+                path="*"
+                element={
+                  <StorefrontUIProvider>
+                    <Layout>
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <Routes>
+                          <Route path="/" element={<HomePage />} />
+                          <Route path="/shop" element={<ShopPage />} />
+                          <Route path="/product/:slug" element={<ProductDetailPage />} />
+                          <Route path="/category/:slug" element={<CategoryPage />} />
+                          <Route path="/collections/:slug" element={<CollectionPage />} />
+                          <Route path="/new-arrivals" element={<SpotlightPage mode="new-arrivals" />} />
+                          <Route path="/bestsellers" element={<SpotlightPage mode="bestsellers" />} />
+                          <Route path="/trending" element={<SpotlightPage mode="trending" />} />
+                          <Route path="/featured" element={<SpotlightPage mode="featured" />} />
+                          <Route path="/wishlist" element={<WishlistPage />} />
+                          <Route path="/cart" element={<CartPage />} />
+                          <Route path="/checkout" element={<CheckoutPage />} />
+                          <Route path="/checkout-preview" element={<Navigate to="/checkout" replace />} />
+                          <Route
+                            path="/order-confirmation/:orderNumber"
+                            element={<OrderConfirmationPage />}
+                          />
+                          <Route path="/orders/:orderNumber" element={<OrderDetailPage />} />
+                          <Route path="/register" element={<RegisterPage />} />
+                          <Route path="/login" element={<LoginPage />} />
+                          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                          <Route path="/reset-password" element={<ResetPasswordPage />} />
+                          <Route path="/account" element={<AccountPage />} />
+                          <Route path="/about" element={<AboutPage />} />
+                          <Route path="/contact" element={<ContactPage />} />
+                          <Route path="/info/:topic" element={<InfoPage />} />
+                          <Route path="*" element={<NotFoundPage />} />
+                        </Routes>
+                      </Suspense>
+                    </Layout>
+                  </StorefrontUIProvider>
+                }
               />
-              <Route path="/orders/:orderNumber" element={<OrderDetailPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/account" element={<AccountPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/info/:topic" element={<InfoPage />} />
-              <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Layout>
-        </StorefrontUIProvider>
+          </Suspense>
+        </AdminAuthProvider>
       </CatalogProvider>
     </BrowserRouter>
   );

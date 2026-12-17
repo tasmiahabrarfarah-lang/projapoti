@@ -1,12 +1,23 @@
 import React from 'react';
 import { BookOpen, Gift, Heart, MapPin, Sparkles } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { useCatalog } from '../context/CatalogContext';
+import { usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
 import './Pages.css';
 
 export const AboutPage: React.FC = () => {
+  const { storefront } = useCatalog();
+  const city = storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city;
+
+  usePageSeo({
+    title: 'Our Story — Projapoti (প্রজাপতি)',
+    description:
+      'Born in Dhaka from a love for Japanese stationery, cozy manga & books, collectibles, jewellery, tea, and thoughtful gifting.',
+    canonicalPath: '/about',
+  });
   return (
     <div className="page-container">
       {/* Header Banner */}
@@ -143,17 +154,16 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Editable Founder Note Placeholder */}
+      {/* Brand Promise Note */}
       <section className="section">
         <div className="container">
           <div className="about-note-box">
-            <span className="about-note-box__label">Founder&apos;s Note · Editable Placeholder</span>
-            <h2>A Personal Note from Our Studio</h2>
+            <span className="about-note-box__label">From Our {city} Studio</span>
+            <h2>Carefully Packed, Never Mass-Produced</h2>
             <p>
-              [Placeholder Content: Share the story behind starting Projapoti in Dhaka, what
-              inspired your love for stationery and books, and your personal promise to every
-              customer. This section is intentionally kept as an editable placeholder so the store
-              owner can add authentic personal details before launch.]
+              Every notebook, manga volume, charm bracelet, and tea tin at Projapoti is selected
+              in small batches with attention to paper quality, tactile details, and gift-ready
+              presentation—brought together for collectors and stationery lovers across Bangladesh.
             </p>
             <div className="about-note-box__actions">
               <Button to="/shop" variant="primary">

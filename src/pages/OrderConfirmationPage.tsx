@@ -11,6 +11,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { OrderRecord, ordersApi } from '../services/api';
 import { formatSelectedVariations } from '../utils/cart';
+import { trackPurchase } from '../utils/analytics';
 import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ButterflyMark } from '../components/BrandLogo';
@@ -43,6 +44,16 @@ export const OrderConfirmationPage: React.FC = () => {
   const [order, setOrder] = useState<OrderRecord | null>(state?.order ?? null);
   const [loading, setLoading] = useState(!state?.order);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (order) {
+      trackPurchase({
+        orderNumber: order.orderNumber,
+        finalTotal: order.finalTotal,
+        deliveryCharge: order.deliveryCharge,
+      });
+    }
+  }, [order]);
 
   useEffect(() => {
     if (state?.order || !orderNumber) {

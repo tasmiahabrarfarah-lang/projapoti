@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { useCatalog } from '../context/CatalogContext';
+import { communityApi } from '../services/api';
+import { usePageSeo } from '../utils/seo';
 import { ButterflyMark } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
@@ -16,6 +19,16 @@ interface FormValues {
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 export const ContactPage: React.FC = () => {
+  const { storefront } = useCatalog();
+  const businessInfo = storefront?.businessInfo;
+
+  usePageSeo({
+    title: 'Contact Us — Projapoti (প্রজাপতি)',
+    description:
+      'Get in touch with Projapoti in Dhaka for Japanese stationery restocks, custom gift bundles, and order support.',
+    canonicalPath: '/contact',
+  });
+
   const [values, setValues] = useState<FormValues>({
     name: '',
     email: '',
@@ -23,17 +36,28 @@ export const ContactPage: React.FC = () => {
     message: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submittedData, setSubmittedData] = useState<FormValues | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedData, setSubmittedData] = useState<{
+    name: string;
+    subject: string;
+    message: string;
+  } | null>(null);
+
+  const contactEmail = businessInfo?.contactEmail || SITE_CONFIG.contact.email;
+  const contactPhone = businessInfo?.contactPhone || SITE_CONFIG.contact.whatsapp;
+  const contactCity = businessInfo?.businessAddress || SITE_CONFIG.contact.city;
+  const studioHours = businessInfo?.studioHours || SITE_CONFIG.contact.studioHours;
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
-    if (!values.name.trim()) next.name = 'Please enter your name.';
+    if (values.name.trim().length < 2) next.name = 'Please enter your name.';
     if (!values.email.trim()) {
       next.email = 'Please enter your email address.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
       next.email = 'Please provide a valid email address.';
     }
-    if (!values.subject.trim()) next.subject = 'Please add a short subject.';
+    if (values.subject.trim().length < 2) next.subject = 'Please add a short subject.';
     if (values.message.trim().length < 10) {
       next.message = 'Please write a message of at least 10 characters.';
     }
@@ -45,18 +69,35 @@ export const ContactPage: React.FC = () => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
+    if (submitError) setSubmitError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
+
     setErrors({});
-    setSubmittedData(values);
-    setValues({ name: '', email: '', subject: '', message: '' });
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const res = await communityApi.submitContactMessage(values);
+      setSubmittedData({
+        name: res.name,
+        subject: res.subject,
+        message: res.message,
+      });
+      setValues({ name: '', email: '', subject: '', message: '' });
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Unable to submit your inquiry right now.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -69,9 +110,8 @@ export const ContactPage: React.FC = () => {
           </span>
           <h1 className="page-hero__title">Contact Projapoti</h1>
           <p className="page-hero__desc">
-            Questions about stationery restocks, gift wrapping, or upcoming collections? Reach out
-            anytime — contact placeholders below can be updated in{' '}
-            <code>src/config/site.ts</code>.
+            Questions about stationery restocks, gift wrapping, or an existing order? Reach out to
+            our Dhaka studio team anytime.
           </p>
         </div>
       </section>
@@ -92,8 +132,10 @@ export const ContactPage: React.FC = () => {
                     <Mail size={18} />
                   </span>
                   <div>
-                    <span className="contact-info-card__label">Business Email (Placeholder)</span>
-                    <p className="contact-info-card__value">{SITE_CONFIG.contact.email}</p>
+                    <span className="contact-info-card__label">Customer Care Email</span>
+                    <a href={`mailto:${contactEmail}`} className="contact-info-card__link">
+                      {contactEmail}
+                    </a>
                   </div>
                 </div>
 
@@ -102,8 +144,8 @@ export const ContactPage: React.FC = () => {
                     <MessageCircle size={18} />
                   </span>
                   <div>
-                    <span className="contact-info-card__label">WhatsApp (Placeholder)</span>
-                    <p className="contact-info-card__value">{SITE_CONFIG.contact.whatsapp}</p>
+                    <span className="contact-info-card__label">WhatsApp &amp; Phone</span>
+                    <p className="contact-info-card__value">{contactPhone}</p>
                   </div>
                 </div>
 
@@ -147,9 +189,9 @@ export const ContactPage: React.FC = () => {
                   </span>
                   <div>
                     <span className="contact-info-card__label">Location &amp; Hours</span>
-                    <p className="contact-info-card__value">{SITE_CONFIG.contact.city}</p>
+                    <p className="contact-info-card__value">{contactCity}</p>
                     <p className="contact-info-card__sub">
-                      <Clock size={12} aria-hidden="true" /> {SITE_CONFIG.contact.studioHours}
+                      <Clock size={12} aria-hidden="true" /> {studioHours}
                     </p>
                   </div>
                 </div>
@@ -160,29 +202,30 @@ export const ContactPage: React.FC = () => {
             <div className="contact-form-card">
               <h2>Send a Note</h2>
               <p className="contact-form-card__sub">
-                Fill out the form below to test frontend validation. No backend delivery service is
-                connected yet in Milestone 1.
+                Leave your message below and our team will follow up via email.
               </p>
 
               {submittedData ? (
                 <div className="contact-success" role="status" aria-live="polite">
                   <CheckCircle2 size={28} className="contact-success__icon" aria-hidden="true" />
-                  <h3>Form Validated (Preview Only)</h3>
+                  <h3>Message Received</h3>
                   <p>
-                    Thank you, <strong>{submittedData.name}</strong>! Your message on &ldquo;
-                    {submittedData.subject}&rdquo; passed frontend validation.
+                    Thank you, <strong>{submittedData.name}</strong>! Your note regarding &ldquo;
+                    {submittedData.subject}&rdquo; has been saved.
                   </p>
-                  <p className="contact-success__disclaimer">
-                    <strong>Important:</strong> No backend email service is connected in Milestone 1,
-                    so this message has not been delivered. Please use the email or social channels
-                    once live details are added.
-                  </p>
+                  <p className="contact-success__disclaimer">{submittedData.message}</p>
                   <Button variant="secondary" onClick={() => setSubmittedData(null)}>
                     Write Another Message
                   </Button>
                 </div>
               ) : (
                 <form className="contact-form" onSubmit={handleSubmit} noValidate>
+                  {submitError && (
+                    <p className="contact-error" role="alert">
+                      {submitError}
+                    </p>
+                  )}
+
                   <div className="contact-form__row">
                     <div className="contact-field">
                       <label htmlFor="contact-name">Your Name</label>
@@ -220,7 +263,7 @@ export const ContactPage: React.FC = () => {
                       type="text"
                       value={values.subject}
                       onChange={(e) => handleChange('subject', e.target.value)}
-                      placeholder="Stationery inquiry, gift bundle, or feedback..."
+                      placeholder="Stationery inquiry, gift bundle, or order question..."
                       className={errors.subject ? 'has-error' : ''}
                       aria-invalid={Boolean(errors.subject)}
                     />
@@ -241,8 +284,8 @@ export const ContactPage: React.FC = () => {
                     {errors.message && <span className="contact-error">{errors.message}</span>}
                   </div>
 
-                  <Button type="submit" variant="primary" size="lg">
-                    Validate &amp; Preview Message
+                  <Button type="submit" variant="primary" size="lg" disabled={submitting}>
+                    {submitting ? 'Sending Message...' : 'Send Message'}
                   </Button>
                 </form>
               )}

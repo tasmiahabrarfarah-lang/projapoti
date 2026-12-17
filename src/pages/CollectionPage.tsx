@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
+import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
 import { CatalogExplorer } from '../components/CatalogExplorer';
@@ -12,6 +13,25 @@ export const CollectionPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { products, collections, getCollectionBySlug, isLoading, error, reloadCatalog } =
     useCatalog();
+  const collection = slug ? getCollectionBySlug(slug) : undefined;
+
+  usePageSeo(
+    collection
+      ? {
+          title: `${collection.title} — Projapoti (প্রজাপতি)`,
+          description: collection.description,
+          canonicalPath: `/collections/${collection.slug}`,
+          image: collection.image,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: collection.title,
+            description: collection.description,
+            url: resolveAbsoluteUrl(`/collections/${collection.slug}`),
+          },
+        }
+      : null
+  );
 
   if (isLoading || error) {
     return (
@@ -20,8 +40,6 @@ export const CollectionPage: React.FC = () => {
       </div>
     );
   }
-
-  const collection = slug ? getCollectionBySlug(slug) : undefined;
 
   if (!collection) {
     return (

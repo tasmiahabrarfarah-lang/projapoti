@@ -26,14 +26,22 @@ if (!sessionSecret) {
 export const SERVER_CONFIG = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
+  forceHttps: process.env.FORCE_HTTPS === 'true',
   port: Number(process.env.PORT || 4000),
   appOrigin: process.env.APP_ORIGIN || 'http://localhost:5173',
   databasePath: path.resolve(
     projectRoot,
     process.env.DATABASE_PATH || './data/projapoti.db'
   ),
+  uploadsDir: path.resolve(projectRoot, process.env.UPLOADS_DIR || './uploads'),
   sessionSecret,
   sessionCookieName: 'projapoti_session',
+  adminSessionCookieName: 'projapoti_admin_session',
+  adminSeed: {
+    email: process.env.ADMIN_SEED_EMAIL || '',
+    password: process.env.ADMIN_SEED_PASSWORD || '',
+    fullName: process.env.ADMIN_SEED_NAME || 'Projapoti Owner',
+  },
   countryCode: process.env.COUNTRY_CODE || 'BD',
   currencyCode: process.env.CURRENCY_CODE || 'BDT',
   currencySymbol: process.env.CURRENCY_SYMBOL || '৳',

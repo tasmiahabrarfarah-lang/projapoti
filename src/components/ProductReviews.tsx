@@ -68,8 +68,8 @@ export const ProductReviews: React.FC<ProductReviewsProps> = ({ product }) => {
             <div className="reviews-empty-card">
               <h3>No sample reviews added for this item yet</h3>
               <p>
-                Verified customer ratings, written experiences, and review photos will appear here
-                once the backend review system is connected in a future milestone.
+                Verified customer ratings and written experiences will appear here once public
+                review publishing is enabled by the store owner.
               </p>
             </div>
           ) : (
@@ -108,8 +108,8 @@ export const ProductReviews: React.FC<ProductReviewsProps> = ({ product }) => {
           {demoSubmitted ? (
             <div className="review-demo-success" role="status">
               <p>
-                <strong>Preview validated!</strong> Your review interface check passed. Real review
-                publishing &amp; photo uploads will be enabled in a future milestone.
+                <strong>Preview validated!</strong> This review preview passed form checks (not
+                published publicly — sample demonstration mode).
               </p>
               <Button variant="secondary" size="sm" onClick={() => setDemoSubmitted(false)}>
                 Reset Demo Form

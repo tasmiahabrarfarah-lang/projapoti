@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Mail } from 'lucide-react';
+import { communityApi } from '../services/api';
 import { Button } from './Button';
 import './NewsletterForm.css';
 
 export const NewsletterForm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ email: string; message: string } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
 
@@ -24,27 +26,33 @@ export const NewsletterForm: React.FC = () => {
     }
 
     setError(null);
-    setSubmittedEmail(trimmed);
-    setEmail('');
+    setSubmitting(true);
+    try {
+      const res = await communityApi.subscribeNewsletter(trimmed);
+      setResult({ email: res.email, message: res.message });
+      setEmail('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save subscription right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (submittedEmail) {
+  if (result) {
     return (
       <div className="newsletter-success" role="status" aria-live="polite">
         <CheckCircle2 size={22} className="newsletter-success__icon" aria-hidden="true" />
         <div>
           <p className="newsletter-success__title">
-            Thank you for joining the preview list, <strong>{submittedEmail}</strong>!
+            Thank you for joining, <strong>{result.email}</strong>!
           </p>
-          <p className="newsletter-success__note">
-            Preview interaction only: no backend mailing list is connected in Milestone 1, so your email has not been stored on a server.
-          </p>
+          <p className="newsletter-success__note">{result.message}</p>
           <button
             type="button"
             className="newsletter-success__reset"
-            onClick={() => setSubmittedEmail(null)}
+            onClick={() => setResult(null)}
           >
-            Try another email
+            Subscribe another email
           </button>
         </div>
       </div>
@@ -73,8 +81,8 @@ export const NewsletterForm: React.FC = () => {
             aria-describedby={error ? 'newsletter-error' : 'newsletter-hint'}
           />
         </div>
-        <Button type="submit" variant="primary" size="lg">
-          Subscribe
+        <Button type="submit" variant="primary" size="lg" disabled={submitting}>
+          {submitting ? 'Subscribing...' : 'Subscribe'}
         </Button>
       </div>
       {error ? (
@@ -83,7 +91,7 @@ export const NewsletterForm: React.FC = () => {
         </p>
       ) : (
         <p id="newsletter-hint" className="newsletter-form__hint">
-          Frontend validation preview — mailing list storage will be connected in a future milestone.
+          Receive gentle updates on new stationery arrivals, restocks, and curated collections.
         </p>
       )}
     </form>

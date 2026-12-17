@@ -46,6 +46,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'de
             src={product.image}
             alt={product.name}
             loading="lazy"
+            decoding="async"
             className="product-card__img"
           />
         </Link>

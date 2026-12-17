@@ -17,6 +17,60 @@ export interface ProductVariationOption {
   value: string;
   available?: boolean;
   swatch?: string;
+  sku?: string;
+  stock?: number;
+  price?: number;
+  image?: string;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  text: string;
+  linkUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PromotionalBanner {
+  id: string;
+  heading: string;
+  description: string;
+  imageUrl: string;
+  linkUrl: string;
+  displayOrder: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+}
+
+export interface HeroSettings {
+  headline: string;
+  supportingText: string;
+  imageUrl: string;
+  buttonText: string;
+  buttonLink: string;
+  isActive: boolean;
+}
+
+export interface StoreBusinessInfo {
+  storeName: string;
+  bengaliName: string;
+  logoUrl: string;
+  contactEmail: string;
+  contactPhone: string;
+  businessAddress: string;
+  currencyCode: string;
+  currencySymbol: string;
+  studioHours: string;
+  aboutTagline: string;
+}
+
+export interface StorefrontCmsConfig {
+  announcements: AnnouncementItem[];
+  banners: PromotionalBanner[];
+  hero: HeroSettings;
+  businessInfo: StoreBusinessInfo;
+  featuredCollections: string[];
 }
 
 export interface ProductVariation {
@@ -60,6 +114,7 @@ export interface ProductSpecifications {
 
 export interface Product {
   id: string;
+  sku?: string;
   name: string;
   slug: string;
   shortDescription: string;
@@ -73,8 +128,15 @@ export interface Product {
   price: number;
   originalPrice?: number;
   discountPercentage?: number;
+  rawPrice?: number;
+  rawOriginalPrice?: number;
+  discountType?: 'percentage' | 'fixed';
+  discountStartAt?: string;
+  discountEndAt?: string;
   stockQuantity: number;
+  lowStockThreshold?: number;
   availabilityStatus: AvailabilityStatus;
+  rawAvailabilityStatus?: AvailabilityStatus;
   colors: ProductColor[];
   variations?: ProductVariation[];
   tags: string[];
@@ -83,6 +145,8 @@ export interface Product {
   isNewArrival: boolean;
   isFeatured: boolean;
   isTrending: boolean;
+  isActive?: boolean;
+  isArchived?: boolean;
   collectionSlugs: string[];
   popularityScore: number;
   salesCount: number;
@@ -90,6 +154,7 @@ export interface Product {
   importantInfo?: string;
   sampleReviews?: ProductReview[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Subcategory {

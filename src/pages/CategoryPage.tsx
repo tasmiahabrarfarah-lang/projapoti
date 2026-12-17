@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
+import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
 import { CatalogExplorer } from '../components/CatalogExplorer';
@@ -11,6 +12,25 @@ import './Pages.css';
 export const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { products, categories, getCategoryBySlug, isLoading, error, reloadCatalog } = useCatalog();
+  const category = slug ? getCategoryBySlug(slug) : undefined;
+
+  usePageSeo(
+    category
+      ? {
+          title: `${category.name} — Projapoti (প্রজাপতি)`,
+          description: category.description,
+          canonicalPath: `/category/${category.slug}`,
+          image: category.image,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: category.name,
+            description: category.description,
+            url: resolveAbsoluteUrl(`/category/${category.slug}`),
+          },
+        }
+      : null
+  );
 
   if (isLoading || error) {
     return (
@@ -19,8 +39,6 @@ export const CategoryPage: React.FC = () => {
       </div>
     );
   }
-
-  const category = slug ? getCategoryBySlug(slug) : undefined;
 
   if (!category) {
     return (

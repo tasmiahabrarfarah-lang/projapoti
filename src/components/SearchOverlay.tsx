@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { getSearchSuggestions, POPULAR_SEARCH_TERMS } from '../utils/catalog';
+import { trackSearch } from '../utils/analytics';
 import { formatPrice } from '../utils/format';
 import { ButterflyMark } from './BrandLogo';
 import './SearchOverlay.css';
@@ -42,6 +43,7 @@ export const SearchOverlay: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (trimmed) trackSearch(trimmed);
     closeSearch();
     navigate(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : '/shop');
   };

@@ -1,11 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { catalogApi } from '../services/api';
-import { Category, CuratedCollection, Product, Subcategory } from '../types/catalog';
+import {
+  Category,
+  CuratedCollection,
+  Product,
+  StorefrontCmsConfig,
+  Subcategory,
+} from '../types/catalog';
 
 interface CatalogContextValue {
   products: Product[];
   categories: Category[];
   collections: CuratedCollection[];
+  storefront: StorefrontCmsConfig | null;
   isLoading: boolean;
   error: string | null;
   reloadCatalog: () => Promise<void>;
@@ -22,6 +29,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<CuratedCollection[]>([]);
+  const [storefront, setStorefront] = useState<StorefrontCmsConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,14 +37,16 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsLoading(true);
     setError(null);
     try {
-      const [catRes, colRes, prodRes] = await Promise.all([
+      const [catRes, colRes, prodRes, cmsRes] = await Promise.all([
         catalogApi.getCategories(),
         catalogApi.getCollections(),
         catalogApi.getProducts(),
+        catalogApi.getStorefrontConfig().catch(() => null),
       ]);
       setCategories(catRes.categories);
       setCollections(colRes.collections);
       setProducts(prodRes.products);
+      if (cmsRes) setStorefront(cmsRes);
     } catch (err) {
       const message =
         err instanceof Error
@@ -85,6 +95,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       products,
       categories,
       collections,
+      storefront,
       isLoading,
       error,
       reloadCatalog: loadCatalog,
@@ -98,6 +109,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       products,
       categories,
       collections,
+      storefront,
       isLoading,
       error,
       loadCatalog,

@@ -5,7 +5,9 @@ import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { SelectedVariations } from '../types/catalog';
 import { getAvailabilityInfo } from '../utils/catalog';
+import { trackViewItem } from '../utils/analytics';
 import { formatPrice, getDiscountPercentage } from '../utils/format';
+import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ButterflyMark } from '../components/BrandLogo';
 import { Button } from '../components/Button';
@@ -44,10 +46,87 @@ export const ProductDetailPage: React.FC = () => {
   const [quantity, setQuantity] = useState<number>(1);
   const [qtyNotice, setQtyNotice] = useState<string | null>(null);
 
+  const categoryObj = product ? getCategoryBySlug(product.categorySlug) : undefined;
+  const availabilitySchemaUrl =
+    product && product.availabilityStatus === 'out_of_stock'
+      ? 'https://schema.org/OutOfStock'
+      : product && product.availabilityStatus === 'coming_soon'
+        ? 'https://schema.org/PreOrder'
+        : 'https://schema.org/InStock';
+
+  usePageSeo(
+    product
+      ? {
+          title: `${product.name} — Projapoti (প্রজাপতি)`,
+          description: product.shortDescription || product.fullDescription.slice(0, 155),
+          canonicalPath: `/product/${product.slug}`,
+          image: product.image,
+          type: 'product',
+          jsonLd: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: product.name,
+              sku: product.sku || product.id,
+              description: product.shortDescription || product.fullDescription,
+              image: product.images.map((img) => resolveAbsoluteUrl(img)),
+              brand: {
+                '@type': 'Brand',
+                name: product.brand,
+              },
+              category: categoryObj?.name || product.categorySlug,
+              offers: {
+                '@type': 'Offer',
+                url: resolveAbsoluteUrl(`/product/${product.slug}`),
+                priceCurrency: 'BDT',
+                price: product.price,
+                availability: availabilitySchemaUrl,
+                itemCondition: 'https://schema.org/NewCondition',
+              },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Home',
+                  item: resolveAbsoluteUrl('/'),
+                },
+                ...(categoryObj
+                  ? [
+                      {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: categoryObj.name,
+                        item: resolveAbsoluteUrl(`/category/${categoryObj.slug}`),
+                      },
+                    ]
+                  : []),
+                {
+                  '@type': 'ListItem',
+                  position: categoryObj ? 3 : 2,
+                  name: product.name,
+                  item: resolveAbsoluteUrl(`/product/${product.slug}`),
+                },
+              ],
+            },
+          ],
+        }
+      : null
+  );
+
   // Reset state & record recently viewed when product changes
   useEffect(() => {
     if (!product) return;
     recordProductView(product.id);
+    trackViewItem({
+      id: product.id,
+      name: product.name,
+      category: product.categorySlug,
+      price: product.price,
+    });
     setQuantity(1);
     setMissingVariations([]);
     setQtyNotice(null);

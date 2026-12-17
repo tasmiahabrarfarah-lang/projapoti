@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { SITE_CONFIG } from '../config/site';
+import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CatalogStatusState } from '../components/CatalogStatusState';
@@ -14,79 +15,159 @@ import { SectionHeading } from '../components/SectionHeading';
 import './HomePage.css';
 
 export const HomePage: React.FC = () => {
-  const { products, categories, collections, isLoading, error, reloadCatalog } = useCatalog();
+  const { products, categories, collections, storefront, isLoading, error, reloadCatalog } =
+    useCatalog();
   const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 6);
   const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 4);
   const trendingProducts = products.filter((p) => p.isTrending).slice(0, 4);
 
+  const hero = storefront?.hero ?? {
+    headline: 'Little Things, Magical Moments.',
+    supportingText:
+      'Discover beautiful stationery, beloved characters, lovely reads, and little treasures that make everyday life more special.',
+    imageUrl: '/images/hero-illustration.jpg',
+    buttonText: 'Explore the Collection',
+    buttonLink: '/shop',
+    isActive: true,
+  };
+
+  usePageSeo({
+    title: 'Projapoti (প্রজাপতি) — Japanese Stationery, Books, Manga & Gifts in Bangladesh',
+    description:
+      hero.supportingText ||
+      'Discover beautiful Japanese stationery, manga, books, cute collectibles, jewellery, tea, and gifts in Dhaka, Bangladesh.',
+    canonicalPath: '/',
+    image: hero.imageUrl || '/images/hero-illustration.jpg',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: storefront?.businessInfo?.storeName || 'Projapoti',
+        alternateName: 'প্রজাপতি',
+        url: resolveAbsoluteUrl('/'),
+        logo: resolveAbsoluteUrl('/favicon.svg'),
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Dhaka',
+          addressCountry: 'BD',
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Projapoti (প্রজাপতি)',
+        url: resolveAbsoluteUrl('/'),
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${resolveAbsoluteUrl('/shop')}?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  });
+
+  const activeBanners = storefront?.banners ?? [];
+  const homepageCollections =
+    storefront?.featuredCollections && storefront.featuredCollections.length > 0
+      ? collections.filter((c) => storefront.featuredCollections.includes(c.slug))
+      : collections;
+
   return (
     <div className="home-page">
       {/* C. HERO SECTION */}
-      <section className="hero" aria-label="Welcome to Projapoti">
-        <div className="hero__backdrop">
-          <img
-            src="/images/hero-illustration.jpg"
-            alt=""
-            className="hero__bg-img"
-            aria-hidden="true"
-          />
-          <div className="hero__gradient-scrim" aria-hidden="true" />
-        </div>
-
-        <div className="container hero__container">
-          <div className="hero__content animate-fade-up">
-            <div className="hero__eyebrow">
-              <ButterflyMark size={22} />
-              <span>
-                {SITE_CONFIG.brand.name}{' '}
-                <span className="bengali-accent" lang="bn">
-                  ({SITE_CONFIG.brand.bengaliName})
-                </span>{' '}
-                · {SITE_CONFIG.contact.city}
-              </span>
-            </div>
-
-            <h1 className="hero__title">Little Things, Magical Moments.</h1>
-
-            <p className="hero__subtitle">
-              Discover beautiful stationery, beloved characters, lovely reads, and little treasures
-              that make everyday life more special.
-            </p>
-
-            <div className="hero__actions">
-              <Button to="/shop" variant="primary" size="lg">
-                <span>Explore the Collection</span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </Button>
-              <Button to="/about" variant="outline" size="lg">
-                <span>Our Story</span>
-              </Button>
-            </div>
-
-            <div className="hero__highlights" aria-label="Boutique highlights">
-              <span>
-                <GoldSparkle size={12} /> Curated Japanese &amp; Korean Finds
-              </span>
-              <span>
-                <GoldSparkle size={12} /> Thoughtful Gift Wrapping
-              </span>
-              <span>
-                <GoldSparkle size={12} /> Nationwide Delivery
-              </span>
-            </div>
+      {hero.isActive && (
+        <section className="hero" aria-label="Welcome to Projapoti">
+          <div className="hero__backdrop">
+            <img
+              src={hero.imageUrl || '/images/hero-illustration.jpg'}
+              alt=""
+              className="hero__bg-img"
+              fetchPriority="high"
+              decoding="async"
+              aria-hidden="true"
+            />
+            <div className="hero__gradient-scrim" aria-hidden="true" />
           </div>
 
-          {/* Floating butterfly & crest ornament on wider screens */}
-          <div className="hero__ornament" aria-hidden="true">
-            <div className="hero__floating-butterfly hero__floating-butterfly--one">
-              <ButterflyMark size={48} />
+          <div className="container hero__container">
+            <div className="hero__content animate-fade-up">
+              <div className="hero__eyebrow">
+                <ButterflyMark size={22} />
+                <span>
+                  {storefront?.businessInfo?.storeName || SITE_CONFIG.brand.name}{' '}
+                  <span className="bengali-accent" lang="bn">
+                    ({storefront?.businessInfo?.bengaliName || SITE_CONFIG.brand.bengaliName})
+                  </span>{' '}
+                  · {storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city}
+                </span>
+              </div>
+
+              <h1 className="hero__title">{hero.headline}</h1>
+
+              <p className="hero__subtitle">{hero.supportingText}</p>
+
+              <div className="hero__actions">
+                <Button to={hero.buttonLink || '/shop'} variant="primary" size="lg">
+                  <span>{hero.buttonText || 'Explore the Collection'}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Button>
+                <Button to="/about" variant="outline" size="lg">
+                  <span>Our Story</span>
+                </Button>
+              </div>
+
+              <div className="hero__highlights" aria-label="Boutique highlights">
+                <span>
+                  <GoldSparkle size={12} /> Curated Japanese &amp; Korean Finds
+                </span>
+                <span>
+                  <GoldSparkle size={12} /> Thoughtful Gift Wrapping
+                </span>
+                <span>
+                  <GoldSparkle size={12} /> Nationwide Delivery
+                </span>
+              </div>
             </div>
-            <div className="hero__floating-butterfly hero__floating-butterfly--two">
-              <ButterflyMark size={30} />
+
+            {/* Floating butterfly & crest ornament on wider screens */}
+            <div className="hero__ornament" aria-hidden="true">
+              <div className="hero__floating-butterfly hero__floating-butterfly--one">
+                <ButterflyMark size={48} />
+              </div>
+              <div className="hero__floating-butterfly hero__floating-butterfly--two">
+                <ButterflyMark size={30} />
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* PROMOTIONAL BANNERS (when configured in Admin) */}
+      {activeBanners.length > 0 && (
+        <section className="section promo-banners-section" aria-label="Promotional highlights">
+          <div className="container">
+            <div className="promo-banners-grid">
+              {activeBanners.map((banner) => (
+                <article key={banner.id} className="promo-banner-card">
+                  <img
+                    src={banner.imageUrl}
+                    alt={banner.heading}
+                    className="promo-banner-card__img"
+                    loading="lazy"
+                  />
+                  <div className="promo-banner-card__body">
+                    <h2>{banner.heading}</h2>
+                    {banner.description && <p>{banner.description}</p>}
+                    <Button to={banner.linkUrl || '/shop'} variant="secondary" size="sm">
+                      Explore <ArrowRight size={14} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* D. SHOP BY CATEGORY */}
       <section className="section" aria-labelledby="categories-heading">
@@ -194,7 +275,7 @@ export const HomePage: React.FC = () => {
           />
 
           <div className="collections-grid" id="collections-heading">
-            {collections.map((collection) => (
+            {homepageCollections.map((collection) => (
               <CollectionCard key={collection.id} collection={collection} />
             ))}
           </div>

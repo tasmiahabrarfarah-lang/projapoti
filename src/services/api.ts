@@ -1,4 +1,10 @@
-import { Category, CuratedCollection, Product, SelectedVariations } from '../types/catalog';
+import {
+  Category,
+  CuratedCollection,
+  Product,
+  SelectedVariations,
+  StorefrontCmsConfig,
+} from '../types/catalog';
 
 export interface CustomerProfile {
   id: string;
@@ -234,6 +240,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const catalogApi = {
+  getStorefrontConfig: () => apiRequest<StorefrontCmsConfig>('/api/catalog/storefront'),
   getCategories: () => apiRequest<{ categories: Category[] }>('/api/catalog/categories'),
   getCollections: () => apiRequest<{ collections: CuratedCollection[] }>('/api/catalog/collections'),
   getProducts: () => apiRequest<{ products: Product[]; total: number }>('/api/catalog/products'),
@@ -435,6 +442,34 @@ export const ordersApi = {
       order: OrderRecord;
       emailNotification: { delivered: boolean; reason?: string };
     }>(`/api/orders/${encodeURIComponent(orderNumber)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const communityApi = {
+  subscribeNewsletter: (email: string) =>
+    apiRequest<{ email: string; alreadySubscribed: boolean; message: string }>(
+      '/api/newsletter/subscribe',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }
+    ),
+  submitContactMessage: (payload: {
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+  }) =>
+    apiRequest<{
+      id: string;
+      name: string;
+      email: string;
+      subject: string;
+      createdAt: string;
+      message: string;
+    }>('/api/contact', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

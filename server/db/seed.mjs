@@ -76,8 +76,101 @@ export function seedDeliveryZones(db, { force = false } = {}) {
   return { seeded: true, zones: DEFAULT_DELIVERY_ZONES.length };
 }
 
+export const DEFAULT_STORE_SETTINGS = {
+  hero: {
+    headline: 'Little Things, Magical Moments.',
+    supportingText:
+      'Discover beautiful stationery, beloved characters, lovely reads, and little treasures that make everyday life more special.',
+    imageUrl: '/images/hero-illustration.jpg',
+    buttonText: 'Explore the Collection',
+    buttonLink: '/shop',
+    isActive: true,
+  },
+  business_info: {
+    storeName: 'Projapoti',
+    bengaliName: 'প্রজাপতি',
+    logoUrl: '/images/projapoti-crest.png',
+    contactEmail: 'hello@projapoti.example.com',
+    contactPhone: '+880 1700-000000',
+    businessAddress: 'Dhaka, Bangladesh',
+    currencyCode: 'BDT',
+    currencySymbol: '৳',
+    studioHours: 'Saturday – Thursday, 10:00 AM – 8:00 PM (BST)',
+    aboutTagline: 'Magical to explore. Effortless to shop.',
+  },
+  featured_collections: [
+    'japanese-stationery-heaven',
+    'blue-dreams',
+    'pink-paradise',
+    'manga-lovers-corner',
+    'cute-little-things',
+    'gifts-under-500',
+  ],
+};
+
+export const DEFAULT_ANNOUNCEMENTS = [
+  {
+    id: 'ann_1',
+    text: 'Discover our latest arrivals — Japanese stationery, plushies & keepsakes',
+    linkUrl: '/new-arrivals',
+    sortOrder: 1,
+  },
+  {
+    id: 'ann_2',
+    text: 'Little treasures, waiting to be discovered.',
+    linkUrl: '/shop',
+    sortOrder: 2,
+  },
+  {
+    id: 'ann_3',
+    text: 'Nationwide delivery available across Bangladesh.',
+    linkUrl: '/info/shipping',
+    sortOrder: 3,
+  },
+];
+
+export function seedCmsDefaults(db, { force = false } = {}) {
+  const now = new Date().toISOString();
+  const annCount = db.prepare('SELECT COUNT(*) AS count FROM announcements').get().count;
+  if (annCount === 0 || force) {
+    const stmt = db.prepare(`
+      INSERT INTO announcements (id, text, link_url, sort_order, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        text = excluded.text,
+        link_url = excluded.link_url,
+        sort_order = excluded.sort_order,
+        updated_at = excluded.updated_at
+    `);
+    for (const a of DEFAULT_ANNOUNCEMENTS) {
+      stmt.run(a.id, a.text, a.linkUrl, a.sortOrder, now, now);
+    }
+  }
+
+  const checkSetting = db.prepare('SELECT 1 FROM store_settings WHERE key = ?');
+  const upsertSetting = db.prepare(`
+    INSERT INTO store_settings (key, value_json, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET
+      value_json = excluded.value_json,
+      updated_at = excluded.updated_at
+  `);
+
+  for (const [key, val] of Object.entries(DEFAULT_STORE_SETTINGS)) {
+    if (force || !checkSetting.get(key)) {
+      upsertSetting.run(key, JSON.stringify(val), now);
+    }
+  }
+}
+
 export function seedCatalog(db, { force = false } = {}) {
   seedDeliveryZones(db, { force });
+  seedCmsDefaults(db, { force });
+  // Ensure existing seeded products get default SKU if missing
+  db.prepare(
+    "UPDATE products SET sku = UPPER(REPLACE(id, '-', '')) WHERE sku IS NULL OR sku = ''"
+  ).run();
+
   const existingCount = db.prepare('SELECT COUNT(*) AS count FROM products').get().count;
   if (existingCount > 0 && !force) {
     return { seeded: false, products: existingCount };

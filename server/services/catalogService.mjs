@@ -7,11 +7,51 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
+export function computeEffectiveAvailability(stockQuantity, availabilityStatus, lowStockThreshold = 5) {
+  if (availabilityStatus === 'coming_soon') return 'coming_soon';
+  if (availabilityStatus === 'out_of_stock' && stockQuantity > 0) {
+    // Explicit admin unavailability override
+    return 'out_of_stock';
+  }
+  if (stockQuantity <= 0) return 'out_of_stock';
+  if (stockQuantity <= (lowStockThreshold ?? 5)) return 'almost_gone';
+  return 'in_stock';
+}
+
 export function mapProductRow(row) {
   if (!row) return null;
   const images = safeJsonParse(row.images_json, []);
+  const threshold = Number.isFinite(row.low_stock_threshold) ? row.low_stock_threshold : 5;
+  const effectiveAvailability = computeEffectiveAvailability(
+    row.stock_quantity,
+    row.availability_status,
+    threshold
+  );
+
+  // Check if a scheduled discount window is configured and currently outside window
+  const nowMs = Date.now();
+  const startMs = row.discount_start_at ? Date.parse(row.discount_start_at) : null;
+  const endMs = row.discount_end_at ? Date.parse(row.discount_end_at) : null;
+  const discountWindowActive =
+    (!startMs || Number.isNaN(startMs) || nowMs >= startMs) &&
+    (!endMs || Number.isNaN(endMs) || nowMs <= endMs);
+
+  const effectivePrice =
+    !discountWindowActive && row.original_price && row.original_price > row.price
+      ? row.original_price
+      : row.price;
+  const effectiveOriginal =
+    discountWindowActive && row.original_price && row.original_price > row.price
+      ? row.original_price
+      : undefined;
+  const effectiveDiscountPct =
+    effectiveOriginal && effectiveOriginal > effectivePrice
+      ? Math.round(((effectiveOriginal - effectivePrice) / effectiveOriginal) * 100)
+      : undefined;
+
   return {
     id: row.id,
+    sku: row.sku || row.id.toUpperCase(),
     slug: row.slug,
     name: row.name,
     shortDescription: row.short_description,
@@ -21,11 +61,18 @@ export function mapProductRow(row) {
     brand: row.brand,
     images,
     image: images[0] || '/images/cat-stationery.jpg',
-    price: row.price,
-    originalPrice: row.original_price ?? undefined,
-    discountPercentage: row.discount_percentage ?? undefined,
+    price: effectivePrice,
+    originalPrice: effectiveOriginal,
+    discountPercentage: effectiveDiscountPct,
+    rawPrice: row.price,
+    rawOriginalPrice: row.original_price ?? undefined,
+    discountType: row.discount_type ?? undefined,
+    discountStartAt: row.discount_start_at ?? undefined,
+    discountEndAt: row.discount_end_at ?? undefined,
     stockQuantity: row.stock_quantity,
-    availabilityStatus: row.availability_status,
+    lowStockThreshold: threshold,
+    availabilityStatus: effectiveAvailability,
+    rawAvailabilityStatus: row.availability_status,
     colors: safeJsonParse(row.colors_json, []),
     variations: safeJsonParse(row.variations_json, undefined),
     tags: safeJsonParse(row.tags_json, []),
@@ -34,6 +81,8 @@ export function mapProductRow(row) {
     isNewArrival: Boolean(row.is_new_arrival),
     isFeatured: Boolean(row.is_featured),
     isTrending: Boolean(row.is_trending),
+    isActive: Boolean(row.is_active),
+    isArchived: Boolean(row.is_archived),
     collectionSlugs: safeJsonParse(row.collection_slugs_json, []),
     popularityScore: row.popularity_score,
     salesCount: row.sales_count,
@@ -41,15 +90,17 @@ export function mapProductRow(row) {
     importantInfo: row.important_info ?? undefined,
     sampleReviews: safeJsonParse(row.sample_reviews_json, undefined),
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
-export function listCategories(db) {
+export function listCategories(db, { includeInactive = false } = {}) {
+  const where = includeInactive ? '' : 'WHERE is_active = 1';
   const rows = db
     .prepare(
-      `SELECT id, slug, name, bengali_tag, description, image, accent_tint, item_count_label, parent_category_id
+      `SELECT id, slug, name, bengali_tag, description, image, accent_tint, item_count_label, parent_category_id, sort_order, is_active
        FROM categories
-       WHERE is_active = 1
+       ${where}
        ORDER BY sort_order ASC, name ASC`
     )
     .all();
@@ -65,6 +116,8 @@ export function listCategories(db) {
       slug: r.slug,
       name: r.name,
       description: r.description || undefined,
+      sortOrder: r.sort_order,
+      isActive: Boolean(r.is_active),
     });
     childrenByParent.set(r.parent_category_id, list);
   }
@@ -78,16 +131,19 @@ export function listCategories(db) {
     image: p.image,
     accentTint: p.accent_tint,
     itemCountLabel: p.item_count_label,
+    sortOrder: p.sort_order,
+    isActive: Boolean(p.is_active),
     subcategories: childrenByParent.get(p.id) || [],
   }));
 }
 
-export function listCollections(db) {
+export function listCollections(db, { includeInactive = false } = {}) {
+  const where = includeInactive ? '' : 'WHERE is_active = 1';
   const rows = db
     .prepare(
-      `SELECT id, slug, title, subtitle, description, image, tag, target_url, theme
+      `SELECT id, slug, title, subtitle, description, image, tag, target_url, theme, sort_order, is_active
        FROM collections
-       WHERE is_active = 1
+       ${where}
        ORDER BY sort_order ASC`
     )
     .all();
@@ -102,11 +158,13 @@ export function listCollections(db) {
     tag: r.tag,
     targetUrl: r.target_url,
     theme: r.theme,
+    sortOrder: r.sort_order,
+    isActive: Boolean(r.is_active),
   }));
 }
 
 export function listProducts(db, filters = {}) {
-  const clauses = ['is_active = 1'];
+  const clauses = ['is_active = 1', 'COALESCE(is_archived, 0) = 0'];
   const params = [];
 
   if (filters.category && filters.category !== 'all') {
@@ -172,14 +230,18 @@ export function listProducts(db, filters = {}) {
 
 export function getProductBySlugFromDb(db, slug) {
   const row = db
-    .prepare('SELECT * FROM products WHERE slug = ? AND is_active = 1')
+    .prepare(
+      'SELECT * FROM products WHERE slug = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0'
+    )
     .get(slug);
   return mapProductRow(row);
 }
 
 export function getProductByIdFromDb(db, id) {
   const row = db
-    .prepare('SELECT * FROM products WHERE id = ? AND is_active = 1')
+    .prepare(
+      'SELECT * FROM products WHERE id = ? AND is_active = 1 AND COALESCE(is_archived, 0) = 0'
+    )
     .get(id);
   return mapProductRow(row);
 }

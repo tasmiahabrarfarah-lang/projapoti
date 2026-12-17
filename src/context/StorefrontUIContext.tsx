@@ -19,6 +19,7 @@ import {
   sanitizeStoredIds,
 } from '../utils/cart';
 import { readStorageJSON, STORAGE_KEYS, writeStorageJSON } from '../utils/storage';
+import { trackAddToCart, trackAddToWishlist } from '../utils/analytics';
 import { useCatalog } from './CatalogContext';
 
 const MAX_RECENTLY_VIEWED = 8;
@@ -322,6 +323,7 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
           showToast('One little treasure removed from your wishlist.');
           return prev.filter((id) => id !== product.id);
         }
+        trackAddToWishlist({ id: product.id, name: product.name, price: product.price });
         showToast('Saved to your wishlist!');
         return [product.id, ...prev];
       });
@@ -376,6 +378,12 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
             selectedVariations: resolvedVariations,
           });
           setDbCartItems(mapServerCart(res.cart));
+          trackAddToCart({
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            quantity: requestedQty,
+          });
           showToast('Added to your little shopping bag!');
           if (options?.openDrawer) {
             setIsSearchOpen(false);
@@ -432,6 +440,12 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
           ? `Added up to available stock (${product.stockQuantity}) to your shopping bag.`
           : 'Added to your little shopping bag!'
       );
+      trackAddToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        quantity: nextQty - currentQtyInCart,
+      });
 
       if (options?.openDrawer) {
         setIsSearchOpen(false);

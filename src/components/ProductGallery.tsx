@@ -63,6 +63,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images, productN
         <img
           src={activeSrc}
           alt={`${productName} — view ${safeIndex + 1}`}
+          fetchPriority="high"
+          decoding="async"
           className="product-gallery__main-img"
           style={
             isZoomed

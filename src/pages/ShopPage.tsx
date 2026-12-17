@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCatalog } from '../context/CatalogContext';
+import { usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
@@ -8,6 +9,13 @@ import './Pages.css';
 
 export const ShopPage: React.FC = () => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
+
+  usePageSeo({
+    title: 'Shop All Treasures — Projapoti (প্রজাপতি)',
+    description:
+      'Browse Japanese stationery, manga & books, Mofusand collectibles, jewellery, K-beauty, teas, and curated gift sets in BDT.',
+    canonicalPath: '/shop',
+  });
 
   return (
     <div className="page-container">
