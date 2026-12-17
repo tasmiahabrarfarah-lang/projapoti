@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { put } from '@vercel/blob';
 import { SERVER_CONFIG } from '../config.mjs';
 import { HttpError } from '../utils/http.mjs';
 
@@ -37,40 +38,38 @@ const ALLOWED_SIGNATURES = [
 ];
 
 async function uploadBufferToVercelBlob({ storedName, buffer, mime }) {
-  const endpoint = `https://blob.vercel-storage.com/projapoti/${encodeURIComponent(
-    storedName
-  )}?access=public`;
+  try {
+    const blob = await put(`projapoti/${storedName}`, buffer, {
+      access: 'public',
+      token: SERVER_CONFIG.blobToken,
+      contentType: mime,
+      addRandomSuffix: true,
+    });
 
-  const res = await fetch(endpoint, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${SERVER_CONFIG.blobToken}`,
-      'x-api-version': '13',
-      'x-content-type': mime,
-      'x-add-random-suffix': '1',
-      'Content-Type': mime,
-    },
-    body: buffer,
-  });
+    if (!blob || typeof blob.url !== 'string') {
+      throw new HttpError(
+        502,
+        'Vercel Blob did not return an uploaded image URL.',
+        'BLOB_UPLOAD_FAILED'
+      );
+    }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || typeof data.url !== 'string') {
+    return {
+      url: blob.url,
+      filename: storedName,
+      mime,
+      bytes: buffer.length,
+      storage: 'vercel_blob',
+    };
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    const detail = err instanceof Error && err.message ? err.message : 'Unknown storage error.';
     throw new HttpError(
       502,
-      typeof data.error?.message === 'string'
-        ? `Vercel Blob upload failed: ${data.error.message}`
-        : 'Unable to upload image to Vercel Blob storage.',
+      `Vercel Blob upload failed: ${detail}`,
       'BLOB_UPLOAD_FAILED'
     );
   }
-
-  return {
-    url: data.url,
-    filename: storedName,
-    mime,
-    bytes: buffer.length,
-    storage: 'vercel_blob',
-  };
 }
 
 export async function saveUploadedImage({ base64Data, filename = 'image' }) {

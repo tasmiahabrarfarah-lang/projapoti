@@ -64,7 +64,7 @@ export const SERVER_CONFIG = {
     url: (process.env.TURSO_DATABASE_URL || '').trim(),
     authToken: (process.env.TURSO_AUTH_TOKEN || '').trim(),
   },
-  blobToken: (process.env.BLOB_READ_WRITE_TOKEN || '').trim(),
+  blobToken: (process.env.BLOB_READ_WRITE_TOKEN || '').trim().replace(/^["']|["']$/g, ''),
   sessionSecret,
   sessionCookieName: 'projapoti_session',
   adminSessionCookieName: 'projapoti_admin_session',
