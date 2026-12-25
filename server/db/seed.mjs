@@ -87,7 +87,7 @@ export const DEFAULT_STORE_SETTINGS = {
   business_info: {
     storeName: 'Projapoti',
     bengaliName: 'Washington, D.C.',
-    logoUrl: '/images/projapoti-crest.png',
+    logoUrl: '/images/projapoti-logo.png',
     contactEmail: 'hello@projapoti.example.com',
     contactPhone: '+1 (202) 555-0148',
     businessAddress: 'Washington, D.C., USA',

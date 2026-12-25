@@ -44,7 +44,7 @@ export const HomePage: React.FC = () => {
         '@type': 'Organization',
         name: storefront?.businessInfo?.storeName || 'Projapoti',
         url: resolveAbsoluteUrl('/'),
-        logo: resolveAbsoluteUrl('/favicon.svg'),
+        logo: resolveAbsoluteUrl('/images/projapoti-logo.png'),
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Washington',
@@ -123,16 +123,6 @@ export const HomePage: React.FC = () => {
                 <span>
                   <GoldSparkle size={12} /> Nationwide Delivery
                 </span>
-              </div>
-            </div>
-
-            {/* Floating butterfly & crest ornament on wider screens */}
-            <div className="hero__ornament" aria-hidden="true">
-              <div className="hero__floating-butterfly hero__floating-butterfly--one">
-                <ButterflyMark size={48} />
-              </div>
-              <div className="hero__floating-butterfly hero__floating-butterfly--two">
-                <ButterflyMark size={30} />
               </div>
             </div>
           </div>

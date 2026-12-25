@@ -138,35 +138,6 @@
   color: var(--color-gold-500);
 }
 
-.hero__ornament {
-  display: none;
-  position: relative;
-  width: 240px;
-  height: 220px;
-}
-
-@media (min-width: 1024px) {
-  .hero__ornament {
-    display: block;
-  }
-}
-
-.hero__floating-butterfly {
-  position: absolute;
-  animation: floatGentle 5.5s ease-in-out infinite;
-}
-
-.hero__floating-butterfly--one {
-  top: 20px;
-  right: 45px;
-}
-
-.hero__floating-butterfly--two {
-  bottom: 24px;
-  left: 16px;
-  animation-delay: -2.4s;
-}
-
 /* Grids */
 .categories-grid {
   display: grid;
