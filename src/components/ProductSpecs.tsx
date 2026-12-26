@@ -1,6 +1,8 @@
 import React from 'react';
-import { Gift, PackageCheck, Truck } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import { Gift, PackageCheck, RotateCcw, Truck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCatalog } from '../context/CatalogContext';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { Product } from '../types/catalog';
 import './ProductSpecs.css';
 
@@ -28,6 +30,8 @@ const SPEC_LABELS: { key: keyof NonNullable<Product['specifications']>; label: s
 ];
 
 export const ProductSpecs: React.FC<ProductSpecsProps> = ({ product }) => {
+  const { storefront } = useCatalog();
+  const { business, shipping, returns, packaging } = resolveStorefrontInfo(storefront);
   const specs = product.specifications ?? {};
   const visibleSpecs = SPEC_LABELS.filter(({ key }) => Boolean(specs[key]));
 
@@ -68,31 +72,62 @@ export const ProductSpecs: React.FC<ProductSpecsProps> = ({ product }) => {
         )}
       </div>
 
-      {/* Configurable Delivery Information Placeholder */}
+      {/* Centralized Admin-Synced Delivery, Returns & Packaging Card */}
       <section className="product-delivery-card" aria-labelledby="delivery-panel-heading">
         <h2 id="delivery-panel-heading" className="product-delivery-card__title">
-          Delivery &amp; Packaging Information
+          Delivery, Returns &amp; Packaging Information
         </h2>
         <div className="product-delivery-card__grid">
           <div className="product-delivery-item">
             <Truck size={18} aria-hidden="true" />
             <div>
-              <strong>US Nationwide Shipping</strong>
-              <p>{SITE_CONFIG.delivery.summary} {SITE_CONFIG.delivery.dhakaNote}</p>
+              <strong>Processed in {business.businessAddress}</strong>
+              <p>
+                Destinations: {displayOrPlaceholder(shipping.destinations)} · Processing:{' '}
+                {displayOrPlaceholder(shipping.processingTime)}
+              </p>
+              <p>
+                Estimated delivery: {displayOrPlaceholder(shipping.estimatedDeliveryWindow)} ·{' '}
+                <Link to="/info/shipping" style={{ textDecoration: 'underline' }}>
+                  Shipping Policy
+                </Link>
+              </p>
             </div>
           </div>
           <div className="product-delivery-item">
             <PackageCheck size={18} aria-hidden="true" />
             <div>
-              <strong>Checkout Delivery Calculation</strong>
-              <p>{SITE_CONFIG.delivery.feeNotice}</p>
+              <strong>Fees &amp; Tracking</strong>
+              <p>
+                {displayOrPlaceholder(shipping.shippingFeesSummary, 'Calculated at checkout.')}{' '}
+                {shipping.freeShippingThreshold ? `Free shipping: ${shipping.freeShippingThreshold}. ` : ''}
+                {shipping.trackingInfo ? `Tracking: ${shipping.trackingInfo}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="product-delivery-item">
+            <RotateCcw size={18} aria-hidden="true" />
+            <div>
+              <strong>Returns &amp; Refunds</strong>
+              <p>
+                Window: {displayOrPlaceholder(returns.returnWindow)} ·{' '}
+                <Link to="/info/returns" style={{ textDecoration: 'underline' }}>
+                  Return Policy
+                </Link>
+              </p>
             </div>
           </div>
           <div className="product-delivery-item">
             <Gift size={18} aria-hidden="true" />
             <div>
-              <strong>Boutique Protection</strong>
-              <p>{SITE_CONFIG.delivery.wrappingNote}</p>
+              <strong>Packaging &amp; Gifting</strong>
+              <p>
+                {displayOrPlaceholder(
+                  packaging.standardPackagingInfo,
+                  'Details configured in Admin Settings.'
+                )}{' '}
+                {packaging.giftWrappingInfo ? `Gift wrap: ${packaging.giftWrappingInfo}` : ''}
+              </p>
             </div>
           </div>
         </div>

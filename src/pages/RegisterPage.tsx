@@ -49,7 +49,7 @@ export const RegisterPage: React.FC = () => {
     if (phone.trim()) {
       const compact = phone.replace(/[\s\-()]/g, '').trim();
       if (!/^(\+?1)?[2-9]\d{2}[2-9]\d{6}$/.test(compact) && !/^\+\d{7,15}$/.test(compact)) {
-        setError('Please enter a valid US phone number (e.g., (202) 555-0148 or +1 202 555 0148).');
+        setError('Please enter a valid US phone number (e.g., (617) 555-0148 or +1 617 555 0148).');
         return;
       }
     }
@@ -133,7 +133,7 @@ export const RegisterPage: React.FC = () => {
                 autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="(202) 555-0148 or +1 202 555 0148"
+                placeholder="(617) 555-0148 or +1 617 555 0148"
                 className="auth-input"
               />
               <span className="auth-field-hint">

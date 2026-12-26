@@ -4,34 +4,34 @@
    ========================================================================== */
 
 :root {
-  /* Core Brand Blues */
-  --color-sky-50: #F4FAFE;
-  --color-sky-100: #E7F4FC;
-  --color-sky-200: #CFE8F8;
-  --color-sky-300: #B9DDF3;
-  --color-sky-400: #95C8E8;
-  --color-sky-500: #78B5D8;
-  --color-sky-600: #4F92BA;
-  --color-sky-700: #366F93;
+  /* Core Brand Blues — Refined Powder Blue to Atelier Blue (AA+) */
+  --color-sky-50: #F3F8FC;
+  --color-sky-100: #E4F0F8;
+  --color-sky-200: #CCE2F2;
+  --color-sky-300: #A8CCE4;
+  --color-sky-400: #8AB8D8;
+  --color-sky-500: #6A9FC2;
+  --color-sky-600: #3F7396;
+  --color-sky-700: #233E54;
 
-  /* Champagne & Metallic Golds */
-  --color-gold-100: #FAF3E0;
-  --color-gold-200: #F0E1B9;
-  --color-gold-300: #E4CF99;
-  --color-gold-400: #D8BC7C;
-  --color-gold-500: #C2A058;
-  --color-gold-600: #9E7E3A;
+  /* Champagne & Antique Golds */
+  --color-gold-100: #FBF6EA;
+  --color-gold-200: #F1E5C8;
+  --color-gold-300: #DFC896;
+  --color-gold-400: #C7A766;
+  --color-gold-500: #B08E48;
+  --color-gold-600: #7D6229;
 
   /* Neutrals & Surfaces */
   --color-white: #FFFFFF;
   --color-ivory: #FFFCF7;
-  --color-cream: #FAF6EE;
-  --color-slate-900: #243240;
-  --color-slate-700: #344454;
-  --color-slate-500: #5B6E80;
-  --color-slate-400: #7E90A2;
-  --color-border-soft: rgba(120, 181, 216, 0.25);
-  --color-border-gold: rgba(216, 188, 124, 0.42);
+  --color-cream: #F8F3EA;
+  --color-slate-900: #1B2C3B;
+  --color-slate-700: #3A4E60;
+  --color-slate-500: #5F7385;
+  --color-slate-400: #7B8E9F;
+  --color-border-soft: rgba(106, 159, 194, 0.24);
+  --color-border-gold: rgba(199, 167, 102, 0.42);
 
   /* Delicate Supporting Accents (Used Sparingly) */
   --color-blush-100: #FCF1F6;

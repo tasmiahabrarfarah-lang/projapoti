@@ -9,6 +9,7 @@
   display: block;
   flex-shrink: 0;
   object-fit: contain;
+  border-radius: 50%;
   transition: transform var(--transition-base);
 }
 
@@ -95,4 +96,5 @@
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: contain;
+  border-radius: 50%;
 }

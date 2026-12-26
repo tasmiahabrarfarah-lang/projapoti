@@ -1,7 +1,7 @@
 import React from 'react';
 import { BookOpen, Gift, Heart, MapPin, Sparkles } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
 import { useCatalog } from '../context/CatalogContext';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -10,17 +10,17 @@ import './Pages.css';
 
 export const AboutPage: React.FC = () => {
   const { storefront } = useCatalog();
-  const city = storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city;
+  const { business, brand } = resolveStorefrontInfo(storefront);
+  const address = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
 
   usePageSeo({
-    title: 'Our Story — Projapoti',
-    description:
-      'Born in Washington, D.C. from a love for Japanese stationery, cozy manga & books, collectibles, jewellery, tea, and thoughtful gifting.',
+    title: `Our Story — ${business.storeName}`,
+    description: `Learn about ${business.storeName}, a US-based stationery, book, and gift boutique processing orders from ${address}.`,
     canonicalPath: '/about',
   });
+
   return (
     <div className="page-container">
-      {/* Header Banner */}
       <section className="page-hero">
         <div className="container">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About Us' }]} />
@@ -34,11 +34,7 @@ export const AboutPage: React.FC = () => {
                 Born from the Joy of{' '}
                 <span className="about-hero__highlight">Little Beautiful Things</span>
               </h1>
-              <p className="page-hero__desc">
-                <strong>Projapoti</strong> is a Washington, D.C.-based online lifestyle boutique
-                where the quiet charm of a Japanese stationery corner meets the warmth of a cozy
-                neighborhood bookstore.
-              </p>
+              <p className="page-hero__desc">{brand.brandStory}</p>
             </div>
 
             <div className="about-hero__crest">
@@ -48,7 +44,10 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Meaning Behind the Name */}
+      <div className="motif-divider-band" aria-hidden="true">
+        <img src="/images/concept-divider.png" alt="" className="motif-divider-img" loading="lazy" />
+      </div>
+
       <section className="section">
         <div className="container">
           <div className="about-split">
@@ -62,27 +61,27 @@ export const AboutPage: React.FC = () => {
 
             <div className="about-split__content">
               <span className="about-tag">
-                <GoldSparkle size={12} /> The Meaning of Projapoti
+                <GoldSparkle size={12} /> The Meaning of {business.storeName}
               </span>
-              <h2 className="about-heading">Why &ldquo;Projapoti&rdquo;?</h2>
+              <h2 className="about-heading">Why &ldquo;{business.storeName}&rdquo;?</h2>
               <p className="about-paragraph">
                 <em>Projapoti</em> means <strong>Butterfly</strong> — a gentle symbol of wonder,
                 grace, and the small delights that brighten an ordinary afternoon.
               </p>
               <p className="about-paragraph">
                 Our brand was created around one simple belief:{' '}
-                <strong>Magical to explore. Effortless to shop.</strong> Whether it is a
-                linen-bound notebook waiting for your morning thoughts, a comforting manga volume,
-                or a gift ribbon tied just right, every item is curated to make you pause and smile.
+                <strong>{brand.footerTagline || business.aboutTagline}</strong>
               </p>
 
-              <div className="about-dhaka-badge">
+              <div className="about-location-badge">
                 <MapPin size={18} aria-hidden="true" />
                 <div>
-                  <strong>Based in {city}</strong>
+                  <strong>{address}</strong>
                   <span>
-                    Bringing heartfelt warmth and thoughtful boutique curation together with
-                    Japanese &amp; Korean stationery culture.
+                    Business &amp; order-processing location.{' '}
+                    {business.openingDate ? `Opening: ${business.openingDate}. ` : ''}
+                    {business.studioHours ? `Hours: ${business.studioHours}. ` : ''}
+                    {business.localPickupAvailable ? 'Local pickup available.' : ''}
                   </span>
                 </div>
               </div>
@@ -91,15 +90,11 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      {/* What We Curate */}
       <section className="section section-sky">
         <div className="container">
           <div className="about-pillars-header">
-            <h2>What You Will Discover Here</h2>
-            <p>
-              Thoughtfully gathered treasures across stationery, reading, collectibles, self-care,
-              and gifting.
-            </p>
+            <h2>{brand.experienceHeading}</h2>
+            <p>{brand.experienceSubtitle}</p>
           </div>
 
           <div className="about-pillars-grid">
@@ -108,10 +103,7 @@ export const AboutPage: React.FC = () => {
                 <Sparkles size={20} />
               </span>
               <h3>Japanese Stationery &amp; Paper</h3>
-              <p>
-                Fountain-pen-friendly notebooks, journals, butter-smooth gel pens, sticker sheets,
-                washi tapes, and art prints.
-              </p>
+              <p>Notebooks, journals, pens, sticker sheets, washi tapes, and memo pads.</p>
             </article>
 
             <article className="about-pillar-card">
@@ -119,48 +111,34 @@ export const AboutPage: React.FC = () => {
                 <BookOpen size={20} />
               </span>
               <h3>Books &amp; Beloved Manga</h3>
-              <p>
-                Japanese manga, Bangla literature, Islamic reads, and calming stories paired with
-                botanical bookmarks.
-              </p>
+              <p>Cozy reads, Japanese manga, and delicate bookmarks for peaceful reading corners.</p>
             </article>
 
             <article className="about-pillar-card">
               <span className="about-pillar-card__icon">
                 <Heart size={20} />
               </span>
-              <h3>Cute Collectibles &amp; Self-Care</h3>
-              <p>
-                Mofusand &amp; Snoopy favorites, anime &amp; K-pop merchandise, dainty bracelets,
-                tote bags, mugs, and K/J-beauty care.
-              </p>
+              <h3>Cute Collectibles &amp; Plushies</h3>
+              <p>Charming character-themed keepsakes, plush companions, mugs, and totes.</p>
             </article>
 
             <article className="about-pillar-card">
               <span className="about-pillar-card__icon">
                 <Gift size={20} />
               </span>
-              <h3>Teas &amp; Curated Gifting</h3>
-              <p>
-                Aromatic loose-leaf teas and ready-to-gift keepsake boxes crafted for birthdays,
-                milestones, and quiet thank-yous.
-              </p>
+              <h3>Thoughtful Gift Discovery</h3>
+              <p>Curated collections organized by budget and interest for effortless gifting.</p>
             </article>
           </div>
         </div>
       </section>
 
-      {/* Brand Promise Note */}
       <section className="section">
         <div className="container">
           <div className="about-note-box">
-            <span className="about-note-box__label">From Our {city} Studio</span>
-            <h2>Carefully Packed, Never Mass-Produced</h2>
-            <p>
-              Every notebook, manga volume, charm bracelet, and tea tin at Projapoti is selected
-              in small batches with attention to paper quality, tactile details, and gift-ready
-              presentation—brought together for collectors and stationery lovers across the United States.
-            </p>
+            <span className="about-note-box__label">{address}</span>
+            <h2>Curated with Quiet Care</h2>
+            <p>{brand.brandStory}</p>
             <div className="about-note-box__actions">
               <Button to="/shop" variant="primary">
                 Explore the Shop

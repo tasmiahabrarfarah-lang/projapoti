@@ -27,6 +27,65 @@ async function saveSetting(db, key, value) {
   );
 }
 
+async function loadPublicSettingsBundle(db) {
+  const [
+    hero,
+    businessInfo,
+    supportInfo,
+    shippingPolicy,
+    returnsPolicy,
+    paymentsTaxInfo,
+    packagingPromos,
+    brandContent,
+    featuredCollections,
+  ] = await Promise.all([
+    getSetting(db, 'hero', DEFAULT_STORE_SETTINGS.hero),
+    getSetting(db, 'business_info', DEFAULT_STORE_SETTINGS.business_info),
+    getSetting(db, 'support_info', DEFAULT_STORE_SETTINGS.support_info),
+    getSetting(db, 'shipping_policy', DEFAULT_STORE_SETTINGS.shipping_policy),
+    getSetting(db, 'returns_policy', DEFAULT_STORE_SETTINGS.returns_policy),
+    getSetting(db, 'payments_tax_info', DEFAULT_STORE_SETTINGS.payments_tax_info),
+    getSetting(db, 'packaging_promos', DEFAULT_STORE_SETTINGS.packaging_promos),
+    getSetting(db, 'brand_content', DEFAULT_STORE_SETTINGS.brand_content),
+    getSetting(db, 'featured_collections', DEFAULT_STORE_SETTINGS.featured_collections),
+  ]);
+
+  return {
+    hero,
+    businessInfo: {
+      ...DEFAULT_STORE_SETTINGS.business_info,
+      ...businessInfo,
+      currencyCode: 'USD',
+      currencySymbol: '$',
+    },
+    supportInfo: {
+      ...DEFAULT_STORE_SETTINGS.support_info,
+      ...supportInfo,
+    },
+    shippingPolicy: {
+      ...DEFAULT_STORE_SETTINGS.shipping_policy,
+      ...shippingPolicy,
+    },
+    returnsPolicy: {
+      ...DEFAULT_STORE_SETTINGS.returns_policy,
+      ...returnsPolicy,
+    },
+    paymentsTaxInfo: {
+      ...DEFAULT_STORE_SETTINGS.payments_tax_info,
+      ...paymentsTaxInfo,
+    },
+    packagingPromos: {
+      ...DEFAULT_STORE_SETTINGS.packaging_promos,
+      ...packagingPromos,
+    },
+    brandContent: {
+      ...DEFAULT_STORE_SETTINGS.brand_content,
+      ...brandContent,
+    },
+    featuredCollections,
+  };
+}
+
 export async function getPublicStorefrontConfig(db) {
   const annRows = await db.all(
     'SELECT id, text, link_url, sort_order, is_active FROM announcements WHERE is_active = 1 ORDER BY sort_order ASC'
@@ -64,13 +123,7 @@ export async function getPublicStorefrontConfig(db) {
   return {
     announcements,
     banners,
-    hero: await getSetting(db, 'hero', DEFAULT_STORE_SETTINGS.hero),
-    businessInfo: await getSetting(db, 'business_info', DEFAULT_STORE_SETTINGS.business_info),
-    featuredCollections: await getSetting(
-      db,
-      'featured_collections',
-      DEFAULT_STORE_SETTINGS.featured_collections
-    ),
+    ...(await loadPublicSettingsBundle(db)),
   };
 }
 
@@ -102,13 +155,7 @@ export async function getAdminCmsState(db) {
   return {
     announcements,
     banners,
-    hero: await getSetting(db, 'hero', DEFAULT_STORE_SETTINGS.hero),
-    businessInfo: await getSetting(db, 'business_info', DEFAULT_STORE_SETTINGS.business_info),
-    featuredCollections: await getSetting(
-      db,
-      'featured_collections',
-      DEFAULT_STORE_SETTINGS.featured_collections
-    ),
+    ...(await loadPublicSettingsBundle(db)),
   };
 }
 
@@ -288,33 +335,70 @@ export async function updateFeaturedCollectionsSetting(db, admin, slugs) {
   return getAdminCmsState(db);
 }
 
+function cleanString(value, fallback = '', maxLen = 1200) {
+  if (typeof value !== 'string') return fallback;
+  return value.trim().slice(0, maxLen);
+}
+
+function validateOptionalEmail(emailValue, fieldLabel) {
+  const cleaned = cleanString(emailValue, '', 160);
+  if (!cleaned || cleaned.startsWith('[Confirm')) return cleaned;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(cleaned)) {
+    throw new HttpError(400, `${fieldLabel} must be a valid email address or left unconfigured.`, 'VALIDATION_ERROR');
+  }
+  return cleaned;
+}
+
 export async function updateBusinessSettings(db, admin, payload) {
   const prev = await getSetting(db, 'business_info', DEFAULT_STORE_SETTINGS.business_info);
+  const nextStoreName = cleanString(payload.storeName, prev.storeName, 120);
+  if (!nextStoreName || nextStoreName.length < 2) {
+    throw new HttpError(400, 'Store name must be at least 2 characters.', 'VALIDATION_ERROR');
+  }
+  const contactEmail = validateOptionalEmail(
+    payload.contactEmail !== undefined ? payload.contactEmail : prev.contactEmail,
+    'Contact email'
+  );
   const next = {
-    storeName:
-      typeof payload.storeName === 'string' && payload.storeName.trim()
-        ? payload.storeName.trim()
-        : prev.storeName,
+    ...DEFAULT_STORE_SETTINGS.business_info,
+    ...prev,
+    storeName: nextStoreName,
     bengaliName:
-      typeof payload.bengaliName === 'string' ? payload.bengaliName.trim() : prev.bengaliName,
+      payload.bengaliName !== undefined
+        ? cleanString(payload.bengaliName, '', 120)
+        : prev.bengaliName,
     logoUrl:
       typeof payload.logoUrl === 'string' && payload.logoUrl.trim()
-        ? payload.logoUrl.trim()
+        ? payload.logoUrl.trim().slice(0, 400)
         : prev.logoUrl,
-    contactEmail:
-      typeof payload.contactEmail === 'string' ? payload.contactEmail.trim() : prev.contactEmail,
+    contactEmail,
     contactPhone:
-      typeof payload.contactPhone === 'string' ? payload.contactPhone.trim() : prev.contactPhone,
+      payload.contactPhone !== undefined
+        ? cleanString(payload.contactPhone, '', 80)
+        : prev.contactPhone,
     businessAddress:
-      typeof payload.businessAddress === 'string'
-        ? payload.businessAddress.trim()
+      payload.businessAddress !== undefined
+        ? cleanString(payload.businessAddress, '', 240)
         : prev.businessAddress,
+    openingDate:
+      payload.openingDate !== undefined
+        ? cleanString(payload.openingDate, '', 100)
+        : prev.openingDate || '',
+    localPickupAvailable:
+      payload.localPickupAvailable !== undefined
+        ? Boolean(payload.localPickupAvailable)
+        : Boolean(prev.localPickupAvailable),
     currencyCode: 'USD',
     currencySymbol: '$',
     studioHours:
-      typeof payload.studioHours === 'string' ? payload.studioHours.trim() : prev.studioHours,
+      payload.studioHours !== undefined
+        ? cleanString(payload.studioHours, '', 160)
+        : prev.studioHours,
     aboutTagline:
-      typeof payload.aboutTagline === 'string' ? payload.aboutTagline.trim() : prev.aboutTagline,
+      payload.aboutTagline !== undefined
+        ? cleanString(payload.aboutTagline, '', 200)
+        : prev.aboutTagline,
   };
   await saveSetting(db, 'business_info', next);
   await logAdminAction(db, {
@@ -325,6 +409,200 @@ export async function updateBusinessSettings(db, admin, payload) {
     previousValue: prev,
     newValue: next,
   });
+  return getAdminCmsState(db);
+}
+
+const SECTION_SETTING_KEYS = {
+  support_info: (payload, prev) => ({
+    email: validateOptionalEmail(
+      payload.email !== undefined ? payload.email : prev.email,
+      'Support email'
+    ),
+    phone:
+      payload.phone !== undefined ? cleanString(payload.phone, '', 80) : prev.phone || '',
+    additionalChannels:
+      payload.additionalChannels !== undefined
+        ? cleanString(payload.additionalChannels, '', 260)
+        : prev.additionalChannels || '',
+    expectedResponseTime:
+      payload.expectedResponseTime !== undefined
+        ? cleanString(payload.expectedResponseTime, '', 160)
+        : prev.expectedResponseTime || '',
+  }),
+  shipping_policy: (payload, prev) => ({
+    destinations:
+      payload.destinations !== undefined
+        ? cleanString(payload.destinations, '', 260)
+        : prev.destinations || '',
+    carriersAndTiers:
+      payload.carriersAndTiers !== undefined
+        ? cleanString(payload.carriersAndTiers, '', 260)
+        : prev.carriersAndTiers || '',
+    processingTime:
+      payload.processingTime !== undefined
+        ? cleanString(payload.processingTime, '', 160)
+        : prev.processingTime || '',
+    estimatedDeliveryWindow:
+      payload.estimatedDeliveryWindow !== undefined
+        ? cleanString(payload.estimatedDeliveryWindow, '', 180)
+        : prev.estimatedDeliveryWindow || '',
+    trackingInfo:
+      payload.trackingInfo !== undefined
+        ? cleanString(payload.trackingInfo, '', 260)
+        : prev.trackingInfo || '',
+    shippingFeesSummary:
+      payload.shippingFeesSummary !== undefined
+        ? cleanString(payload.shippingFeesSummary, '', 260)
+        : prev.shippingFeesSummary || '',
+    freeShippingThreshold:
+      payload.freeShippingThreshold !== undefined
+        ? cleanString(payload.freeShippingThreshold, '', 160)
+        : prev.freeShippingThreshold || '',
+  }),
+  returns_policy: (payload, prev) => ({
+    returnWindow:
+      payload.returnWindow !== undefined
+        ? cleanString(payload.returnWindow, '', 160)
+        : prev.returnWindow || '',
+    returnShippingResponsibility:
+      payload.returnShippingResponsibility !== undefined
+        ? cleanString(payload.returnShippingResponsibility, '', 260)
+        : prev.returnShippingResponsibility || '',
+    restockingFee:
+      payload.restockingFee !== undefined
+        ? cleanString(payload.restockingFee, '', 160)
+        : prev.restockingFee || '',
+    refundProcessingInfo:
+      payload.refundProcessingInfo !== undefined
+        ? cleanString(payload.refundProcessingInfo, '', 360)
+        : prev.refundProcessingInfo || '',
+    eligibleConditions:
+      payload.eligibleConditions !== undefined
+        ? cleanString(payload.eligibleConditions, '', 800)
+        : prev.eligibleConditions || '',
+    damagedItemProcedure:
+      payload.damagedItemProcedure !== undefined
+        ? cleanString(payload.damagedItemProcedure, '', 500)
+        : prev.damagedItemProcedure || '',
+  }),
+  payments_tax_info: (payload, prev) => ({
+    paymentMethodsNote:
+      payload.paymentMethodsNote !== undefined
+        ? cleanString(payload.paymentMethodsNote, '', 360)
+        : prev.paymentMethodsNote || '',
+    taxPolicyNote:
+      payload.taxPolicyNote !== undefined
+        ? cleanString(payload.taxPolicyNote, '', 360)
+        : prev.taxPolicyNote || '',
+  }),
+  packaging_promos: (payload, prev) => ({
+    standardPackagingInfo:
+      payload.standardPackagingInfo !== undefined
+        ? cleanString(payload.standardPackagingInfo, '', 360)
+        : prev.standardPackagingInfo || '',
+    giftWrappingInfo:
+      payload.giftWrappingInfo !== undefined
+        ? cleanString(payload.giftWrappingInfo, '', 360)
+        : prev.giftWrappingInfo || '',
+    bundleInfo:
+      payload.bundleInfo !== undefined
+        ? cleanString(payload.bundleInfo, '', 420)
+        : prev.bundleInfo || '',
+    freeGiftInfo:
+      payload.freeGiftInfo !== undefined
+        ? cleanString(payload.freeGiftInfo, '', 260)
+        : prev.freeGiftInfo || '',
+  }),
+  brand_content: (payload, prev) => ({
+    brandStory:
+      payload.brandStory !== undefined
+        ? cleanString(payload.brandStory, '', 1200)
+        : prev.brandStory || '',
+    footerTagline:
+      payload.footerTagline !== undefined
+        ? cleanString(payload.footerTagline, '', 200)
+        : prev.footerTagline || '',
+    experienceHeading:
+      payload.experienceHeading !== undefined
+        ? cleanString(payload.experienceHeading, '', 120)
+        : prev.experienceHeading || '',
+    experienceSubtitle:
+      payload.experienceSubtitle !== undefined
+        ? cleanString(payload.experienceSubtitle, '', 300)
+        : prev.experienceSubtitle || '',
+  }),
+};
+
+export async function updateStorefrontSettingsBundle(db, admin, payload = {}) {
+  const updatedKeys = [];
+
+  if (payload.businessInfo && typeof payload.businessInfo === 'object') {
+    await updateBusinessSettings(db, admin, payload.businessInfo);
+    updatedKeys.push('business_info');
+  }
+
+  const camelToDbKey = {
+    supportInfo: 'support_info',
+    shippingPolicy: 'shipping_policy',
+    returnsPolicy: 'returns_policy',
+    paymentsTaxInfo: 'payments_tax_info',
+    packagingPromos: 'packaging_promos',
+    brandContent: 'brand_content',
+  };
+
+  for (const [camelKey, dbKey] of Object.entries(camelToDbKey)) {
+    const incoming = payload[camelKey];
+    if (!incoming || typeof incoming !== 'object') continue;
+    const prev = await getSetting(db, dbKey, DEFAULT_STORE_SETTINGS[dbKey]);
+    const next = SECTION_SETTING_KEYS[dbKey](incoming, {
+      ...DEFAULT_STORE_SETTINGS[dbKey],
+      ...prev,
+    });
+    await saveSetting(db, dbKey, next);
+    await logAdminAction(db, {
+      admin,
+      actionType: 'store_settings_updated',
+      affectedEntity: 'settings',
+      affectedId: dbKey,
+      previousValue: prev,
+      newValue: next,
+    });
+    updatedKeys.push(dbKey);
+  }
+
+  if (updatedKeys.length === 0) {
+    throw new HttpError(400, 'No valid settings sections provided.', 'VALIDATION_ERROR');
+  }
+
+  return getAdminCmsState(db);
+}
+
+export async function resetInformationalStoreSettings(db, admin) {
+  const keysToReset = [
+    'business_info',
+    'support_info',
+    'shipping_policy',
+    'returns_policy',
+    'payments_tax_info',
+    'packaging_promos',
+    'brand_content',
+  ];
+
+  const previous = {};
+  for (const key of keysToReset) {
+    previous[key] = await getSetting(db, key, DEFAULT_STORE_SETTINGS[key]);
+    await saveSetting(db, key, DEFAULT_STORE_SETTINGS[key]);
+  }
+
+  await logAdminAction(db, {
+    admin,
+    actionType: 'store_settings_reset',
+    affectedEntity: 'settings',
+    affectedId: 'informational_bundle',
+    previousValue: { resetKeys: keysToReset },
+    newValue: { resetTo: 'cambridge_ma_defaults' },
+  });
+
   return getAdminCmsState(db);
 }
 

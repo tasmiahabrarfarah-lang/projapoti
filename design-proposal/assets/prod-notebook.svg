@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgNb" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F0E3"/>
+    </radialGradient>
+    <linearGradient id="linenBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7F4FC"/>
+      <stop offset="55%" stop-color="#B9DDF3"/>
+      <stop offset="100%" stop-color="#9ACBE9"/>
+    </linearGradient>
+    <filter id="nbShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#4F92BA" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgNb)"/>
+  <g filter="url(#nbShadow)">
+    <!-- Ribbon bookmark -->
+    <path d="M238 455L228 525L248 510L268 528L272 455Z" fill="#D8BC7C"/>
+    <!-- Notebook cover -->
+    <rect x="165" y="112" width="250" height="355" rx="16" fill="url(#linenBlue)" stroke="#78B5D8" stroke-width="2"/>
+    <rect x="165" y="112" width="28" height="355" rx="8" fill="#95C8E8" opacity="0.55"/>
+    <!-- Gold border frame -->
+    <rect x="206" y="138" width="184" height="303" rx="10" stroke="#D8BC7C" stroke-width="2" fill="none"/>
+    <!-- Embossed gold butterfly -->
+    <g transform="translate(298 258)">
+      <path d="M-2 0C-10 -22 -34 -26 -38 -16C-42 -6 -28 10 -14 12C-7 13 -3 8 -2 0Z" fill="#FFFCF7" fill-opacity="0.85" stroke="#C2A058" stroke-width="2"/>
+      <path d="M2 0C10 -22 34 -26 38 -16C42 -6 28 10 14 12C7 13 3 8 2 0Z" fill="#FFFCF7" fill-opacity="0.85" stroke="#C2A058" stroke-width="2"/>
+      <path d="M-2 4C-12 6 -26 15 -22 25C-18 35 -5 28 -2 16Z" fill="#FFFCF7" fill-opacity="0.85" stroke="#C2A058" stroke-width="1.8"/>
+      <path d="M2 4C12 6 26 15 22 25C18 35 5 28 2 16Z" fill="#FFFCF7" fill-opacity="0.85" stroke="#C2A058" stroke-width="1.8"/>
+      <ellipse cx="0" cy="7" rx="2.2" ry="12" fill="#C2A058"/>
+    </g>
+    <!-- Gold Fountain Pen beside notebook -->
+    <g transform="translate(462 290) rotate(14)">
+      <rect x="-10" y="-120" width="20" height="210" rx="10" fill="#F0E1B9" stroke="#C2A058" stroke-width="2"/>
+      <rect x="-10" y="-30" width="20" height="12" fill="#D8BC7C"/>
+      <path d="M-7 -120L0 -152L7 -120Z" fill="#D8BC7C"/>
+      <circle cx="0" cy="-134" r="2" fill="#344454"/>
+    </g>
+  </g>
+  <path d="M126 170L129 178L137 181L129 184L126 192L123 184L115 181L123 178Z" fill="#D8BC7C"/>
+</svg>

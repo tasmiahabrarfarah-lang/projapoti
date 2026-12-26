@@ -25,7 +25,7 @@ const SPOTLIGHT_META: Record<
     title: 'New Arrivals',
     eyebrow: 'Just Landed at Projapoti',
     description:
-      'Freshly unpacked notebooks, pastel gel pens, K-pop keepsakes, and dreamy gifts added to our Washington, D.C. shelves.',
+      'Freshly unpacked notebooks, pastel gel pens, collectibles, and curated gifts added to our shelves.',
     defaultSort: 'newest',
     predicate: (p) => p.isNewArrival,
   },

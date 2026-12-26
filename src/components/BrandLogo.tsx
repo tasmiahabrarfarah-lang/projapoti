@@ -8,10 +8,10 @@ export interface ButterflyIconProps {
   tone?: 'light' | 'dark';
 }
 
-export const BRAND_LOGO_SRC = '/images/projapoti-logo.png';
+export const BRAND_LOGO_SRC = '/images/final_logo.png';
 
 /**
- * Signature Projapoti logo mark (blue cat & butterflies framed in sky cyan).
+ * Signature Projapoti logo mark (latest circular cat & butterfly watercolor emblem).
  */
 export const ButterflyMark: React.FC<ButterflyIconProps> = ({
   className = '',

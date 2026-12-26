@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgTea" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F0E3"/>
+    </radialGradient>
+    <linearGradient id="teaTin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#CFE8F8"/>
+      <stop offset="50%" stop-color="#B9DDF3"/>
+      <stop offset="100%" stop-color="#95C8E8"/>
+    </linearGradient>
+    <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E8D29B"/>
+      <stop offset="50%" stop-color="#D8BC7C"/>
+      <stop offset="100%" stop-color="#B89448"/>
+    </linearGradient>
+    <filter id="tShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgTea)"/>
+  <ellipse cx="300" cy="462" rx="200" ry="30" fill="#E7F4FC"/>
+  <g filter="url(#tShadow)">
+    <!-- Artisan tea tin -->
+    <rect x="138" y="185" width="160" height="255" rx="20" fill="url(#teaTin)" stroke="#78B5D8" stroke-width="2"/>
+    <rect x="134" y="166" width="168" height="32" rx="12" fill="url(#goldRim)"/>
+    <rect x="164" y="232" width="108" height="148" rx="14" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="1.8"/>
+    <!-- Butterfly on tin label -->
+    <path d="M216 296C210 282 194 278 190 284C186 290 194 302 206 304C211 305 215 301 216 296Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="1.5"/>
+    <path d="M220 296C226 282 242 278 246 284C250 290 242 302 230 304C225 305 221 301 220 296Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="1.5"/>
+    <ellipse cx="218" cy="304" rx="1.5" ry="9" fill="#D8BC7C"/>
+    <!-- Saucer & glass teacup -->
+    <ellipse cx="388" cy="436" rx="108" ry="20" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="2"/>
+    <path d="M312 315H464C464 388 432 430 388 430C344 430 312 388 312 315Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#95C8E8" stroke-width="2.5"/>
+    <!-- Golden chamomile infusion -->
+    <path d="M322 338H454C450 388 424 418 388 418C352 418 326 388 322 338Z" fill="#F0E1B9" opacity="0.78"/>
+    <!-- Cup handle -->
+    <path d="M462 334C490 334 494 382 456 390" stroke="#95C8E8" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <!-- Floating blossoms -->
+    <circle cx="364" cy="342" r="7" fill="#B9DDF3"/>
+    <circle cx="404" cy="348" r="8" fill="#FFFFFF"/>
+    <circle cx="404" cy="348" r="3" fill="#D8BC7C"/>
+  </g>
+  <!-- Steam wisps -->
+  <path d="M362 292C354 274 370 258 362 240" stroke="#D8BC7C" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <path d="M402 288C394 270 410 254 402 236" stroke="#95C8E8" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+</svg>

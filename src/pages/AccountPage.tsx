@@ -92,7 +92,7 @@ export const AccountPage: React.FC = () => {
   const [addrPhone, setAddrPhone] = useState('');
   const [addrAltPhone, setAddrAltPhone] = useState('');
   const [addrDivision, setAddrDivision] = useState('District of Columbia');
-  const [addrDistrict, setAddrDistrict] = useState('Washington');
+  const [addrDistrict, setAddrDistrict] = useState('Cambridge');
   const [addrArea, setAddrArea] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
   const [addrPostal, setAddrPostal] = useState('');
@@ -206,7 +206,7 @@ export const AccountPage: React.FC = () => {
     setAddrPhone(customer.phone || '');
     setAddrAltPhone('');
     setAddrDivision('District of Columbia');
-    setAddrDistrict('Washington');
+    setAddrDistrict('Cambridge');
     setAddrArea('');
     setAddrStreet('');
     setAddrPostal('');
@@ -590,7 +590,7 @@ export const AccountPage: React.FC = () => {
                     <div>
                       <h2 className="account-panel__title">Saved Addresses</h2>
                       <p style={{ color: 'var(--color-slate-500)', fontSize: 'var(--text-sm)' }}>
-                        Manage your delivery addresses across Washington, D.C. and the United States.
+                        Manage your delivery addresses across the United States.
                       </p>
                     </div>
                     <Button variant="primary" size="sm" onClick={openNewAddressForm}>
@@ -640,7 +640,7 @@ export const AccountPage: React.FC = () => {
                             className="auth-input"
                             value={addrPhone}
                             onChange={(e) => setAddrPhone(e.target.value)}
-                            placeholder="(202) 555-0148"
+                            placeholder="(617) 555-0148"
                             required
                           />
                         </div>
@@ -884,7 +884,7 @@ export const AccountPage: React.FC = () => {
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="(202) 555-0148 or +1 202 555 0148"
+                        placeholder="(617) 555-0148 or +1 617 555 0148"
                         className="auth-input"
                       />
                     </div>

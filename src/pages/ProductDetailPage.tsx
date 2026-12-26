@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, ShoppingBag, Sparkles, Star, Zap } from 'lucide-react';
+import { Heart, ShoppingBag, Sparkles, Truck, Zap } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { SelectedVariations } from '../types/catalog';
 import { getAvailabilityInfo } from '../utils/catalog';
 import { trackViewItem } from '../utils/analytics';
@@ -28,10 +29,12 @@ export const ProductDetailPage: React.FC = () => {
     getProductBySlug,
     getCategoryBySlug,
     getSubcategoryBySlug,
+    storefront,
     isLoading,
     error,
     reloadCatalog,
   } = useCatalog();
+  const { business, shipping, returns } = resolveStorefrontInfo(storefront);
   const product = slug ? getProductBySlug(slug) : undefined;
 
   const {
@@ -183,12 +186,6 @@ export const ProductDetailPage: React.FC = () => {
     product.discountPercentage
   );
 
-  const sampleReviews = product.sampleReviews ?? [];
-  const sampleRating =
-    sampleReviews.length > 0
-      ? (sampleReviews.reduce((s, r) => s + r.rating, 0) / sampleReviews.length).toFixed(1)
-      : null;
-
   const validateSelections = (): boolean => {
     const requiredGroups = product.variations ?? [];
     const missing = requiredGroups
@@ -271,21 +268,13 @@ export const ProductDetailPage: React.FC = () => {
                 {availability.label}
               </span>
 
-              {product.isBestseller && (
-                <span className="product-main__pill product-main__pill--gold">Bestseller</span>
-              )}
               {product.isNewArrival && (
                 <span className="product-main__pill product-main__pill--sky">
                   <Sparkles size={12} aria-hidden="true" /> New Arrival
                 </span>
               )}
-              {sampleRating && (
-                <a href="#reviews-heading" className="product-main__rating-link">
-                  <Star size={14} fill="#D8BC7C" color="#C2A058" aria-hidden="true" />
-                  <span>
-                    {sampleRating} ({sampleReviews.length} sample)
-                  </span>
-                </a>
+              {product.isFeatured && (
+                <span className="product-main__pill product-main__pill--gold">Featured</span>
               )}
             </div>
 
@@ -367,6 +356,39 @@ export const ProductDetailPage: React.FC = () => {
                 >
                   <Heart size={20} fill={isWishlisted ? 'currentColor' : 'none'} />
                 </button>
+              </div>
+            </div>
+
+            {/* Compact Admin-Synced Delivery & Shipping Card right under Add to Bag */}
+            <div
+              className="product-info-panel"
+              style={{ marginTop: '0.5rem', background: 'var(--color-sky-50)' }}
+              aria-label="Delivery and shipping summary"
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.45rem' }}>
+                <Truck size={16} color="var(--color-sky-600)" aria-hidden="true" />
+                <strong style={{ fontSize: '0.8rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-sky-700)' }}>
+                  Delivery &amp; Shipping
+                </strong>
+              </div>
+              <p style={{ fontSize: '0.82rem', lineHeight: 1.55, color: 'var(--color-slate-700)' }}>
+                <strong>Processed from:</strong> {business.businessAddress}
+                <br />
+                <strong>Processing time:</strong> {displayOrPlaceholder(shipping.processingTime)}
+                <br />
+                <strong>Estimated delivery:</strong> {displayOrPlaceholder(shipping.estimatedDeliveryWindow)}
+                <br />
+                <strong>Tracking:</strong> {displayOrPlaceholder(shipping.trackingInfo)}
+                <br />
+                <strong>Returns:</strong> {displayOrPlaceholder(returns.returnWindow)}
+              </p>
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem', fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-sky-600)' }}>
+                <Link to="/info/shipping" style={{ textDecoration: 'underline' }}>
+                  Shipping Policy
+                </Link>
+                <Link to="/info/returns" style={{ textDecoration: 'underline' }}>
+                  Return Policy
+                </Link>
               </div>
             </div>
           </div>

@@ -377,7 +377,7 @@ export const AdminOrdersSection: React.FC = () => {
                 >
                   <div>
                     <h2 style={{ fontSize: '1.8rem' }}>Projapoti</h2>
-                    <small>Stationery · Books · Gifts · Washington, D.C., USA</small>
+                    <small>Stationery · Books · Gifts · Cambridge, Massachusetts, USA</small>
                   </div>
                   <div style={{ textAlign: 'right', fontSize: 'var(--text-xs)' }}>
                     <strong>INVOICE</strong>

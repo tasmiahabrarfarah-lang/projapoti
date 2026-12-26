@@ -10,7 +10,7 @@ export function getPaymentCapabilities() {
     {
       id: 'cod',
       name: 'Cash on Delivery (COD) / Local Pickup',
-      description: 'Pay in cash when your Projapoti order is delivered locally in the Washington, D.C. metro area.',
+      description: 'Pay in cash when your Projapoti order is picked up or delivered locally in Cambridge, MA (availability confirmed per order).',
       available: true,
       requiresExternalCredentials: false,
       missingRequirements: [],

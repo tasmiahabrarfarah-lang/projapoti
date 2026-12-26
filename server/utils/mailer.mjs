@@ -146,7 +146,7 @@ export async function sendPasswordResetEmail({ toEmail, fullName, resetUrl }) {
     `Open this link within 30 minutes to choose a new password: ${resetUrl}`,
     '',
     'If you did not request this, you can safely ignore this email.',
-    '— Projapoti Boutique, Washington, D.C.',
+    '— Projapoti Boutique, Cambridge, Massachusetts',
   ].join('\n');
 
   const htmlBody = `
@@ -220,7 +220,7 @@ export async function sendOrderNotificationEmail({ event, order, customMessage =
     itemSummaryText,
     '',
     `View order details: ${orderLink}`,
-    '— Projapoti Boutique, Washington, D.C.',
+    '— Projapoti Boutique, Cambridge, Massachusetts',
   ].join('\n');
 
   const itemsHtml = (order.items || [])
@@ -252,7 +252,7 @@ export async function sendOrderNotificationEmail({ event, order, customMessage =
       <p style="margin-top: 20px;">
         <a href="${orderLink}" style="background: #78B5D8; color: #FFFFFF; padding: 10px 20px; text-decoration: none; border-radius: 999px; font-weight: bold;">View Order Details</a>
       </p>
-      <p style="font-size: 12px; color: #617386; margin-top: 20px;">Projapoti Boutique · Washington, D.C., USA</p>
+      <p style="font-size: 12px; color: #617386; margin-top: 20px;">Projapoti Boutique · Cambridge, Massachusetts, USA</p>
     </div>
   `;
 

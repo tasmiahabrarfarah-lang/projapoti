@@ -20,10 +20,10 @@
 
 .category-card__media {
   position: relative;
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-md);
+  aspect-ratio: 4 / 4.15;
+  border-radius: 120px 120px 14px 14px;
   overflow: hidden;
-  background-color: var(--color-ivory);
+  background-color: var(--color-cream);
 }
 
 .category-card__img {

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgGift" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7F1E5"/>
+    </radialGradient>
+    <linearGradient id="boxBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7F4FC"/>
+      <stop offset="100%" stop-color="#B9DDF3"/>
+    </linearGradient>
+    <linearGradient id="goldRibbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0E1B9"/>
+      <stop offset="50%" stop-color="#D8BC7C"/>
+      <stop offset="100%" stop-color="#BC984A"/>
+    </linearGradient>
+    <filter id="gShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgGift)"/>
+  <ellipse cx="300" cy="466" rx="185" ry="26" fill="#E7F4FC"/>
+  <g filter="url(#gShadow)">
+    <!-- Gift box body -->
+    <rect x="145" y="240" width="310" height="215" rx="16" fill="url(#boxBlue)" stroke="#95C8E8" stroke-width="2"/>
+    <!-- Gift box lid -->
+    <rect x="132" y="205" width="336" height="52" rx="12" fill="#CFE8F8" stroke="#95C8E8" stroke-width="2"/>
+    <!-- Vertical gold ribbon -->
+    <rect x="278" y="205" width="44" height="250" fill="url(#goldRibbon)"/>
+    <!-- Horizontal gold ribbon -->
+    <rect x="145" y="324" width="310" height="32" fill="url(#goldRibbon)" opacity="0.9"/>
+    <!-- Satin bow at top -->
+    <path d="M298 206C262 156 196 164 206 198C214 222 268 214 298 206Z" fill="url(#goldRibbon)" stroke="#B89448" stroke-width="1.5"/>
+    <path d="M302 206C338 156 404 164 394 198C386 222 332 214 302 206Z" fill="url(#goldRibbon)" stroke="#B89448" stroke-width="1.5"/>
+    <circle cx="300" cy="206" r="14" fill="#E8D29B" stroke="#B89448" stroke-width="1.5"/>
+    <!-- Wax seal gift tag -->
+    <g transform="translate(350 264) rotate(8)">
+      <rect x="0" y="0" width="76" height="106" rx="10" fill="#FFFCF7" stroke="#D8BC7C" stroke-width="1.8"/>
+      <circle cx="38" cy="56" r="18" fill="#F0E1B9" stroke="#C2A058" stroke-width="1.6"/>
+      <path d="M37 56C33 48 25 46 23 50C21 54 26 60 32 61Z" fill="#D8BC7C"/>
+      <path d="M39 56C43 48 51 46 53 50C55 54 50 60 44 61Z" fill="#D8BC7C"/>
+    </g>
+  </g>
+  <path d="M148 164L151 173L160 176L151 179L148 188L145 179L136 176L145 173Z" fill="#D8BC7C"/>
+  <path d="M460 156L463 165L472 168L463 171L460 180L457 171L448 168L457 165Z" fill="#D8BC7C"/>
+</svg>

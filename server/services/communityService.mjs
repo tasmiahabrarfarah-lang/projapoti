@@ -90,6 +90,6 @@ export async function submitContactMessage(db, payload) {
     subject,
     createdAt: now,
     message:
-      'Your inquiry has been received and saved by our Washington, D.C. studio team. We will reply to your email address shortly.',
+      'Your inquiry has been received and saved by our Cambridge, Massachusetts boutique team. We will reply to your email address shortly.',
   };
 }

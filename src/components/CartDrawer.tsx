@@ -64,7 +64,7 @@ export const CartDrawer: React.FC = () => {
               <ButterflyMark size={44} />
               <h3>Your little shopping bag is empty</h3>
               <p>
-                Discover Japanese stationery, Mofusand plushies, manga, and delicate gifts to add
+                Discover Japanese stationery, books, manga, cozy collectibles, and curated gifts to add
                 here.
               </p>
               <Button to="/shop" variant="primary" onClick={closeCartDrawer}>

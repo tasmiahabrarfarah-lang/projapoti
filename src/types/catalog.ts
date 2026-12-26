@@ -59,10 +59,57 @@ export interface StoreBusinessInfo {
   contactEmail: string;
   contactPhone: string;
   businessAddress: string;
+  openingDate?: string;
+  localPickupAvailable?: boolean;
   currencyCode: string;
   currencySymbol: string;
   studioHours: string;
   aboutTagline: string;
+}
+
+export interface StoreSupportInfo {
+  email: string;
+  phone: string;
+  additionalChannels: string;
+  expectedResponseTime: string;
+}
+
+export interface StoreShippingPolicy {
+  destinations: string;
+  carriersAndTiers: string;
+  processingTime: string;
+  estimatedDeliveryWindow: string;
+  trackingInfo: string;
+  shippingFeesSummary: string;
+  freeShippingThreshold: string;
+}
+
+export interface StoreReturnsPolicy {
+  returnWindow: string;
+  returnShippingResponsibility: string;
+  restockingFee: string;
+  refundProcessingInfo: string;
+  eligibleConditions: string;
+  damagedItemProcedure: string;
+}
+
+export interface StorePaymentsTaxInfo {
+  paymentMethodsNote: string;
+  taxPolicyNote: string;
+}
+
+export interface StorePackagingPromos {
+  standardPackagingInfo: string;
+  giftWrappingInfo: string;
+  bundleInfo: string;
+  freeGiftInfo: string;
+}
+
+export interface StoreBrandContent {
+  brandStory: string;
+  footerTagline: string;
+  experienceHeading: string;
+  experienceSubtitle: string;
 }
 
 export interface StorefrontCmsConfig {
@@ -70,6 +117,12 @@ export interface StorefrontCmsConfig {
   banners: PromotionalBanner[];
   hero: HeroSettings;
   businessInfo: StoreBusinessInfo;
+  supportInfo?: StoreSupportInfo;
+  shippingPolicy?: StoreShippingPolicy;
+  returnsPolicy?: StoreReturnsPolicy;
+  paymentsTaxInfo?: StorePaymentsTaxInfo;
+  packagingPromos?: StorePackagingPromos;
+  brandContent?: StoreBrandContent;
   featuredCollections: string[];
 }
 

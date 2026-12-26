@@ -47,7 +47,7 @@ const EMPTY_ADDRESS_FORM: AddressFormState = {
   phone: '',
   alternativePhone: '',
   division: 'District of Columbia',
-  district: 'Washington',
+  district: 'Cambridge',
   area: '',
   streetAddress: '',
   postalCode: '',
@@ -159,7 +159,7 @@ export const CheckoutPage: React.FC = () => {
       const chosen = savedAddresses.find((a) => a.id === selectedAddressId);
       if (!chosen) return;
       const state = chosen.division.trim().toLowerCase();
-      if (state === 'district of columbia' || chosen.district.trim().toLowerCase() === 'washington') {
+      if (state === 'massachusetts' || chosen.district.trim().toLowerCase() === 'cambridge') {
         const localZone = config.deliveryZones.find((z) => z.zoneType === 'local_metro');
         if (localZone) setSelectedZoneId(localZone.id);
       } else {
@@ -411,7 +411,7 @@ export const CheckoutPage: React.FC = () => {
                         className="auth-input"
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
-                        placeholder="(202) 555-0148"
+                        placeholder="(617) 555-0148"
                         required
                       />
                     </div>
@@ -489,7 +489,7 @@ export const CheckoutPage: React.FC = () => {
                           <strong>
                             <Plus size={14} aria-hidden="true" /> Use a new shipping address
                           </strong>
-                          <small>Enter another address in Washington, D.C. or any US state</small>
+                          <small>Enter a shipping address in the United States</small>
                         </div>
                       </label>
                     </div>
@@ -522,7 +522,7 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, phone: e.target.value }))
                             }
-                            placeholder="(202) 555-0148"
+                            placeholder="(617) 555-0148"
                             required
                           />
                         </div>
@@ -539,7 +539,7 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, alternativePhone: e.target.value }))
                             }
-                            placeholder="(202) 555-0199"
+                            placeholder="(617) 555-0199"
                           />
                         </div>
                         <div className="auth-field">
@@ -572,7 +572,7 @@ export const CheckoutPage: React.FC = () => {
                             onChange={(e) =>
                               setAddressForm((p) => ({ ...p, district: e.target.value }))
                             }
-                            placeholder="e.g., Washington"
+                            placeholder="e.g., Cambridge"
                             required
                           />
                         </div>
@@ -747,7 +747,7 @@ export const CheckoutPage: React.FC = () => {
                       className="auth-input"
                       value={customerNotes}
                       onChange={(e) => setCustomerNotes(e.target.value)}
-                      placeholder="Optional note for gift wrapping or our Washington, D.C. studio..."
+                      placeholder="Optional note for your order..."
                     />
                   </div>
                 </section>

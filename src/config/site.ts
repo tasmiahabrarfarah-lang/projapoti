@@ -12,12 +12,12 @@ export interface FooterLink {
 export const SITE_CONFIG = {
   brand: {
     name: 'Projapoti',
-    bengaliName: 'Butterfly Boutique',
+    bengaliName: 'Cambridge, MA',
     meaning: 'Butterfly',
     tagline: 'Magical to explore. Effortless to shop.',
     subtitle: 'Stationery · Books · Gifts',
     shortIntro:
-      'A Washington, D.C. lifestyle boutique curating Japanese stationery, beloved reads, cute keepsakes, and little everyday treasures.',
+      'A US-based stationery, book, and gift boutique processing orders from Cambridge, Massachusetts.',
     copyrightYear: 2026,
   },
   currency: {
@@ -25,26 +25,25 @@ export const SITE_CONFIG = {
     symbol: '$',
   },
   delivery: {
-    summary: 'Shipping available across Washington, D.C. and all 50 US states.',
-    dhakaNote: 'Local DMV metro delivery and nationwide USPS/UPS shipping options available.',
-    feeNotice: 'Shipping charges are calculated by zone during checkout.',
-    wrappingNote: 'Complimentary protective boutique packaging for delicate stationery & gifts.',
+    summary: 'Orders are processed from Cambridge, Massachusetts, USA.',
+    localNote: 'Local pickup and US shipping details are managed in Admin Settings.',
+    feeNotice: 'Shipping options and charges are calculated at checkout.',
+    wrappingNote: 'Protective boutique packaging details are managed in Admin Settings.',
   },
   announcements: [
-    'Discover our latest arrivals — Japanese stationery, plushies & keepsakes',
-    'Little treasures, waiting to be discovered.',
-    'Nationwide shipping from Washington, D.C. across the United States.',
+    'Orders processed from Cambridge, Massachusetts · All prices in USD ($).',
+    'Explore Japanese stationery, books, manga & curated gift edits.',
   ],
   contact: {
-    email: 'hello@projapoti.example.com',
-    whatsapp: '+1 (202) 555-0148',
-    whatsappNote: 'Update store contact details in Admin Settings or src/config/site.ts',
-    city: 'Washington, D.C., USA',
-    studioHours: 'Monday – Friday, 9:00 AM – 6:00 PM (EST)',
+    email: '[Confirm store email]',
+    whatsapp: '',
+    whatsappNote: 'Update store contact details in Admin Settings.',
+    city: 'Cambridge, Massachusetts, USA',
+    studioHours: '',
   },
   social: {
     instagram: {
-      handle: '@projapoti.dc',
+      handle: '@projapoti',
       url: 'https://instagram.com',
     },
     facebook: {
@@ -55,16 +54,15 @@ export const SITE_CONFIG = {
   navigation: [
     { label: 'Home', to: '/' },
     { label: 'Shop', to: '/shop' },
-    { label: 'Categories', to: '/shop', hasDropdown: true },
-    { label: 'New Arrivals', to: '/new-arrivals' },
-    { label: 'Bestsellers', to: '/bestsellers' },
+    { label: 'Stationery', to: '/category/stationery' },
+    { label: 'Books & Manga', to: '/category/books-manga' },
+    { label: 'Collectibles', to: '/category/cute-merchandise' },
     { label: 'About Us', to: '/about' },
   ] as NavItem[],
   footerShopLinks: [
     { label: 'All Products', to: '/shop' },
     { label: 'New Arrivals', to: '/new-arrivals' },
-    { label: 'Bestsellers', to: '/bestsellers' },
-    { label: 'Trending Now', to: '/trending' },
+    { label: 'Featured Finds', to: '/featured' },
     { label: 'Japanese Stationery', to: '/category/stationery' },
     { label: 'Books & Manga', to: '/category/books-manga' },
     { label: 'Cute Merchandise', to: '/category/cute-merchandise' },

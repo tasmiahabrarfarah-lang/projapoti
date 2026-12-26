@@ -1,15 +1,43 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useCatalog } from '../../context/CatalogContext';
+import {
+  DEFAULT_BRAND_CONTENT,
+  DEFAULT_BUSINESS_INFO,
+  DEFAULT_PACKAGING_PROMOS,
+  DEFAULT_PAYMENTS_TAX_INFO,
+  DEFAULT_RETURNS_POLICY,
+  DEFAULT_SHIPPING_POLICY,
+  DEFAULT_SUPPORT_INFO,
+  resolveStorefrontInfo,
+} from '../../config/storeDefaults';
 import {
   adminDashboardApi,
   adminMediaApi,
   AdminActivityLogEntry,
   AdminUser,
 } from '../../services/adminApi';
-import { StoreBusinessInfo } from '../../types/catalog';
 import { Button } from '../../components/Button';
+
+type SettingsTabKey =
+  | 'business'
+  | 'support'
+  | 'shipping'
+  | 'returns'
+  | 'payments'
+  | 'packaging'
+  | 'brand';
+
+const SETTINGS_TABS: { key: SettingsTabKey; label: string }[] = [
+  { key: 'business', label: 'Business Info' },
+  { key: 'support', label: 'Customer Support' },
+  { key: 'shipping', label: 'Shipping & Delivery' },
+  { key: 'returns', label: 'Returns & Refunds' },
+  { key: 'payments', label: 'Payments & Taxes' },
+  { key: 'packaging', label: 'Packaging & Promos' },
+  { key: 'brand', label: 'Brand Content' },
+];
 
 const STAFF_PERMISSION_OPTIONS = [
   { key: 'products', label: 'Products Management' },
@@ -23,28 +51,24 @@ const STAFF_PERMISSION_OPTIONS = [
   { key: 'settings', label: 'Store Business Settings' },
 ];
 
-const DEFAULT_BUSINESS_INFO: StoreBusinessInfo = {
-  storeName: 'Projapoti',
-  bengaliName: 'Butterfly Boutique',
-  logoUrl: '',
-  contactEmail: '',
-  contactPhone: '',
-  businessAddress: 'Washington, D.C., USA',
-  currencyCode: 'USD',
-  currencySymbol: '$',
-  studioHours: '',
-  aboutTagline: '',
-};
-
 export const AdminSettingsSection: React.FC = () => {
   const { admin, hasPermission } = useAdminAuth();
   const { storefront, reloadCatalog } = useCatalog();
   const isSuperAdmin = hasPermission('admins');
   const canEditBusinessSettings = hasPermission('settings');
 
-  const [business, setBusiness] = useState<StoreBusinessInfo>(
-    storefront?.businessInfo || DEFAULT_BUSINESS_INFO
-  );
+  const initialBundle = useMemo(() => resolveStorefrontInfo(storefront), [storefront]);
+
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>('business');
+  const [business, setBusiness] = useState(initialBundle.business);
+  const [support, setSupport] = useState(initialBundle.support);
+  const [shipping, setShipping] = useState(initialBundle.shipping);
+  const [returns, setReturns] = useState(initialBundle.returns);
+  const [paymentsTax, setPaymentsTax] = useState(initialBundle.paymentsTax);
+  const [packaging, setPackaging] = useState(initialBundle.packaging);
+  const [brand, setBrand] = useState(initialBundle.brand);
+  const [savedSnapshot, setSavedSnapshot] = useState(JSON.stringify(initialBundle));
+
   const [staffAdmins, setStaffAdmins] = useState<AdminUser[]>([]);
   const [logs, setLogs] = useState<AdminActivityLogEntry[]>([]);
   const [logEntityFilter, setLogEntityFilter] = useState('all');
@@ -52,6 +76,7 @@ export const AdminSettingsSection: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   // Staff modal
   const [staffModalOpen, setStaffModalOpen] = useState(false);
@@ -62,11 +87,49 @@ export const AdminSettingsSection: React.FC = () => {
   const [staffPerms, setStaffPerms] = useState<string[]>(['products', 'orders']);
   const [staffStatus, setStaffStatus] = useState<'active' | 'inactive'>('active');
 
+  const applyBundle = useCallback((bundle: ReturnType<typeof resolveStorefrontInfo>) => {
+    setBusiness(bundle.business);
+    setSupport(bundle.support);
+    setShipping(bundle.shipping);
+    setReturns(bundle.returns);
+    setPaymentsTax(bundle.paymentsTax);
+    setPackaging(bundle.packaging);
+    setBrand(bundle.brand);
+    setSavedSnapshot(JSON.stringify(bundle));
+  }, []);
+
   useEffect(() => {
-    if (storefront?.businessInfo) {
-      setBusiness(storefront.businessInfo);
+    if (!canEditBusinessSettings) {
+      applyBundle(resolveStorefrontInfo(storefront));
+      return;
     }
-  }, [storefront]);
+    adminDashboardApi
+      .getStorefrontSettings()
+      .then((cfg) => applyBundle(resolveStorefrontInfo(cfg)))
+      .catch(() => applyBundle(resolveStorefrontInfo(storefront)));
+  }, [canEditBusinessSettings, storefront, applyBundle]);
+
+  const currentSnapshot = JSON.stringify({
+    business,
+    support,
+    shipping,
+    returns,
+    paymentsTax,
+    packaging,
+    brand,
+  });
+  const isDirty = currentSnapshot !== savedSnapshot;
+
+  // Warn browser tab close/reload if unsaved edits exist
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isDirty]);
 
   const loadData = useCallback(async () => {
     try {
@@ -85,20 +148,92 @@ export const AdminSettingsSection: React.FC = () => {
     void loadData();
   }, [loadData]);
 
-  const handleSaveBusiness = async (e: React.FormEvent) => {
+  const validateEmailField = (val: string, label: string): string | null => {
+    const clean = val.trim();
+    if (!clean || clean.startsWith('[Confirm')) return null;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
+      ? null
+      : `${label} must be a valid email address (or left blank).`;
+  };
+
+  const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canEditBusinessSettings) return;
+
+    if (business.storeName.trim().length < 2) {
+      setError('Store Name must be at least 2 characters.');
+      setActiveTab('business');
+      return;
+    }
+    const busEmailErr = validateEmailField(business.contactEmail, 'Business contact email');
+    if (busEmailErr) {
+      setError(busEmailErr);
+      setActiveTab('business');
+      return;
+    }
+    const supEmailErr = validateEmailField(support.email, 'Customer support email');
+    if (supEmailErr) {
+      setError(supEmailErr);
+      setActiveTab('support');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setFeedback(null);
     try {
-      await adminDashboardApi.updateBusinessSettings(
-        business as unknown as Record<string, unknown>
-      );
+      const updated = await adminDashboardApi.updateStorefrontSettingsBundle({
+        businessInfo: business,
+        supportInfo: support,
+        shippingPolicy: shipping,
+        returnsPolicy: returns,
+        paymentsTaxInfo: paymentsTax,
+        packagingPromos: packaging,
+        brandContent: brand,
+      });
+      applyBundle(resolveStorefrontInfo(updated));
       await reloadCatalog();
-      setFeedback('Store business settings updated.');
+      setFeedback('All storefront settings saved and synchronized across the website.');
       void loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save business settings.');
+      setError(err instanceof Error ? err.message : 'Unable to save storefront settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancelChanges = () => {
+    try {
+      const parsed = JSON.parse(savedSnapshot) as ReturnType<typeof resolveStorefrontInfo>;
+      applyBundle(parsed);
+      setError(null);
+      setFeedback('Unsaved changes discarded.');
+    } catch {
+      applyBundle({
+        business: DEFAULT_BUSINESS_INFO,
+        support: DEFAULT_SUPPORT_INFO,
+        shipping: DEFAULT_SHIPPING_POLICY,
+        returns: DEFAULT_RETURNS_POLICY,
+        paymentsTax: DEFAULT_PAYMENTS_TAX_INFO,
+        packaging: DEFAULT_PACKAGING_PROMOS,
+        brand: DEFAULT_BRAND_CONTENT,
+      });
+    }
+  };
+
+  const handleConfirmReset = async () => {
+    setSaving(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await adminDashboardApi.resetStorefrontSettings();
+      applyBundle(resolveStorefrontInfo(updated));
+      await reloadCatalog();
+      setResetModalOpen(false);
+      setFeedback('Storefront settings reset to safe Cambridge, MA defaults.');
+      void loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset settings.');
     } finally {
       setSaving(false);
     }
@@ -184,127 +319,539 @@ export const AdminSettingsSection: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {feedback && (
-        <div className="admin-card" style={{ borderColor: 'var(--color-success)' }}>
+        <div className="admin-card" style={{ borderColor: 'var(--color-success)' }} role="status">
           <p className="text-sm" style={{ color: 'var(--color-success)' }}>{feedback}</p>
         </div>
       )}
       {error && (
-        <div className="admin-card" style={{ borderColor: 'var(--color-danger)' }}>
+        <div className="admin-card" style={{ borderColor: 'var(--color-danger)' }} role="alert">
           <p className="text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>
         </div>
       )}
 
-      {/* 1. Store & Contact Settings */}
-      <form className="admin-card" onSubmit={handleSaveBusiness}>
+      {/* 1. Centralized 7-Section Business Information Manager */}
+      <form className="admin-card" onSubmit={handleSaveAll} noValidate>
         <div className="admin-card__head">
           <div>
-            <h2>Store & Contact Settings</h2>
+            <h2>Centralized Storefront Business Settings</h2>
             <p className="text-xs text-muted">
-              Update public store contact details, Washington, D.C. studio hours, and branding (currency fixed to USD $).
+              Single source of truth synced to Homepage, About, Contact, Shipping &amp; Returns policies,
+              PDP Delivery Card, Cart, and Footer. Informational fields do <strong>not</strong> alter live
+              payment gateways, carrier API rates, or server tax math.
             </p>
           </div>
-          {!canEditBusinessSettings && (
-            <span className="admin-pill admin-pill--warning">Read-only for your role</span>
-          )}
-        </div>
-
-        <div className="admin-form-grid admin-form-grid--2">
-          <label className="form-field">
-            <span>Store Name</span>
-            <input
-              type="text"
-              value={business.storeName}
-              onChange={(e) => setBusiness({ ...business, storeName: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <label className="form-field">
-            <span>Boutique Subtitle</span>
-            <input
-              type="text"
-              value={business.bengaliName}
-              onChange={(e) => setBusiness({ ...business, bengaliName: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <label className="form-field">
-            <span>Contact Email</span>
-            <input
-              type="email"
-              value={business.contactEmail}
-              onChange={(e) => setBusiness({ ...business, contactEmail: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <label className="form-field">
-            <span>WhatsApp / Phone</span>
-            <input
-              type="text"
-              value={business.contactPhone}
-              onChange={(e) => setBusiness({ ...business, contactPhone: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <label className="form-field">
-            <span>Business Address</span>
-            <input
-              type="text"
-              value={business.businessAddress}
-              onChange={(e) => setBusiness({ ...business, businessAddress: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <label className="form-field">
-            <span>Studio Hours</span>
-            <input
-              type="text"
-              value={business.studioHours}
-              onChange={(e) => setBusiness({ ...business, studioHours: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-        </div>
-
-        <div className="admin-form-grid admin-form-grid--2">
-          <label className="form-field">
-            <span>Brand Tagline</span>
-            <input
-              type="text"
-              value={business.aboutTagline}
-              onChange={(e) => setBusiness({ ...business, aboutTagline: e.target.value })}
-              disabled={!canEditBusinessSettings}
-            />
-          </label>
-          <div className="form-field">
-            <span>Store Logo URL / Upload</span>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                type="text"
-                value={business.logoUrl}
-                onChange={(e) => setBusiness({ ...business, logoUrl: e.target.value })}
-                disabled={!canEditBusinessSettings}
-                style={{ flex: 1 }}
-              />
-              {canEditBusinessSettings && (
-                <label className="admin-mini-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Upload size={13} /> Upload
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    hidden
-                    onChange={(e) => void handleLogoUpload(e.target.files?.[0])}
-                  />
-                </label>
-              )}
-            </div>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            {!canEditBusinessSettings ? (
+              <span className="admin-pill admin-pill--warning">Read-only for your role</span>
+            ) : isDirty ? (
+              <span className="admin-pill admin-pill--warning">Unsaved changes</span>
+            ) : (
+              <span className="admin-pill admin-pill--success">All changes saved</span>
+            )}
           </div>
         </div>
 
+        {/* Section Tabs */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+          {SETTINGS_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`admin-mini-btn ${activeTab === tab.key ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(tab.key)}
+              style={
+                activeTab === tab.key
+                  ? {
+                      background: 'var(--color-sky-100)',
+                      borderColor: 'var(--color-sky-500)',
+                      color: 'var(--color-sky-700)',
+                      fontWeight: 700,
+                    }
+                  : undefined
+              }
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab A: Business Information */}
+        {activeTab === 'business' && (
+          <div className="admin-form-grid admin-form-grid--2">
+            <label className="form-field">
+              <span>Store Name *</span>
+              <input
+                type="text"
+                value={business.storeName}
+                onChange={(e) => setBusiness({ ...business, storeName: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                required
+              />
+            </label>
+            <label className="form-field">
+              <span>Short Location Label</span>
+              <input
+                type="text"
+                value={business.bengaliName}
+                onChange={(e) => setBusiness({ ...business, bengaliName: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Cambridge, MA"
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Business Location &amp; Street Address</span>
+              <input
+                type="text"
+                value={business.businessAddress}
+                onChange={(e) => setBusiness({ ...business, businessAddress: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Cambridge, Massachusetts, USA"
+              />
+            </label>
+            <label className="form-field">
+              <span>Store Opening Date</span>
+              <input
+                type="text"
+                value={business.openingDate || ''}
+                onChange={(e) => setBusiness({ ...business, openingDate: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Leave blank until confirmed"
+              />
+            </label>
+            <label className="form-field">
+              <span>Store Hours</span>
+              <input
+                type="text"
+                value={business.studioHours}
+                onChange={(e) => setBusiness({ ...business, studioHours: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Leave blank until confirmed"
+              />
+            </label>
+            <label className="form-field">
+              <span>Public Contact Email</span>
+              <input
+                type="email"
+                value={business.contactEmail}
+                onChange={(e) => setBusiness({ ...business, contactEmail: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field">
+              <span>Public Phone (Optional)</span>
+              <input
+                type="text"
+                value={business.contactPhone}
+                onChange={(e) => setBusiness({ ...business, contactPhone: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.88rem',
+                cursor: canEditBusinessSettings ? 'pointer' : 'default',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(business.localPickupAvailable)}
+                onChange={(e) =>
+                  setBusiness({ ...business, localPickupAvailable: e.target.checked })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+              <span>Local pickup available in Cambridge, MA</span>
+            </label>
+            <div className="form-field">
+              <span>Store Logo URL / Upload</span>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={business.logoUrl}
+                  onChange={(e) => setBusiness({ ...business, logoUrl: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  style={{ flex: 1 }}
+                />
+                {canEditBusinessSettings && (
+                  <label
+                    className="admin-mini-btn"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <Upload size={13} /> Upload
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      onChange={(e) => void handleLogoUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab B: Customer Support */}
+        {activeTab === 'support' && (
+          <div className="admin-form-grid admin-form-grid--2">
+            <label className="form-field">
+              <span>Official Support Email</span>
+              <input
+                type="email"
+                value={support.email}
+                onChange={(e) => setSupport({ ...support, email: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="support@yourdomain.com"
+              />
+            </label>
+            <label className="form-field">
+              <span>Support Phone Number (Optional)</span>
+              <input
+                type="text"
+                value={support.phone}
+                onChange={(e) => setSupport({ ...support, phone: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field">
+              <span>Available Support Channels</span>
+              <input
+                type="text"
+                value={support.additionalChannels}
+                onChange={(e) => setSupport({ ...support, additionalChannels: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="e.g., Email, Instagram DM (leave blank until confirmed)"
+              />
+            </label>
+            <label className="form-field">
+              <span>Expected Response Time</span>
+              <input
+                type="text"
+                value={support.expectedResponseTime}
+                onChange={(e) => setSupport({ ...support, expectedResponseTime: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="e.g., Within 1–2 business days"
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Tab C: Shipping & Delivery (Informational) */}
+        {activeTab === 'shipping' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <p className="text-xs text-muted">
+              <strong>Informational Policy Copy:</strong> Displayed on Product Pages, Cart, and Shipping Policy.
+              To update actual checkout shipping rates &amp; zones, use the <strong>Delivery Settings</strong> section in the left sidebar.
+            </p>
+            <div className="admin-form-grid admin-form-grid--2">
+              <label className="form-field">
+                <span>Shipping Destinations</span>
+                <input
+                  type="text"
+                  value={shipping.destinations}
+                  onChange={(e) => setShipping({ ...shipping, destinations: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Leave blank until confirmed"
+                />
+              </label>
+              <label className="form-field">
+                <span>Available Carriers &amp; Tiers</span>
+                <input
+                  type="text"
+                  value={shipping.carriersAndTiers}
+                  onChange={(e) => setShipping({ ...shipping, carriersAndTiers: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Leave blank until confirmed"
+                />
+              </label>
+              <label className="form-field">
+                <span>Order Processing Time</span>
+                <input
+                  type="text"
+                  value={shipping.processingTime}
+                  onChange={(e) => setShipping({ ...shipping, processingTime: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Leave blank until confirmed"
+                />
+              </label>
+              <label className="form-field">
+                <span>Estimated Delivery Window</span>
+                <input
+                  type="text"
+                  value={shipping.estimatedDeliveryWindow}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, estimatedDeliveryWindow: e.target.value })
+                  }
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Leave blank until confirmed"
+                />
+              </label>
+              <label className="form-field">
+                <span>Tracking Availability</span>
+                <input
+                  type="text"
+                  value={shipping.trackingInfo}
+                  onChange={(e) => setShipping({ ...shipping, trackingInfo: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Shipping Fees Summary</span>
+                <input
+                  type="text"
+                  value={shipping.shippingFeesSummary}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, shippingFeesSummary: e.target.value })
+                  }
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+                <span>Free-Shipping Threshold (Informational Only)</span>
+                <input
+                  type="text"
+                  value={shipping.freeShippingThreshold}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, freeShippingThreshold: e.target.value })
+                  }
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Leave blank if no free-shipping offer is active"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Tab D: Returns & Refunds */}
+        {activeTab === 'returns' && (
+          <div className="admin-form-grid admin-form-grid--2">
+            <label className="form-field">
+              <span>Return Window</span>
+              <input
+                type="text"
+                value={returns.returnWindow}
+                onChange={(e) => setReturns({ ...returns, returnWindow: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Leave blank until confirmed"
+              />
+            </label>
+            <label className="form-field">
+              <span>Return Shipping Responsibility</span>
+              <input
+                type="text"
+                value={returns.returnShippingResponsibility}
+                onChange={(e) =>
+                  setReturns({ ...returns, returnShippingResponsibility: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field">
+              <span>Restocking Fees (If Applicable)</span>
+              <input
+                type="text"
+                value={returns.restockingFee}
+                onChange={(e) => setReturns({ ...returns, restockingFee: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field">
+              <span>Refund Processing Information</span>
+              <input
+                type="text"
+                value={returns.refundProcessingInfo}
+                onChange={(e) =>
+                  setReturns({ ...returns, refundProcessingInfo: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Eligible &amp; Ineligible Return Conditions</span>
+              <textarea
+                rows={3}
+                value={returns.eligibleConditions}
+                onChange={(e) => setReturns({ ...returns, eligibleConditions: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Damaged / Incorrect Item Procedure</span>
+              <textarea
+                rows={2}
+                value={returns.damagedItemProcedure}
+                onChange={(e) =>
+                  setReturns({ ...returns, damagedItemProcedure: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Tab E: Payments & Taxes (Informational Only) */}
+        {activeTab === 'payments' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <p className="text-xs text-muted">
+              <strong>Security Notice:</strong> This panel controls customer-facing informational text only.
+              API keys, Stripe secrets, and payment gateway activation live strictly in server environment variables and are never exposed publicly.
+            </p>
+            <label className="form-field">
+              <span>Customer-Facing Payment Methods Information</span>
+              <input
+                type="text"
+                value={paymentsTax.paymentMethodsNote}
+                onChange={(e) =>
+                  setPaymentsTax({ ...paymentsTax, paymentMethodsNote: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+                placeholder="e.g., Major cards via secure hosted checkout (when enabled)"
+              />
+            </label>
+            <label className="form-field">
+              <span>Tax Information / Policy Note</span>
+              <textarea
+                rows={2}
+                value={paymentsTax.taxPolicyNote}
+                onChange={(e) => setPaymentsTax({ ...paymentsTax, taxPolicyNote: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="e.g., Applicable sales tax is calculated at checkout where required"
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Tab F: Packaging & Promotions */}
+        {activeTab === 'packaging' && (
+          <div className="admin-form-grid admin-form-grid--2">
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Standard Packaging Information</span>
+              <input
+                type="text"
+                value={packaging.standardPackagingInfo}
+                onChange={(e) =>
+                  setPackaging({ ...packaging, standardPackagingInfo: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Gift-Wrapping Information &amp; Pricing</span>
+              <input
+                type="text"
+                value={packaging.giftWrappingInfo}
+                onChange={(e) =>
+                  setPackaging({ ...packaging, giftWrappingInfo: e.target.value })
+                }
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Bundle Information</span>
+              <textarea
+                rows={2}
+                value={packaging.bundleInfo}
+                onChange={(e) => setPackaging({ ...packaging, bundleInfo: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Free-Gift Information (If Applicable)</span>
+              <input
+                type="text"
+                value={packaging.freeGiftInfo}
+                onChange={(e) => setPackaging({ ...packaging, freeGiftInfo: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Tab G: Brand Content */}
+        {activeTab === 'brand' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <p className="text-xs text-muted">
+              Announcement bar messages are managed in <strong>Promotions &amp; Homepage</strong> in the left sidebar.
+            </p>
+            <label className="form-field">
+              <span>Brand Story (Homepage &amp; About Us)</span>
+              <textarea
+                rows={4}
+                value={brand.brandStory}
+                onChange={(e) => setBrand({ ...brand, brandStory: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <label className="form-field">
+              <span>Footer Tagline</span>
+              <input
+                type="text"
+                value={brand.footerTagline}
+                onChange={(e) => setBrand({ ...brand, footerTagline: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <div className="admin-form-grid admin-form-grid--2">
+              <label className="form-field">
+                <span>Experience Section Heading</span>
+                <input
+                  type="text"
+                  value={brand.experienceHeading}
+                  onChange={(e) => setBrand({ ...brand, experienceHeading: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Experience Section Subtitle</span>
+                <input
+                  type="text"
+                  value={brand.experienceSubtitle}
+                  onChange={(e) => setBrand({ ...brand, experienceSubtitle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
         {canEditBusinessSettings && (
-          <div>
-            <Button type="submit" size="sm" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Business Settings'}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              justifyContent: 'space-between',
+              marginTop: '1.25rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--color-border-soft)',
+            }}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setResetModalOpen(true)}
+              disabled={saving}
+            >
+              Reset to Cambridge Defaults
             </Button>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCancelChanges}
+                disabled={!isDirty || saving}
+              >
+                Cancel Changes
+              </Button>
+              <Button type="submit" size="sm" disabled={saving}>
+                {saving ? 'Saving...' : 'Save All Changes'}
+              </Button>
+            </div>
           </div>
         )}
       </form>
@@ -399,7 +946,7 @@ export const AdminSettingsSection: React.FC = () => {
           <div>
             <h2>Recent Admin Activity Log</h2>
             <p className="text-xs text-muted">
-              Auditable trail of product, inventory, order, customer, CMS, and permission changes.
+              Auditable trail of product, inventory, order, customer, CMS, settings, and permission changes.
             </p>
           </div>
           <select
@@ -461,6 +1008,37 @@ export const AdminSettingsSection: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Reset Confirmation Modal */}
+      {resetModalOpen && (
+        <div className="admin-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="admin-modal" style={{ maxWidth: '460px' }}>
+            <div className="admin-modal__head">
+              <h3>Reset Informational Settings?</h3>
+              <button
+                type="button"
+                className="admin-mini-btn"
+                onClick={() => setResetModalOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="text-sm text-muted">
+              This resets all 7 informational settings panels (Business Info, Support, Shipping Copy,
+              Returns Copy, Payments/Tax Info, Packaging, and Brand Content) back to safe Cambridge,
+              Massachusetts defaults. Products, orders, announcements, delivery zones, and admin accounts are not affected.
+            </p>
+            <div className="admin-actions-row" style={{ justifyContent: 'flex-end' }}>
+              <Button type="button" variant="outline" onClick={() => setResetModalOpen(false)}>
+                Keep Current Settings
+              </Button>
+              <Button type="button" onClick={() => void handleConfirmReset()} disabled={saving}>
+                {saving ? 'Resetting...' : 'Yes, Reset Settings'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {staffModalOpen && (
         <div className="admin-modal-backdrop" role="dialog" aria-modal="true">

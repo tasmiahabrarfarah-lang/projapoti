@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Product } from '../types/catalog';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { getAvailabilityInfo } from '../utils/catalog';
-import { formatPrice, getDiscountPercentage } from '../utils/format';
+import { formatPrice } from '../utils/format';
 import './ProductCard.css';
 
 interface ProductCardProps {
@@ -15,20 +15,14 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'default' }) => {
   const { wishlistIds, toggleWishlist, addToCart } = useStorefrontUI();
   const isWishlisted = wishlistIds.includes(product.id);
-  const discount = getDiscountPercentage(
-    product.price,
-    product.originalPrice,
-    product.discountPercentage
-  );
+  const discount = null;
   const availability = getAvailabilityInfo(product);
 
-  const primaryBadge = product.isBestseller
-    ? { label: 'Bestseller', style: 'gold' }
-    : product.isNewArrival
-      ? { label: 'New Arrival', style: 'sky' }
-      : product.isTrending
-        ? { label: 'Trending', style: 'blush' }
-        : null;
+  const primaryBadge = product.isNewArrival
+    ? { label: 'New Arrival', style: 'sky' }
+    : product.isFeatured
+      ? { label: 'Featured', style: 'gold' }
+      : null;
 
   return (
     <article
@@ -95,9 +89,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'de
         <div className="product-card__footer">
           <div className="product-card__pricing">
             <span className="product-card__price">{formatPrice(product.price)}</span>
-            {product.originalPrice && (
-              <span className="product-card__original">{formatPrice(product.originalPrice)}</span>
-            )}
           </div>
 
           <button

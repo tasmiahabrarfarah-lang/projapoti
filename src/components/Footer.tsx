@@ -1,20 +1,27 @@
 import React from 'react';
-import { Facebook, Instagram, MapPin, Mail } from 'lucide-react';
+import { Facebook, Instagram, MapPin, Mail, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/site';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { useCatalog } from '../context/CatalogContext';
 import { BrandLogo, ButterflyMark, GoldSparkle } from './BrandLogo';
 import './Footer.css';
 
 export const Footer: React.FC = () => {
   const { storefront } = useCatalog();
-  const business = storefront?.businessInfo;
+  const { business, support, paymentsTax, brand } = resolveStorefrontInfo(storefront);
 
-  const storeName = business?.storeName || SITE_CONFIG.brand.name;
-  const tagline = business?.aboutTagline || SITE_CONFIG.brand.tagline;
-  const city = business?.businessAddress || SITE_CONFIG.contact.city;
-  const email = business?.contactEmail || SITE_CONFIG.contact.email;
-  const studioHours = business?.studioHours || SITE_CONFIG.contact.studioHours;
+  const storeName = business.storeName || SITE_CONFIG.brand.name;
+  const tagline = brand.footerTagline || business.aboutTagline || SITE_CONFIG.brand.tagline;
+  const address = displayOrPlaceholder(business.businessAddress, SITE_CONFIG.contact.city);
+  const shortLocation = displayOrPlaceholder(business.bengaliName, 'Cambridge, MA');
+  const email = displayOrPlaceholder(support.email || business.contactEmail);
+  const isEmailReal = email.includes('@');
+  const phone = (support.phone || business.contactPhone || '').trim();
+  const studioHours = (business.studioHours || '').trim();
+  const openingDate = (business.openingDate || '').trim();
+  const responseTime = (support.expectedResponseTime || '').trim();
+  const paymentNote = (paymentsTax.paymentMethodsNote || '').trim();
 
   return (
     <footer className="site-footer">
@@ -25,17 +32,24 @@ export const Footer: React.FC = () => {
           <Link to="/" aria-label={`${storeName} Home`}>
             <BrandLogo variant="horizontal" tone="dark" showTagline />
           </Link>
-          <p className="site-footer__intro">{SITE_CONFIG.brand.shortIntro}</p>
+          <p className="site-footer__intro">
+            A US-based stationery, book, and gift boutique processing orders from {address}.
+          </p>
           <p className="site-footer__philosophy">
             <GoldSparkle size={12} /> {tagline}
           </p>
+          {paymentNote && (
+            <p className="site-footer__hours" style={{ marginTop: '0.25rem' }}>
+              {paymentNote}
+            </p>
+          )}
           <div className="site-footer__social">
             <a
               href={SITE_CONFIG.social.instagram.url}
               target="_blank"
               rel="noreferrer"
               className="site-footer__social-link"
-              aria-label="Projapoti on Instagram"
+              aria-label={`${storeName} on Instagram`}
             >
               <Instagram size={18} />
               <span>Instagram</span>
@@ -45,7 +59,7 @@ export const Footer: React.FC = () => {
               target="_blank"
               rel="noreferrer"
               className="site-footer__social-link"
-              aria-label="Projapoti on Facebook"
+              aria-label={`${storeName} on Facebook`}
             >
               <Facebook size={18} />
               <span>Facebook</span>
@@ -81,26 +95,38 @@ export const Footer: React.FC = () => {
           </ul>
         </div>
 
-        {/* Studio Info */}
+        {/* Boutique Info */}
         <div className="site-footer__col">
-          <h3 className="site-footer__heading">Washington, D.C. Studio</h3>
+          <h3 className="site-footer__heading">{shortLocation} Boutique</h3>
           <div className="site-footer__contact-list">
             <p className="site-footer__contact-item">
               <MapPin size={15} aria-hidden="true" />
-              <span>{city}</span>
+              <span>{address}</span>
             </p>
             <p className="site-footer__contact-item">
               <Mail size={15} aria-hidden="true" />
-              <a href={`mailto:${email}`} style={{ textDecoration: 'underline' }}>
-                {email}
-              </a>
+              {isEmailReal ? (
+                <a href={`mailto:${email}`} style={{ textDecoration: 'underline' }}>
+                  {email}
+                </a>
+              ) : (
+                <span>{email}</span>
+              )}
             </p>
-            <p className="site-footer__hours">{studioHours}</p>
+            {phone && (
+              <p className="site-footer__contact-item">
+                <Phone size={15} aria-hidden="true" />
+                <span>{phone}</span>
+              </p>
+            )}
+            {openingDate && <p className="site-footer__hours">Opening: {openingDate}</p>}
+            {studioHours && <p className="site-footer__hours">Hours: {studioHours}</p>}
+            {responseTime && <p className="site-footer__hours">Reply time: {responseTime}</p>}
           </div>
           <div className="site-footer__motif" aria-hidden="true">
             <ButterflyMark size={38} tone="dark" />
             <span className="site-footer__bengali">
-              {storeName} · {city}
+              {storeName} · {shortLocation}
             </span>
           </div>
         </div>
@@ -112,7 +138,9 @@ export const Footer: React.FC = () => {
             © {new Date().getFullYear()} {storeName}. All prices in{' '}
             {SITE_CONFIG.currency.code} ({SITE_CONFIG.currency.symbol}).
           </p>
-          <p className="site-footer__milestone-note">Washington, D.C., USA · Magical to explore.</p>
+          <p className="site-footer__milestone-note">
+            {address} · {tagline}
+          </p>
         </div>
       </div>
     </footer>

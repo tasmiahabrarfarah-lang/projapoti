@@ -163,7 +163,7 @@ export const OrderConfirmationPage: React.FC = () => {
                 {isPaymentFailed
                   ? 'No successful payment was verified by the gateway for this order.'
                   : isCod
-                    ? 'Payment will be collected upon local delivery or pickup. Our Washington, D.C. studio will review and confirm your order shortly.'
+                    ? 'Payment will be collected upon local pickup or delivery if confirmed. Our Cambridge, Massachusetts team will review and confirm your order shortly.'
                     : isPaid
                       ? 'Your online payment has been verified on our server and your order is confirmed.'
                       : 'We have not yet received verified payment confirmation from the payment provider. Please do not treat this as paid until verified.'}

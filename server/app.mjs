@@ -44,9 +44,11 @@ import {
   getAdminCmsState,
   getPublicStorefrontConfig,
   listAdminDeliveryZones,
+  resetInformationalStoreSettings,
   updateBusinessSettings,
   updateFeaturedCollectionsSetting,
   updateHeroSettings,
+  updateStorefrontSettingsBundle,
   upsertAnnouncement,
   upsertDeliveryZone,
   upsertPromotionalBanner,
@@ -1132,6 +1134,22 @@ export function createProjapotiServer({ db } = {}) {
         const { admin } = await requireAdmin(database, req, 'settings');
         const body = await readJsonBody(req);
         return sendJson(res, 200, await updateBusinessSettings(database, admin, body));
+      }
+
+      if (method === 'GET' && pathname === '/api/admin/settings/storefront') {
+        await requireAdmin(database, req, 'settings');
+        return sendJson(res, 200, await getAdminCmsState(database));
+      }
+
+      if (method === 'PUT' && pathname === '/api/admin/settings/storefront') {
+        const { admin } = await requireAdmin(database, req, 'settings');
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, await updateStorefrontSettingsBundle(database, admin, body));
+      }
+
+      if (method === 'POST' && pathname === '/api/admin/settings/reset') {
+        const { admin } = await requireAdmin(database, req, 'settings');
+        return sendJson(res, 200, await resetInformationalStoreSettings(database, admin));
       }
 
       if (method === 'GET' && pathname === '/api/admin/delivery-zones') {

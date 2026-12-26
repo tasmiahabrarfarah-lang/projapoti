@@ -124,7 +124,7 @@ export const AdminDeliverySection: React.FC = () => {
           <div>
             <h2>Delivery Zones & Charges ({zones.length})</h2>
             <p className="text-xs text-muted">
-              Configure Washington, D.C. metro, US standard/express, and custom delivery regions with live USD fees.
+              Configure Cambridge, MA local pickup/delivery, US standard/express, and custom delivery regions with live USD fees.
             </p>
           </div>
           <Button size="sm" onClick={openCreate}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { checkoutApi, DeliveryZone } from '../services/api';
 import { formatPrice } from '../utils/format';
 import { usePageSeo } from '../utils/seo';
@@ -18,6 +19,7 @@ export const InfoPage: React.FC = () => {
   const { topic } = useParams<{ topic: string }>();
   const { storefront } = useCatalog();
   const [zones, setZones] = useState<DeliveryZone[]>([]);
+  const { business, support, shipping, returns, paymentsTax } = resolveStorefrontInfo(storefront);
 
   useEffect(() => {
     checkoutApi
@@ -26,7 +28,8 @@ export const InfoPage: React.FC = () => {
       .catch(() => setZones([]));
   }, []);
 
-  const contactEmail = storefront?.businessInfo?.contactEmail || 'hello@projapoti.example.com';
+  const contactEmail = displayOrPlaceholder(support.email || business.contactEmail);
+  const address = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
 
   const zoneSummary =
     zones.length > 0
@@ -38,7 +41,7 @@ export const InfoPage: React.FC = () => {
               }`
           )
           .join(' · ')
-      : 'Washington, D.C. DMV metro local delivery and nationwide US USPS/UPS shipping rates are calculated at checkout.';
+      : 'Active delivery options and charges are calculated at checkout.';
 
   const contentMap: Record<
     string,
@@ -46,81 +49,91 @@ export const InfoPage: React.FC = () => {
   > = {
     faqs: {
       title: 'Frequently Asked Questions',
-      subtitle: 'Answers about shopping, US shipping from Washington, D.C., payments, and your account.',
+      subtitle: `Answers about shopping with ${business.storeName}, order processing in ${address}, and customer support.`,
       sections: [
         {
-          heading: 'How can I place an order?',
-          body: 'You can shop either as a guest or by signing into a Projapoti customer account. Add items with your chosen variation to your shopping bag, proceed to Checkout, pick your US shipping zone, and select Cash on Delivery / Local Pickup or an enabled card payment method.',
+          heading: 'Where are orders processed?',
+          body: `Customer orders are processed from ${address}. ${business.localPickupAvailable ? 'Local pickup is available when selected.' : 'Local pickup availability: [Confirm].'}`,
         },
         {
-          heading: 'Do you ship across the United States?',
-          body: `Yes! We pack and ship orders from Washington, D.C. across all 50 US states. Active shipping zones currently configured: ${zoneSummary}`,
+          heading: 'Where do you ship and what are the fees?',
+          body: `Destinations: ${displayOrPlaceholder(shipping.destinations)}. Carriers: ${displayOrPlaceholder(shipping.carriersAndTiers)}. Fees: ${displayOrPlaceholder(shipping.shippingFeesSummary, zoneSummary)}`,
         },
         {
           heading: 'What payment methods are accepted?',
-          body: 'Cash on Delivery / Local Pickup is active for eligible Washington, D.C. / DMV metro orders. Online credit/debit cards, Apple Pay, and Google Pay (Stripe Checkout) appear at checkout when Stripe merchant credentials are active.',
+          body: displayOrPlaceholder(
+            paymentsTax.paymentMethodsNote,
+            'Available payment methods appear dynamically at checkout based on active merchant configuration.'
+          ),
         },
         {
-          heading: 'How do I check stock or track an existing order?',
-          body: 'Every product card and detail page displays real-time stock status ("In Stock", "Almost Gone", or "Out of Stock"). Signed-in customers can track order status updates anytime in My Account -> Order History, and guest shoppers receive a private confirmation link immediately after checkout.',
+          heading: 'How can I contact customer support?',
+          body: `Email: ${contactEmail}.${support.expectedResponseTime ? ` Expected response: ${support.expectedResponseTime}.` : ''}${support.additionalChannels ? ` Channels: ${support.additionalChannels}.` : ''}`,
         },
       ],
     },
     shipping: {
       title: 'Shipping & Delivery Policy',
-      subtitle: 'Transparent shipping coverage across Washington, D.C. and nationwide USA.',
+      subtitle: `Order processing from ${address} and US shipping information.`,
       sections: [
         {
-          heading: 'Active Shipping Zones & Charges (USD)',
-          body: `Shipping charges are calculated on our server at checkout based on your selected shipping method. Currently active zones: ${zoneSummary}`,
+          heading: 'Order Processing Origin',
+          body: `Orders are processed from ${address}. Processing time: ${displayOrPlaceholder(shipping.processingTime)}.`,
         },
         {
-          heading: 'Dispatch & Delivery Estimates',
-          body: 'Orders are carefully reviewed and packed with protective wrapping at our Washington, D.C. studio. Typical delivery timeframes shown beside each shipping option are estimates rather than fixed guarantees; federal holidays, weather, or carrier schedules may affect transit times.',
+          heading: 'Destinations, Carriers & Tracking',
+          body: `Shipping destinations: ${displayOrPlaceholder(shipping.destinations)}. Available carriers & service tiers: ${displayOrPlaceholder(shipping.carriersAndTiers)}. Tracking: ${displayOrPlaceholder(shipping.trackingInfo)}.`,
         },
         {
-          heading: 'Address Accuracy & Order Confirmation',
-          body: 'Please provide an accurate US phone number, street address, city, state, and 5-digit ZIP code so our carrier can deliver smoothly. (Owner review note: confirm exact USPS/UPS carriers and any free-shipping thresholds prior to commercial launch.)',
+          heading: 'Estimated Delivery & Shipping Fees',
+          body: `Estimated delivery window: ${displayOrPlaceholder(shipping.estimatedDeliveryWindow)}. Shipping fees: ${displayOrPlaceholder(shipping.shippingFeesSummary, zoneSummary)}. Free-shipping eligibility: ${displayOrPlaceholder(shipping.freeShippingThreshold)}.`,
+        },
+        {
+          heading: 'Configured Checkout Delivery Zones (Operational)',
+          body: zoneSummary,
         },
       ],
     },
     returns: {
       title: 'Return, Refund & Cancellation Policy',
-      subtitle: 'Fair inspection, cancellation, and damaged-item procedures.',
+      subtitle: 'Transparent return eligibility, damaged-item reporting, and refund information.',
       sections: [
         {
-          heading: 'Order Cancellations',
-          body: 'Orders in "Pending Confirmation" or "Confirmed" status may be cancelled from your Order Details page or by contacting our studio team before dispatch. When an eligible order is cancelled, reserved inventory is automatically restored.',
+          heading: 'Return Window & Eligibility',
+          body: `Return window: ${displayOrPlaceholder(returns.returnWindow)}. Conditions: ${displayOrPlaceholder(returns.eligibleConditions)}.`,
+        },
+        {
+          heading: 'Return Shipping & Restocking Fees',
+          body: `Return shipping responsibility: ${displayOrPlaceholder(returns.returnShippingResponsibility)}. Restocking fees: ${displayOrPlaceholder(returns.restockingFee)}.`,
         },
         {
           heading: 'Damaged or Incorrect Items',
-          body: `Please inspect your package upon arrival. If an item arrives damaged, defective, or incorrect, share a clear photo and contact ${contactEmail} within 7 days of delivery with your order number so we can arrange a replacement or refund.`,
+          body: displayOrPlaceholder(
+            returns.damagedItemProcedure,
+            `Please contact ${contactEmail} with your order number and clear photos if an item arrives damaged or incorrect.`
+          ),
         },
         {
-          heading: 'Return Eligibility & Refunds',
-          body: 'To keep stationery, books, collectibles, beauty products, and sealed teas hygienic and pristine for every shopper, opened or used consumables, unwrapped books, and beauty items with broken hygiene seals cannot be returned unless defective on arrival. Approved online refunds are issued back to your original payment method. (Owner review note: confirm exact return window days prior to launch.)',
+          heading: 'Refund Processing',
+          body: displayOrPlaceholder(returns.refundProcessingInfo),
         },
       ],
     },
     privacy: {
       title: 'Privacy Policy',
-      subtitle: 'How Projapoti handles your account, shipping, and order information.',
+      subtitle: `How ${business.storeName} handles customer account and order information.`,
       sections: [
         {
           heading: 'Information We Collect',
-          body: 'When you register an account, subscribe to updates, submit a contact inquiry, or place an order, we collect only the details needed to fulfill your request: full name, email address, US phone number, saved shipping addresses, wishlist items, shopping bag items, and order history.',
+          body: 'When you create an account, subscribe to updates, submit an inquiry, or place an order, we collect only the details needed to fulfill your request (name, email, phone, shipping address, wishlist/cart, and order history).',
         },
         {
-          heading: 'How Information Is Protected & Stored',
-          body: 'Account passwords are hashed using salted cryptographic `scrypt` key derivation and are never stored in plain text. Authenticated sessions use HTTP-only signed session cookies (`projapoti_session`). Order snapshots preserve shipping details at purchase time.',
+          heading: 'Security & Payment Protection',
+          body: 'Account passwords are stored as salted cryptographic hashes and sessions use HTTP-only signed cookies. Card numbers and CVV codes are never stored on our servers.',
         },
         {
-          heading: 'Payment Data & Third-Party Gateways',
-          body: 'Projapoti never collects or stores raw debit/credit card numbers or CVV codes. When online card checkout (Stripe) is enabled, card processing happens on Stripe-hosted checkout pages and is verified server-side.',
-        },
-        {
-          heading: 'Your Choices & Contact',
-          body: `Guest bag and wishlist preferences are saved locally in your browser unless you sign in. To request updates or deletion of your account data, contact ${contactEmail}. (Owner review note: review applicable US state privacy / CCPA obligations prior to commercial launch.)`,
+          heading: 'Contact for Privacy Requests',
+          body: `To request updates or deletion of your account information, contact ${contactEmail}.`,
         },
       ],
     },
@@ -129,20 +142,16 @@ export const InfoPage: React.FC = () => {
       subtitle: 'Clear guidelines for browsing, ordering, pricing, and customer accounts.',
       sections: [
         {
-          heading: 'Pricing & Product Information',
-          body: 'All prices are displayed in US Dollars (USD / $). Final item totals, active promotional discounts, stock availability, and shipping fees are verified on our server before an order is confirmed.',
+          heading: 'Pricing & Taxes',
+          body: `All prices are displayed in US Dollars (USD / $). ${displayOrPlaceholder(paymentsTax.taxPolicyNote, 'Applicable sales tax policy will be confirmed before launch.')}`,
         },
         {
           heading: 'Orders & Availability',
-          body: 'Placing an order submits a purchase request subject to stock verification. In the rare event an item becomes unavailable after submission, our studio team will contact you promptly to arrange a substitution, partial shipment, or full refund.',
+          body: 'Placing an order submits a purchase request subject to server-side inventory verification. Product country of origin is displayed only where verified.',
         },
         {
-          heading: 'Acceptable Account Use',
-          body: 'Customers are responsible for maintaining the confidentiality of their login credentials and providing accurate US shipping details. Fraudulent or abusive behavior may lead to account suspension.',
-        },
-        {
-          heading: 'Governing Terms',
-          body: 'These terms operate under applicable laws of the District of Columbia and the United States. (Owner review note: insert registered LLC/business entity and sales tax nexus details prior to launch.)',
+          heading: 'Business Location',
+          body: `${business.storeName} operates from ${address}.`,
         },
       ],
     },
@@ -151,7 +160,7 @@ export const InfoPage: React.FC = () => {
   const content = (topic && contentMap[topic]) || contentMap.faqs;
 
   usePageSeo({
-    title: `${content.title} — Projapoti`,
+    title: `${content.title} — ${business.storeName}`,
     description: content.subtitle,
     canonicalPath: `/info/${topic || 'faqs'}`,
   });

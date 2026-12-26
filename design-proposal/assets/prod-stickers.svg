@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgSt" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7F1E5"/>
+    </radialGradient>
+    <filter id="stShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgSt)"/>
+  <g filter="url(#stShadow)">
+    <!-- Sticker Sheet -->
+    <rect x="135" y="105" width="330" height="390" rx="20" fill="#FFFCF7" stroke="#E4CF99" stroke-width="2.5"/>
+    <rect x="155" y="125" width="290" height="350" rx="12" fill="#FAF6EE" stroke="#E7F4FC" stroke-width="2"/>
+    <!-- Butterfly Sticker 1 (Top Left) -->
+    <g transform="translate(230 212) rotate(-10)">
+      <ellipse cx="0" cy="0" rx="52" ry="44" fill="#FFFFFF" stroke="#E7F4FC" stroke-width="2"/>
+      <path d="M-2 0C-10 -20 -32 -24 -36 -14C-40 -4 -26 10 -12 12Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="2"/>
+      <path d="M2 0C10 -20 32 -24 36 -14C40 -4 26 10 12 12Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="2"/>
+      <path d="M-2 4C-12 6 -24 14 -20 22C-16 30 -4 24 -2 14Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="1.8"/>
+      <path d="M2 4C12 6 24 14 20 22C16 30 4 24 2 14Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="1.8"/>
+      <ellipse cx="0" cy="6" rx="2" ry="10" fill="#D8BC7C"/>
+    </g>
+    <!-- Butterfly Sticker 2 (Top Right) -->
+    <g transform="translate(366 216) rotate(12)">
+      <ellipse cx="0" cy="0" rx="48" ry="40" fill="#FFFFFF" stroke="#E7F4FC" stroke-width="2"/>
+      <path d="M-2 0C-10 -18 -28 -22 -32 -12C-36 -2 -24 10 -10 11Z" fill="#F0E1B9" stroke="#C2A058" stroke-width="2"/>
+      <path d="M2 0C10 -18 28 -22 32 -12C36 -2 24 10 10 11Z" fill="#F0E1B9" stroke="#C2A058" stroke-width="2"/>
+      <path d="M-2 4C-10 6 -22 13 -18 20C-14 27 -4 22 -2 13Z" fill="#FAF3E0" stroke="#C2A058" stroke-width="1.8"/>
+      <path d="M2 4C10 6 22 13 18 20C14 27 4 22 2 13Z" fill="#FAF3E0" stroke="#C2A058" stroke-width="1.8"/>
+      <ellipse cx="0" cy="5" rx="2" ry="9" fill="#C2A058"/>
+    </g>
+    <!-- Butterfly Sticker 3 (Bottom Center) -->
+    <g transform="translate(298 355)">
+      <ellipse cx="0" cy="0" rx="64" ry="50" fill="#FFFFFF" stroke="#E7F4FC" stroke-width="2"/>
+      <path d="M-2 0C-12 -24 -40 -28 -44 -16C-48 -4 -30 12 -14 14Z" fill="#CFE8F8" stroke="#D8BC7C" stroke-width="2.2"/>
+      <path d="M2 0C12 -24 40 -28 44 -16C48 -4 30 12 14 14Z" fill="#CFE8F8" stroke="#D8BC7C" stroke-width="2.2"/>
+      <path d="M-2 5C-14 8 -30 18 -24 28C-18 38 -5 30 -2 18Z" fill="#F6DCE8" stroke="#D8BC7C" stroke-width="2"/>
+      <path d="M2 5C14 8 30 18 24 28C18 38 5 30 2 18Z" fill="#F6DCE8" stroke="#D8BC7C" stroke-width="2"/>
+      <ellipse cx="0" cy="8" rx="2.4" ry="12" fill="#C2A058"/>
+    </g>
+    <!-- Gold sparkle stickers -->
+    <path d="M200 322L204 333L215 337L204 341L200 352L196 341L185 337L196 333Z" fill="#D8BC7C"/>
+    <path d="M398 312L402 323L413 327L402 331L398 342L394 331L383 327L394 323Z" fill="#D8BC7C"/>
+  </g>
+</svg>

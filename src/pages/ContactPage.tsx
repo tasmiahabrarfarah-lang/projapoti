@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { useCatalog } from '../context/CatalogContext';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { communityApi } from '../services/api';
 import { usePageSeo } from '../utils/seo';
 import { ButterflyMark } from '../components/BrandLogo';
@@ -20,12 +21,19 @@ type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 export const ContactPage: React.FC = () => {
   const { storefront } = useCatalog();
-  const businessInfo = storefront?.businessInfo;
+  const { business, support } = resolveStorefrontInfo(storefront);
+
+  const contactEmail = displayOrPlaceholder(support.email || business.contactEmail);
+  const isEmailReal = contactEmail.includes('@');
+  const contactPhone = (support.phone || business.contactPhone || '').trim();
+  const contactCity = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
+  const studioHours = (business.studioHours || '').trim();
+  const responseTime = (support.expectedResponseTime || '').trim();
+  const channels = (support.additionalChannels || '').trim();
 
   usePageSeo({
-    title: 'Contact Us — Projapoti',
-    description:
-      'Get in touch with Projapoti in Washington, D.C. for Japanese stationery restocks, custom gift bundles, and order support.',
+    title: `Contact Us — ${business.storeName}`,
+    description: `Get in touch with ${business.storeName} in ${contactCity} for stationery inquiries, gift bundles, and order support.`,
     canonicalPath: '/contact',
   });
 
@@ -43,11 +51,6 @@ export const ContactPage: React.FC = () => {
     subject: string;
     message: string;
   } | null>(null);
-
-  const contactEmail = businessInfo?.contactEmail || SITE_CONFIG.contact.email;
-  const contactPhone = businessInfo?.contactPhone || SITE_CONFIG.contact.whatsapp;
-  const contactCity = businessInfo?.businessAddress || SITE_CONFIG.contact.city;
-  const studioHours = businessInfo?.studioHours || SITE_CONFIG.contact.studioHours;
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -108,10 +111,10 @@ export const ContactPage: React.FC = () => {
           <span className="page-hero__eyebrow">
             <ButterflyMark size={18} /> We&apos;d Love to Hear From You
           </span>
-          <h1 className="page-hero__title">Contact Projapoti</h1>
+          <h1 className="page-hero__title">Contact {business.storeName}</h1>
           <p className="page-hero__desc">
-            Questions about stationery restocks, gift wrapping, or an existing order? Reach out to
-            our Washington, D.C. studio team anytime.
+            Questions about stationery, gift bundles, or an order? Reach out to our {contactCity} team.
+            {responseTime ? ` Expected response: ${responseTime}.` : ''}
           </p>
         </div>
       </section>
@@ -123,7 +126,7 @@ export const ContactPage: React.FC = () => {
             <aside className="contact-info-panel">
               <h2>Direct Channels</h2>
               <p className="contact-info-panel__intro">
-                Connect with our Washington, D.C. boutique team through your preferred channel.
+                Connect with our {contactCity} boutique team through your preferred channel.
               </p>
 
               <div className="contact-cards">
@@ -133,21 +136,29 @@ export const ContactPage: React.FC = () => {
                   </span>
                   <div>
                     <span className="contact-info-card__label">Customer Care Email</span>
-                    <a href={`mailto:${contactEmail}`} className="contact-info-card__link">
-                      {contactEmail}
-                    </a>
+                    {isEmailReal ? (
+                      <a href={`mailto:${contactEmail}`} className="contact-info-card__link">
+                        {contactEmail}
+                      </a>
+                    ) : (
+                      <p className="contact-info-card__value">{contactEmail}</p>
+                    )}
+                    {responseTime && <p className="contact-info-card__sub">Response: {responseTime}</p>}
                   </div>
                 </div>
 
-                <div className="contact-info-card">
-                  <span className="contact-info-card__icon">
-                    <MessageCircle size={18} />
-                  </span>
-                  <div>
-                    <span className="contact-info-card__label">WhatsApp &amp; Phone</span>
-                    <p className="contact-info-card__value">{contactPhone}</p>
+                {(contactPhone || channels) && (
+                  <div className="contact-info-card">
+                    <span className="contact-info-card__icon">
+                      <MessageCircle size={18} />
+                    </span>
+                    <div>
+                      <span className="contact-info-card__label">Phone &amp; Support Channels</span>
+                      {contactPhone && <p className="contact-info-card__value">{contactPhone}</p>}
+                      {channels && <p className="contact-info-card__sub">{channels}</p>}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="contact-info-card">
                   <span className="contact-info-card__icon">
@@ -190,9 +201,11 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <span className="contact-info-card__label">Location &amp; Hours</span>
                     <p className="contact-info-card__value">{contactCity}</p>
-                    <p className="contact-info-card__sub">
-                      <Clock size={12} aria-hidden="true" /> {studioHours}
-                    </p>
+                    {studioHours && (
+                      <p className="contact-info-card__sub">
+                        <Clock size={12} aria-hidden="true" /> {studioHours}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ShieldCheck, Truck } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import { useCatalog } from '../context/CatalogContext';
+import { resolveStorefrontInfo } from '../config/storeDefaults';
 import { formatPrice } from '../utils/format';
 import { Button } from './Button';
 import './CartComponents.css';
@@ -11,6 +12,9 @@ interface CartSummaryProps {
 }
 
 export const CartSummary: React.FC<CartSummaryProps> = ({ totalUnits, subtotal }) => {
+  const { storefront } = useCatalog();
+  const { business, shipping, paymentsTax, packaging } = resolveStorefrontInfo(storefront);
+
   return (
     <aside className="cart-summary" aria-label="Order summary">
       <h2 className="cart-summary__title">Bag Summary</h2>
@@ -34,8 +38,17 @@ export const CartSummary: React.FC<CartSummaryProps> = ({ totalUnits, subtotal }
       <div className="cart-summary__delivery-box">
         <Truck size={16} aria-hidden="true" />
         <div>
-          <strong>{SITE_CONFIG.delivery.summary}</strong>
-          <p>{SITE_CONFIG.delivery.feeNotice}</p>
+          <strong>Processed from {business.businessAddress}</strong>
+          <p>
+            {shipping.shippingFeesSummary || 'Shipping charges are calculated at checkout.'}
+            {shipping.freeShippingThreshold ? ` Free shipping: ${shipping.freeShippingThreshold}.` : ''}
+          </p>
+          {packaging.giftWrappingInfo && (
+            <p style={{ marginTop: '0.25rem' }}>Gift wrap: {packaging.giftWrappingInfo}</p>
+          )}
+          {paymentsTax.taxPolicyNote && (
+            <p style={{ marginTop: '0.25rem' }}>{paymentsTax.taxPolicyNote}</p>
+          )}
         </div>
       </div>
 

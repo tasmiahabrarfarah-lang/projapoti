@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Gift, Heart, Sparkles } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
-import { SITE_CONFIG } from '../config/site';
+import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Button } from '../components/Button';
@@ -17,45 +17,46 @@ import './HomePage.css';
 export const HomePage: React.FC = () => {
   const { products, categories, collections, storefront, isLoading, error, reloadCatalog } =
     useCatalog();
-  const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 6);
+  const { business, shipping, packaging, brand } = resolveStorefrontInfo(storefront);
+
+  const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 4);
   const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 4);
-  const trendingProducts = products.filter((p) => p.isTrending).slice(0, 4);
 
   const hero = storefront?.hero ?? {
-    headline: 'Little Things, Magical Moments.',
+    headline: 'Where Paper, Magic & Little Joys Meet.',
     supportingText:
-      'Discover beautiful stationery, beloved characters, lovely reads, and little treasures that make everyday life more special.',
-    imageUrl: '/images/hero-illustration.jpg',
+      'Curated Japanese stationery, books & manga, charming desk companions, and thoughtful gifts — processed in Cambridge, Massachusetts for customers across the United States.',
+    imageUrl: '/images/hero-illustration.jpeg',
     buttonText: 'Explore the Collection',
     buttonLink: '/shop',
     isActive: true,
   };
 
   usePageSeo({
-    title: 'Projapoti — Japanese Stationery, Books, Manga & Gifts in the USA',
+    title: `${business.storeName} — Japanese Stationery, Books, Manga & Gifts`,
     description:
       hero.supportingText ||
-      'Discover beautiful Japanese stationery, manga, books, cute collectibles, jewellery, tea, and gifts from our Washington, D.C. boutique.',
+      'A US-based stationery, book, and gift boutique processing orders from Cambridge, Massachusetts.',
     canonicalPath: '/',
-    image: hero.imageUrl || '/images/hero-illustration.jpg',
+    image: hero.imageUrl || '/images/hero-illustration.jpeg',
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        name: storefront?.businessInfo?.storeName || 'Projapoti',
+        name: business.storeName || 'Projapoti',
         url: resolveAbsoluteUrl('/'),
-        logo: resolveAbsoluteUrl('/images/projapoti-logo.png'),
+        logo: resolveAbsoluteUrl('/images/final_logo.png'),
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Washington',
-          addressRegion: 'DC',
+          addressLocality: 'Cambridge',
+          addressRegion: 'MA',
           addressCountry: 'US',
         },
       },
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: 'Projapoti',
+        name: business.storeName || 'Projapoti',
         url: resolveAbsoluteUrl('/'),
         potentialAction: {
           '@type': 'SearchAction',
@@ -72,14 +73,16 @@ export const HomePage: React.FC = () => {
       ? collections.filter((c) => storefront.featuredCollections.includes(c.slug))
       : collections;
 
+  const hasBundleInfo = Boolean(packaging.bundleInfo.trim() || packaging.freeGiftInfo.trim());
+
   return (
     <div className="home-page">
-      {/* C. HERO SECTION */}
+      {/* 1. EDITORIAL HERO (latest hero-illustration.jpeg) */}
       {hero.isActive && (
-        <section className="hero" aria-label="Welcome to Projapoti">
+        <section className="hero" aria-label={`Welcome to ${business.storeName}`}>
           <div className="hero__backdrop">
             <img
-              src={hero.imageUrl || '/images/hero-illustration.jpg'}
+              src={hero.imageUrl || '/images/hero-illustration.jpeg'}
               alt=""
               className="hero__bg-img"
               fetchPriority="high"
@@ -92,10 +95,9 @@ export const HomePage: React.FC = () => {
           <div className="container hero__container">
             <div className="hero__content animate-fade-up">
               <div className="hero__eyebrow">
-                <ButterflyMark size={22} />
+                <ButterflyMark size={24} />
                 <span>
-                  {storefront?.businessInfo?.storeName || SITE_CONFIG.brand.name} ·{' '}
-                  {storefront?.businessInfo?.businessAddress || SITE_CONFIG.contact.city}
+                  {business.storeName} · {displayOrPlaceholder(business.bengaliName, 'Cambridge, MA')}
                 </span>
               </div>
 
@@ -108,26 +110,38 @@ export const HomePage: React.FC = () => {
                   <span>{hero.buttonText || 'Explore the Collection'}</span>
                   <ArrowRight size={18} aria-hidden="true" />
                 </Button>
-                <Button to="/about" variant="outline" size="lg">
-                  <span>Our Story</span>
+                <Button to="/collections/gifts-under-15" variant="outline" size="lg">
+                  <span>Shop Gift Guide</span>
                 </Button>
               </div>
 
-              <div className="hero__highlights" aria-label="Boutique highlights">
+              <div className="hero__highlights" aria-label="Boutique information">
                 <span>
-                  <GoldSparkle size={12} /> Curated Japanese &amp; Korean Finds
+                  <GoldSparkle size={12} /> Prices in USD ($)
                 </span>
                 <span>
-                  <GoldSparkle size={12} /> Thoughtful Gift Wrapping
+                  <GoldSparkle size={12} /> Processed in {displayOrPlaceholder(business.bengaliName, 'Cambridge, MA')}
                 </span>
-                <span>
-                  <GoldSparkle size={12} /> Nationwide Delivery
-                </span>
+                {shipping.processingTime && (
+                  <span>
+                    <GoldSparkle size={12} /> Processing: {shipping.processingTime}
+                  </span>
+                )}
               </div>
             </div>
           </div>
         </section>
       )}
+
+      {/* Botanical Divider Motif (latest concept-divider.png) */}
+      <div className="motif-divider-band" aria-hidden="true">
+        <img
+          src="/images/concept-divider.png"
+          alt=""
+          className="motif-divider-img"
+          loading="lazy"
+        />
+      </div>
 
       {/* PROMOTIONAL BANNERS (when configured in Admin) */}
       {activeBanners.length > 0 && (
@@ -156,13 +170,13 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* D. SHOP BY CATEGORY */}
+      {/* 2. SHOP BY CATEGORY (Arched Boutique Windows) */}
       <section className="section" aria-labelledby="categories-heading">
         <div className="container">
           <SectionHeading
             eyebrow="Curated Aisles"
             title="Shop by Category"
-            subtitle="From Japanese paper crafts and manga shelves to pastel plushies and floral loose-leaf teas — wander through every corner of Projapoti."
+            subtitle="Explore Japanese stationery, books & manga, cute collectibles, and curated keepsakes."
           />
 
           {isLoading || error ? (
@@ -177,14 +191,14 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* E. FEATURED PRODUCTS */}
+      {/* 3. FEATURED FINDS */}
       <section className="section section-sky" aria-labelledby="featured-heading">
         <div className="container">
           <SectionHeading
             align="left"
-            eyebrow="Boutique Favorites"
+            eyebrow="Curated Showcase"
             title="Featured Treasures"
-            subtitle="Handpicked pieces loved by our stationery and lifestyle community."
+            subtitle="A calm selection of stationery, cozy companions, and charming everyday finds."
             action={
               <Button to="/shop" variant="outline">
                 Shop All Products <ArrowRight size={16} aria-hidden="true" />
@@ -192,7 +206,7 @@ export const HomePage: React.FC = () => {
             }
           />
 
-          <div className="products-grid" id="featured-heading">
+          <div className="new-arrivals-grid" id="featured-heading">
             {featuredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -200,20 +214,19 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* F. NEW ARRIVALS — Distinct Editorial Treatment */}
+      {/* 4. NEW ARRIVALS */}
       <section className="section new-arrivals-section" aria-labelledby="new-arrivals-heading">
         <div className="container">
           <div className="new-arrivals-banner">
             <div className="new-arrivals-banner__copy">
               <span className="new-arrivals-banner__pill">
-                <Sparkles size={13} aria-hidden="true" /> Just Landed
+                <Sparkles size={13} aria-hidden="true" /> Recently Added
               </span>
               <h2 id="new-arrivals-heading" className="new-arrivals-banner__title">
                 New Arrivals
               </h2>
               <p className="new-arrivals-banner__desc">
-                Freshly unpacked notebooks, pastel gel pens, K-pop keepsakes, and embroidered totes —
-                curated this week.
+                Explore the newest additions to our notebooks, stickers, reading accessories, and keepsake shelves.
               </p>
             </div>
             <Button to="/new-arrivals" variant="gold">
@@ -229,36 +242,13 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* TRENDING NOW */}
-      <section className="section" aria-labelledby="trending-heading">
-        <div className="container">
-          <SectionHeading
-            align="left"
-            eyebrow="Community Buzz"
-            title="Trending Now"
-            subtitle="Little treasures catching everyone's eye across our boutique this week."
-            action={
-              <Button to="/trending" variant="secondary">
-                Explore Trending <ArrowRight size={16} aria-hidden="true" />
-              </Button>
-            }
-          />
-
-          <div className="new-arrivals-grid" id="trending-heading">
-            {trendingProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* G. CURATED COLLECTIONS */}
+      {/* 5. CURATED GIFT COLLECTIONS + ADMIN-SYNCED BUNDLE NOTE */}
       <section className="section section-cream" aria-labelledby="collections-heading">
         <div className="container">
           <SectionHeading
-            eyebrow="Themed Edits"
+            eyebrow="Thoughtful Gifting"
             title="Curated Collections"
-            subtitle="Explore mood-inspired shopping edits designed around color stories, hobbies, and thoughtful gifting budgets."
+            subtitle="Explore mood-inspired shopping edits designed around paperie themes and gifting budgets."
           />
 
           <div className="collections-grid" id="collections-heading">
@@ -266,10 +256,31 @@ export const HomePage: React.FC = () => {
               <CollectionCard key={collection.id} collection={collection} />
             ))}
           </div>
+
+          {hasBundleInfo && (
+            <div className="new-arrivals-banner" style={{ marginTop: '2.25rem', marginBottom: 0 }}>
+              <div className="new-arrivals-banner__copy">
+                <span className="new-arrivals-banner__pill">
+                  <Gift size={13} aria-hidden="true" /> Bundles &amp; Promotions
+                </span>
+                {packaging.bundleInfo && (
+                  <p className="new-arrivals-banner__desc" style={{ fontSize: '0.95rem', color: 'var(--color-slate-900)' }}>
+                    {packaging.bundleInfo}
+                  </p>
+                )}
+                {packaging.freeGiftInfo && (
+                  <p className="new-arrivals-banner__desc">{packaging.freeGiftInfo}</p>
+                )}
+              </div>
+              <Button to="/shop" variant="outline">
+                Explore Shop <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* H. BRAND INTRODUCTION */}
+      {/* 6. BRAND STORY (Synced from Admin Settings) */}
       <section className="section brand-story-section" aria-labelledby="story-heading">
         <div className="container">
           <div className="brand-story">
@@ -287,21 +298,21 @@ export const HomePage: React.FC = () => {
 
             <div className="brand-story__content">
               <span className="brand-story__eyebrow">
-                <GoldSparkle size={12} /> About Projapoti · Washington, D.C.
+                <GoldSparkle size={12} /> About {business.storeName} · {business.businessAddress}
               </span>
               <h2 id="story-heading" className="brand-story__title">
-                Magical to Explore. Effortless to Shop.
+                {brand.footerTagline || business.aboutTagline}
               </h2>
               <p className="brand-story__quote">
-                &ldquo;At Projapoti, we believe that little things can make ordinary days feel
-                magical. From beautiful stationery and lovely books to delightful accessories and
-                collectibles, we bring together things that make you smile.&rdquo;
+                &ldquo;Projapoti means butterfly — a gentle symbol of wonder and the small delights that brighten an ordinary afternoon.&rdquo;
               </p>
-              <p className="brand-story__detail">
-                Based in Washington, D.C. with a love for charming Japanese stationery nooks, cozy
-                bookstores, and thoughtful gifting, every item is chosen to bring quiet joy to your
-                desk, bookshelf, or gift box.
-              </p>
+              <p className="brand-story__detail">{brand.brandStory}</p>
+              {(business.studioHours || business.openingDate) && (
+                <p className="brand-story__detail" style={{ fontSize: '0.88rem', marginTop: '-0.6rem' }}>
+                  {business.openingDate ? `Opening: ${business.openingDate}. ` : ''}
+                  {business.studioHours ? `Hours: ${business.studioHours}.` : ''}
+                </p>
+              )}
               <div className="brand-story__actions">
                 <Button to="/about" variant="primary" size="lg">
                   Explore Our Story <ArrowRight size={17} aria-hidden="true" />
@@ -312,19 +323,66 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* RECENTLY VIEWED (shown only when customer has browsed product pages) */}
+      {/* 7. THE PROJAPOTI EXPERIENCE (Replaces unverified testimonials) */}
+      <section className="section section-sky" aria-labelledby="experience-heading">
+        <div className="container">
+          <SectionHeading
+            eyebrow="Why Wander Here"
+            title={brand.experienceHeading}
+            subtitle={brand.experienceSubtitle}
+          />
+          <div className="about-pillars-grid" id="experience-heading">
+            <article className="about-pillar-card">
+              <span className="about-pillar-card__icon">
+                <Sparkles size={20} />
+              </span>
+              <h3>Curated Selection</h3>
+              <p>Focused aisles of Japanese stationery, books, manga, plush companions, and collectibles.</p>
+            </article>
+            <article className="about-pillar-card">
+              <span className="about-pillar-card__icon">
+                <BookOpen size={20} />
+              </span>
+              <h3>Stationery &amp; Reading Culture</h3>
+              <p>Designed for slow journaling, cozy reading, letter writing, and quiet afternoons at your desk.</p>
+            </article>
+            <article className="about-pillar-card">
+              <span className="about-pillar-card__icon">
+                <Gift size={20} />
+              </span>
+              <h3>Thoughtful Gift Discovery</h3>
+              <p>Organized collections by budget and interest make finding small keepsakes effortless.</p>
+            </article>
+            <article className="about-pillar-card">
+              <span className="about-pillar-card__icon">
+                <Heart size={20} />
+              </span>
+              <h3>Charming Everyday Finds</h3>
+              <p>A cohesive world of powder blue, warm ivory, and subtle gold curated for quiet joy.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* RECENTLY VIEWED */}
       <RecentlyViewedSection limit={4} />
 
-      {/* I. NEWSLETTER SECTION */}
+      {/* 8. NEWSLETTER SECTION */}
       <section className="section newsletter-section" aria-labelledby="newsletter-heading">
         <div className="container">
           <div className="newsletter-card">
-            <ButterflyMark size={38} />
+            <img
+              src="/images/concept-divider.png"
+              alt=""
+              className="newsletter-divider-img"
+              loading="lazy"
+              aria-hidden="true"
+            />
             <h2 id="newsletter-heading" className="newsletter-card__title">
               Stay in Our Little Magical World.
             </h2>
             <p className="newsletter-card__desc">
-              Be the first to discover new arrivals, exciting collections, and little surprises.
+              Be the first to discover new arrivals, seasonal collections, and boutique notes.
             </p>
             <NewsletterForm />
           </div>

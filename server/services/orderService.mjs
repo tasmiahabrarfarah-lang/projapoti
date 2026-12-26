@@ -335,7 +335,7 @@ export async function placeOrder(db, { customer, payload, requestOrigin = null }
   const finalTotal = roundMoney(pricing.productSubtotal + deliveryCharge);
   const estimatedDeliveryText =
     zone.estimatedRange ||
-    'Delivery schedule will be confirmed by our Washington, D.C. studio team after order confirmation.';
+    'Delivery schedule will be confirmed by our Cambridge, Massachusetts team after order confirmation.';
 
   const orderId = `ord_${crypto.randomUUID()}`;
   const orderNumber = generateOrderNumber();

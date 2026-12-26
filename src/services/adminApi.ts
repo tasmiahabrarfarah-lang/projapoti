@@ -399,6 +399,16 @@ export const adminDashboardApi = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+  getStorefrontSettings: () => adminRequest<StorefrontCmsConfig>('/api/admin/settings/storefront'),
+  updateStorefrontSettingsBundle: (payload: Record<string, unknown>) =>
+    adminRequest<StorefrontCmsConfig>('/api/admin/settings/storefront', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  resetStorefrontSettings: () =>
+    adminRequest<StorefrontCmsConfig>('/api/admin/settings/reset', {
+      method: 'POST',
+    }),
   getDeliveryZones: () =>
     adminRequest<{ zones: AdminDeliveryZone[] }>('/api/admin/delivery-zones'),
   createDeliveryZone: (payload: Record<string, unknown>) =>

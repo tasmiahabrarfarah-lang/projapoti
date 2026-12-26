@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bgTote" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F0E4"/>
+    </radialGradient>
+    <filter id="toShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bgTote)"/>
+  <g filter="url(#toShadow)">
+    <!-- Canvas Handles -->
+    <path d="M235 208V145C235 106 365 106 365 145V208" stroke="#FAF3E0" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <path d="M235 208V145C235 106 365 106 365 145V208" stroke="#E4CF99" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <!-- Tote Bag Body -->
+    <path d="M168 205H432L446 472C446 484 436 492 424 492H176C164 492 154 484 154 472L168 205Z" fill="#FFFCF7" stroke="#E4CF99" stroke-width="2.5"/>
+    <line x1="168" y1="226" x2="432" y2="226" stroke="#E7F4FC" stroke-width="3"/>
+    <!-- Embroidered butterfly + botanical stems -->
+    <path d="M300 412V312" stroke="#8BA78E" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M300 375C276 360 258 345 250 328" stroke="#8BA78E" stroke-width="2" stroke-linecap="round"/>
+    <path d="M300 365C324 350 342 335 350 318" stroke="#8BA78E" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="246" cy="324" r="8" fill="#B9DDF3"/>
+    <circle cx="354" cy="314" r="8" fill="#B9DDF3"/>
+    <circle cx="246" cy="324" r="3" fill="#D8BC7C"/>
+    <circle cx="354" cy="314" r="3" fill="#D8BC7C"/>
+    <!-- Center Butterfly -->
+    <g transform="translate(300 296)">
+      <path d="M-2 0C-12 -24 -40 -28 -44 -16C-48 -4 -28 12 -14 14Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="2.2"/>
+      <path d="M2 0C12 -24 40 -28 44 -16C48 -4 28 12 14 14Z" fill="#B9DDF3" stroke="#D8BC7C" stroke-width="2.2"/>
+      <path d="M-2 5C-14 8 -28 18 -22 28C-16 38 -5 30 -2 18Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="2"/>
+      <path d="M2 5C14 8 28 18 22 28C16 38 5 30 2 18Z" fill="#E7F4FC" stroke="#D8BC7C" stroke-width="2"/>
+      <ellipse cx="0" cy="8" rx="2.4" ry="12" fill="#D8BC7C"/>
+    </g>
+  </g>
+</svg>

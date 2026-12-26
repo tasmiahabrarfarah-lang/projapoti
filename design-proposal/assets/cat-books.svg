@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7F1E5"/>
+    </radialGradient>
+    <linearGradient id="skyCover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7F4FC"/>
+      <stop offset="100%" stop-color="#B9DDF3"/>
+    </linearGradient>
+    <linearGradient id="goldFoil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8D29B"/>
+      <stop offset="50%" stop-color="#D8BC7C"/>
+      <stop offset="100%" stop-color="#B89448"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#4F92BA" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="300" r="220" fill="#E7F4FC" opacity="0.55"/>
+  <g filter="url(#softShadow)">
+    <!-- Back manga/book -->
+    <rect x="195" y="125" width="230" height="310" rx="14" transform="rotate(-6 310 280)" fill="#FAF6EE" stroke="#D8BC7C" stroke-width="2"/>
+    <rect x="208" y="125" width="18" height="310" rx="4" transform="rotate(-6 310 280)" fill="#E7F4FC"/>
+    <!-- Front sky-blue hardcover book -->
+    <rect x="175" y="155" width="245" height="325" rx="16" transform="rotate(3 297 317)" fill="url(#skyCover)" stroke="#95C8E8" stroke-width="2"/>
+    <!-- Spine ridge -->
+    <rect x="180" y="155" width="24" height="325" rx="6" transform="rotate(3 297 317)" fill="#95C8E8" opacity="0.55"/>
+    <!-- Page edge -->
+    <rect x="185" y="458" width="228" height="16" rx="6" transform="rotate(3 297 317)" fill="#FFFCF7" stroke="#E4CF99" stroke-width="1.5"/>
+    <!-- Gold ornate frame on cover -->
+    <rect x="218" y="188" width="176" height="248" rx="10" transform="rotate(3 297 317)" stroke="url(#goldFoil)" stroke-width="2" fill="none"/>
+    <!-- Gold embossed butterfly on cover -->
+    <g transform="translate(306 286) rotate(3)">
+      <path d="M-2 0C-10 -24 -36 -30 -42 -20C-48 -10 -36 8 -18 11C-10 12 -4 7 -2 0Z" fill="#FFFCF7" fill-opacity="0.7" stroke="url(#goldFoil)" stroke-width="2.2"/>
+      <path d="M2 0C10 -24 36 -30 42 -20C48 -10 36 8 18 11C10 12 4 7 2 0Z" fill="#FFFCF7" fill-opacity="0.7" stroke="url(#goldFoil)" stroke-width="2.2"/>
+      <path d="M-2 4C-14 6 -30 16 -26 28C-22 40 -6 32 -3 18Z" fill="#FFFCF7" fill-opacity="0.7" stroke="url(#goldFoil)" stroke-width="2"/>
+      <path d="M2 4C14 6 30 16 26 28C22 40 6 32 3 18Z" fill="#FFFCF7" fill-opacity="0.7" stroke="url(#goldFoil)" stroke-width="2"/>
+      <ellipse cx="0" cy="8" rx="2.5" ry="13" fill="url(#goldFoil)"/>
+      <path d="M-1 -5C-4 -13 -9 -17 -14 -18" stroke="url(#goldFoil)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M1 -5C4 -13 9 -17 14 -18" stroke="url(#goldFoil)" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <!-- Pressed flower bookmark peeking out -->
+    <g transform="translate(345 110) rotate(12)">
+      <rect x="0" y="0" width="44" height="92" rx="8" fill="#FFFCF7" stroke="url(#goldFoil)" stroke-width="1.8"/>
+      <path d="M22 65V28" stroke="#8BA78E" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="22" cy="24" r="7" fill="#B9DDF3"/>
+      <circle cx="15" cy="34" r="5" fill="#B9DDF3"/>
+      <circle cx="29" cy="36" r="5" fill="#B9DDF3"/>
+      <circle cx="22" cy="24" r="2.2" fill="#D8BC7C"/>
+    </g>
+  </g>
+  <!-- Sparkles -->
+  <path d="M135 165L138 174L147 177L138 180L135 189L132 180L123 177L132 174Z" fill="#D8BC7C"/>
+  <path d="M472 395L475 404L484 407L475 410L472 419L469 410L460 407L469 404Z" fill="#D8BC7C"/>
+  <circle cx="148" cy="422" r="4" fill="#B9DDF3"/>
+  <circle cx="465" cy="185" r="5" fill="#F0E1B9"/>
+</svg>
