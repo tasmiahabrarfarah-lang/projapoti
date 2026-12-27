@@ -5,12 +5,15 @@ import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { BrandLogo, useBrandIdentity } from './BrandLogo';
 import { DesktopNav } from './DesktopNav';
 import { MobileNav } from './MobileNav';
+import { usePulseOnChange } from './whimsy';
 import './Header.css';
 
 export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { customer, wishlistIds, totalCartUnits, openSearch, openCartDrawer } = useStorefrontUI();
   const { storeName } = useBrandIdentity();
+  const isWishlistPopping = usePulseOnChange(wishlistIds.length, { onlyIncrease: true });
+  const isCartPopping = usePulseOnChange(totalCartUnits, { onlyIncrease: true });
 
   return (
     <>
@@ -65,7 +68,9 @@ export const Header: React.FC = () => {
             >
               <Heart size={20} />
               {wishlistIds.length > 0 && (
-                <span className="site-header__badge">{wishlistIds.length}</span>
+                <span className={`site-header__badge ${isWishlistPopping ? 'whimsy-badge-pop' : ''}`}>
+                  {wishlistIds.length}
+                </span>
               )}
             </Link>
 
@@ -73,11 +78,16 @@ export const Header: React.FC = () => {
               type="button"
               className="site-header__icon-btn"
               onClick={openCartDrawer}
+              data-cart-header-bag
               aria-label={`Shopping bag (${totalCartUnits} items)`}
               title="Shopping Bag"
             >
               <ShoppingBag size={20} />
-              {totalCartUnits > 0 && <span className="site-header__badge">{totalCartUnits}</span>}
+              {totalCartUnits > 0 && (
+                <span className={`site-header__badge ${isCartPopping ? 'whimsy-badge-pop' : ''}`}>
+                  {totalCartUnits}
+                </span>
+              )}
             </button>
           </div>
         </div>

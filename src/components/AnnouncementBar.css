@@ -25,11 +25,27 @@
   letter-spacing: 0.02em;
   text-align: center;
   flex: 1;
+  animation: whimsySoftFadeIn 380ms var(--ease-boutique) both;
 }
 
 .announcement-bar__sparkle {
   color: var(--color-gold-500);
   flex-shrink: 0;
+  transform-origin: center;
+  animation: whimsySparkleTwinkle 3.6s var(--whimsy-ease-float) infinite;
+}
+
+.announcement-bar__sparkle:last-child {
+  animation-name: whimsySparkleTwinkleAlt;
+  animation-duration: 4.6s;
+  animation-delay: -1.8s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-bar__message,
+  .announcement-bar__sparkle {
+    animation: none;
+  }
 }
 
 .announcement-bar__nav {

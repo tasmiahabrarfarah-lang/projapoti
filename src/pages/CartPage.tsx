@@ -6,6 +6,7 @@ import { ButterflyMark } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CartItemRow } from '../components/CartItemRow';
 import { CartSummary } from '../components/CartSummary';
+import { EmptyStateCat } from '../components/whimsy';
 import './CartPage.css';
 
 export const CartPage: React.FC = () => {
@@ -39,7 +40,7 @@ export const CartPage: React.FC = () => {
         <div className="container">
           {cartItems.length === 0 ? (
             <div className="cart-empty">
-              <ButterflyMark size={52} />
+              <EmptyStateCat variant="cart" size={168} />
               <h2>Your shopping bag is currently empty</h2>
               <p>
                 Wander through our stationery, manga, plushies, and gift collections to find

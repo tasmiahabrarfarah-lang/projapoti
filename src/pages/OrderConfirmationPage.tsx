@@ -17,6 +17,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CheckoutProgress } from '../components/CheckoutProgress';
+import { ButterflySvg } from '../components/whimsy';
 import './OrderPages.css';
 
 interface LocationOrderState {
@@ -84,7 +85,9 @@ export const OrderConfirmationPage: React.FC = () => {
     return (
       <section className="section">
         <div className="container" style={{ textAlign: 'center', paddingBlock: '3rem' }}>
-          <ButterflyMark size={42} />
+          <span className="whimsy-loading-butterfly">
+            <ButterflyMark size={42} />
+          </span>
           <p style={{ marginTop: '0.75rem' }}>Loading your order confirmation...</p>
         </div>
       </section>
@@ -143,7 +146,44 @@ export const OrderConfirmationPage: React.FC = () => {
               {isPaymentFailed ? (
                 <AlertCircle size={44} color="#B85C6E" />
               ) : isCod || isPaid ? (
-                <CheckCircle2 size={44} color="#45896B" />
+                <div className="whimsy-confirm-celebration">
+                  <CheckCircle2 size={44} color="#45896B" />
+                  <span
+                    className="whimsy-confirm-butterfly"
+                    aria-hidden="true"
+                    style={{
+                      ['--whimsy-dx' as string]: '-38px',
+                      ['--whimsy-dy' as string]: '-36px',
+                      ['--whimsy-rot' as string]: '-16deg',
+                    }}
+                  >
+                    <ButterflySvg size={22} palette="sky" />
+                  </span>
+                  <span
+                    className="whimsy-confirm-butterfly"
+                    aria-hidden="true"
+                    style={{
+                      ['--whimsy-dx' as string]: '40px',
+                      ['--whimsy-dy' as string]: '-42px',
+                      ['--whimsy-rot' as string]: '18deg',
+                      animationDelay: '180ms',
+                    }}
+                  >
+                    <ButterflySvg size={19} palette="blush" />
+                  </span>
+                  <span
+                    className="whimsy-confirm-butterfly"
+                    aria-hidden="true"
+                    style={{
+                      ['--whimsy-dx' as string]: '10px',
+                      ['--whimsy-dy' as string]: '-54px',
+                      ['--whimsy-rot' as string]: '6deg',
+                      animationDelay: '320ms',
+                    }}
+                  >
+                    <ButterflySvg size={16} palette="gold" />
+                  </span>
+                </div>
               ) : (
                 <Clock size={44} color="#B5812B" />
               )}

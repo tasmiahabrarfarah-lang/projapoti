@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Heart, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Product } from '../types/catalog';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { getAvailabilityInfo } from '../utils/catalog';
 import { formatPrice } from '../utils/format';
+import {
+  emitCartButterflyFlight,
+  emitWishlistBurst,
+  getElementCenter,
+} from './whimsy';
 import './ProductCard.css';
 
 interface ProductCardProps {
@@ -17,6 +22,48 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'de
   const isWishlisted = wishlistIds.includes(product.id);
   const discount = null;
   const availability = getAvailabilityInfo(product);
+  const [heartAnim, setHeartAnim] = useState<'added' | 'removed' | null>(null);
+  const [addPulsing, setAddPulsing] = useState(false);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const scheduleReset = (cb: () => void, ms: number) => {
+    const id = window.setTimeout(cb, ms);
+    timersRef.current.push(id);
+  };
+
+  const handleWishlistClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const adding = !isWishlisted;
+    const origin = getElementCenter(e.currentTarget);
+    if (origin) {
+      emitWishlistBurst({ origin, added: adding });
+    }
+    setHeartAnim(adding ? 'added' : 'removed');
+    scheduleReset(() => setHeartAnim(null), 540);
+    void toggleWishlist(product);
+  };
+
+  const handleAddToCartClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const origin = getElementCenter(e.currentTarget);
+    setAddPulsing(true);
+    scheduleReset(() => setAddPulsing(false), 540);
+
+    // Option B: CartDrawer opens immediately without artificial delay
+    const res = await addToCart(product, 1, undefined, { openDrawer: true });
+    if (res.added && origin) {
+      emitCartButterflyFlight({
+        origin,
+        palette: product.isNewArrival ? 'blush' : product.isFeatured ? 'gold' : 'sky',
+        preferDrawer: true,
+      });
+    }
+  };
 
   const primaryBadge = product.isNewArrival
     ? { label: 'New Arrival', style: 'sky' }
@@ -60,8 +107,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'de
         {/* Wishlist toggle */}
         <button
           type="button"
-          className={`product-card__wishlist ${isWishlisted ? 'is-active' : ''}`}
-          onClick={() => toggleWishlist(product)}
+          className={`product-card__wishlist ${isWishlisted ? 'is-active' : ''} ${
+            heartAnim === 'added'
+              ? 'whimsy-heart-added'
+              : heartAnim === 'removed'
+                ? 'whimsy-heart-removed'
+                : ''
+          }`}
+          onClick={handleWishlistClick}
           aria-label={
             isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`
           }
@@ -93,8 +146,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'de
 
           <button
             type="button"
-            className="product-card__add-btn"
-            onClick={() => addToCart(product, 1, undefined, { openDrawer: true })}
+            className={`product-card__add-btn ${addPulsing ? 'whimsy-add-pulse' : ''}`}
+            onClick={handleAddToCartClick}
             disabled={!availability.isPurchasable}
             aria-label={
               availability.isPurchasable

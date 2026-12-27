@@ -14,7 +14,14 @@
 }
 
 .brand-logo:hover .projapoti-butterfly {
-  transform: translateY(-2px) scale(1.04);
+  animation: whimsyLogoFlutter 640ms var(--ease-boutique) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo:hover .projapoti-butterfly {
+    animation: none;
+    transform: none;
+  }
 }
 
 .brand-logo__text {
@@ -67,6 +74,40 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Keep mobile header crisp: single-line subtitle and no right-edge clipping */
+@media (max-width: 639px) {
+  .site-header .brand-logo--horizontal {
+    gap: 0.45rem;
+  }
+
+  .site-header .brand-logo--horizontal .projapoti-butterfly {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .site-header .brand-logo__wordmark {
+    font-size: 1.32rem;
+    gap: 0.3rem;
+    white-space: nowrap;
+  }
+
+  .site-header .brand-logo__bengali {
+    font-size: 0.68rem;
+  }
+
+  .site-header .brand-logo__sub {
+    font-size: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+@media (max-width: 479px) {
+  .site-header .brand-logo__bengali {
+    display: none;
+  }
 }
 
 .brand-logo--light .brand-logo__sub {

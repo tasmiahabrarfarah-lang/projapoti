@@ -10,6 +10,14 @@
   background: linear-gradient(90deg, var(--color-sky-300), var(--color-gold-400), var(--color-sky-300));
 }
 
+.site-footer__cat-perch {
+  position: absolute;
+  top: -54px;
+  right: clamp(1.25rem, 6vw, 4.75rem);
+  z-index: 3;
+  pointer-events: none;
+}
+
 .site-footer__grid {
   display: grid;
   grid-template-columns: 1fr;

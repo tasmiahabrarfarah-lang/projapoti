@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Heart, ShoppingBag, Sparkles, Truck, Zap } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
@@ -20,6 +20,11 @@ import { ProductSpecs } from '../components/ProductSpecs';
 import { QuantitySelector } from '../components/QuantitySelector';
 import { RecentlyViewedSection } from '../components/RecentlyViewedSection';
 import { VariationSelector } from '../components/VariationSelector';
+import {
+  emitCartButterflyFlight,
+  emitWishlistBurst,
+  getElementCenter,
+} from '../components/whimsy';
 import './ProductDetailPage.css';
 
 export const ProductDetailPage: React.FC = () => {
@@ -48,6 +53,21 @@ export const ProductDetailPage: React.FC = () => {
   const [missingVariations, setMissingVariations] = useState<string[]>([]);
   const [quantity, setQuantity] = useState<number>(1);
   const [qtyNotice, setQtyNotice] = useState<string | null>(null);
+  const [heartAnim, setHeartAnim] = useState<'added' | 'removed' | null>(null);
+  const [addPulsing, setAddPulsing] = useState(false);
+  const whimsyTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      whimsyTimersRef.current.forEach((id) => window.clearTimeout(id));
+      whimsyTimersRef.current = [];
+    };
+  }, []);
+
+  const scheduleWhimsyReset = (cb: () => void, ms: number) => {
+    const id = window.setTimeout(cb, ms);
+    whimsyTimersRef.current.push(id);
+  };
 
   const categoryObj = product ? getCategoryBySlug(product.categorySlug) : undefined;
   const availabilitySchemaUrl =
@@ -215,10 +235,33 @@ export const ProductDetailPage: React.FC = () => {
     setQuantity(Math.max(1, nextQty));
   };
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!availability.isPurchasable) return;
     if (!validateSelections()) return;
-    await addToCart(product, quantity, selectedVariations, { openDrawer: true });
+    const origin = getElementCenter(e.currentTarget);
+    setAddPulsing(true);
+    scheduleWhimsyReset(() => setAddPulsing(false), 540);
+
+    // Option B: CartDrawer opens immediately without artificial delay
+    const res = await addToCart(product, quantity, selectedVariations, { openDrawer: true });
+    if (res.added && origin) {
+      emitCartButterflyFlight({
+        origin,
+        palette: product.isNewArrival ? 'blush' : product.isFeatured ? 'gold' : 'sky',
+        preferDrawer: true,
+      });
+    }
+  };
+
+  const handleWishlistClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const adding = !isWishlisted;
+    const origin = getElementCenter(e.currentTarget);
+    if (origin) {
+      emitWishlistBurst({ origin, added: adding });
+    }
+    setHeartAnim(adding ? 'added' : 'removed');
+    scheduleWhimsyReset(() => setHeartAnim(null), 540);
+    void toggleWishlist(product);
   };
 
   const handleBuyNow = async () => {
@@ -328,7 +371,7 @@ export const ProductDetailPage: React.FC = () => {
                   size="lg"
                   onClick={handleAddToCart}
                   disabled={!availability.isPurchasable}
-                  className="product-main__add-btn"
+                  className={`product-main__add-btn ${addPulsing ? 'whimsy-add-pulse' : ''}`}
                 >
                   <ShoppingBag size={18} aria-hidden="true" />
                   <span>
@@ -349,8 +392,14 @@ export const ProductDetailPage: React.FC = () => {
 
                 <button
                   type="button"
-                  className={`product-main__wishlist-btn ${isWishlisted ? 'is-active' : ''}`}
-                  onClick={() => toggleWishlist(product)}
+                  className={`product-main__wishlist-btn ${isWishlisted ? 'is-active' : ''} ${
+                    heartAnim === 'added'
+                      ? 'whimsy-heart-added'
+                      : heartAnim === 'removed'
+                        ? 'whimsy-heart-removed'
+                        : ''
+                  }`}
+                  onClick={handleWishlistClick}
                   aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                   aria-pressed={isWishlisted}
                 >
@@ -426,7 +475,7 @@ export const ProductDetailPage: React.FC = () => {
           size="md"
           onClick={handleAddToCart}
           disabled={!availability.isPurchasable}
-          className="product-mobile-sticky__btn"
+          className={`product-mobile-sticky__btn ${addPulsing ? 'whimsy-add-pulse' : ''}`}
         >
           <ShoppingBag size={16} aria-hidden="true" />
           <span>{availability.isPurchasable ? 'Add to Cart' : availability.shortLabel}</span>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -86,6 +86,8 @@ export const CheckoutPage: React.FC = () => {
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const submitAlertRef = useRef<HTMLDivElement | null>(null);
+  const isSubmittingRef = useRef(false);
   const [idempotencyKey] = useState(() =>
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? `idem_${crypto.randomUUID()}`
@@ -227,6 +229,14 @@ export const CheckoutPage: React.FC = () => {
     return addressForm;
   }, [isAuthenticated, selectedAddressId, savedAddresses, addressForm]);
 
+  const showValidationError = useCallback((message: string) => {
+    setSubmitError(message);
+    window.requestAnimationFrame(() => {
+      submitAlertRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      submitAlertRef.current?.focus();
+    });
+  }, []);
+
   if (cartItems.length === 0) {
     return (
       <div className="page-container">
@@ -248,31 +258,55 @@ export const CheckoutPage: React.FC = () => {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPlacingOrder) return;
+    if (isPlacingOrder || isSubmittingRef.current) return;
     setSubmitError(null);
 
-    const deliveryAddress = activeAddressPayload();
-    if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
-      setSubmitError('Please fill in your name, email address, and contact phone number.');
-      return;
-    }
-    if (
-      !deliveryAddress.recipientName.trim() ||
-      !deliveryAddress.phone.trim() ||
-      !deliveryAddress.district.trim() ||
-      !deliveryAddress.area.trim() ||
-      !deliveryAddress.streetAddress.trim()
-    ) {
-      setSubmitError('Please complete all required delivery address fields.');
+    const missingFields: string[] = [];
+    if (!customerName.trim()) missingFields.push('Full Name');
+    if (!customerEmail.trim()) missingFields.push('Email Address');
+    if (!customerPhone.trim()) missingFields.push('Phone Number');
+
+    if (missingFields.length > 0) {
+      showValidationError(`Please fill in your ${missingFields.join(', ')}.`);
       return;
     }
 
+    const deliveryAddress = activeAddressPayload();
+    const missingAddressFields: string[] = [];
+    if (!deliveryAddress.recipientName.trim()) missingAddressFields.push('Recipient Name');
+    if (!deliveryAddress.phone.trim()) missingAddressFields.push('Recipient Phone');
+    if (!deliveryAddress.division.trim()) missingAddressFields.push('State / Territory');
+    if (!deliveryAddress.district.trim()) missingAddressFields.push('City');
+    if (!deliveryAddress.streetAddress.trim()) missingAddressFields.push('Street Address');
+
+    if (missingAddressFields.length > 0) {
+      showValidationError(
+        `Please complete the required delivery address fields: ${missingAddressFields.join(', ')}.`
+      );
+      return;
+    }
+
+    if (!selectedZoneId) {
+      showValidationError('Please select a shipping zone before placing your order.');
+      return;
+    }
+
+    // Match backend addressService: Neighborhood / Apt is optional and defaults to city
+    const normalizedDeliveryAddress = {
+      ...deliveryAddress,
+      area: deliveryAddress.area.trim() || deliveryAddress.district.trim(),
+    };
+
+    isSubmittingRef.current = true;
     setIsPlacingOrder(true);
     try {
       // Save new address to customer's account if requested
       if (isAuthenticated && selectedAddressId === 'new' && saveNewAddress) {
         try {
-          await addressApi.create({ ...deliveryAddress, isDefault: savedAddresses.length === 0 });
+          await addressApi.create({
+            ...normalizedDeliveryAddress,
+            isDefault: savedAddresses.length === 0,
+          });
         } catch {
           // Do not block order placement if optional address book save fails
         }
@@ -284,14 +318,11 @@ export const CheckoutPage: React.FC = () => {
         customerEmail: customerEmail.trim(),
         customerPhone: customerPhone.trim(),
         deliveryZoneId: selectedZoneId,
-        deliveryAddress,
+        deliveryAddress: normalizedDeliveryAddress,
         paymentMethod: selectedPaymentMethod,
         customerNotes: customerNotes.trim() || undefined,
         items: checkoutItemsPayload,
       });
-
-      resetCartStateAfterOrder();
-      await reloadCatalog();
 
       if (res.guestAccessToken) {
         try {
@@ -305,11 +336,14 @@ export const CheckoutPage: React.FC = () => {
       }
 
       if (res.paymentRedirectUrl) {
+        resetCartStateAfterOrder();
         window.location.href = res.paymentRedirectUrl;
         return;
       }
 
+      void reloadCatalog();
       showToast(`Order ${res.order.orderNumber} placed!`);
+      resetCartStateAfterOrder();
       navigate(`/order-confirmation/${encodeURIComponent(res.order.orderNumber)}`, {
         replace: true,
         state: {
@@ -319,10 +353,11 @@ export const CheckoutPage: React.FC = () => {
         },
       });
     } catch (err) {
-      setSubmitError(
+      showValidationError(
         err instanceof Error ? err.message : 'Unable to place your order. Please review your details.'
       );
     } finally {
+      isSubmittingRef.current = false;
       setIsPlacingOrder(false);
     }
   };
@@ -367,7 +402,12 @@ export const CheckoutPage: React.FC = () => {
             <form className="checkout-layout" onSubmit={handlePlaceOrder} noValidate>
               <div className="checkout-main-col">
                 {submitError && (
-                  <div className="auth-alert auth-alert--error" role="alert">
+                  <div
+                    ref={submitAlertRef}
+                    tabIndex={-1}
+                    className="auth-alert auth-alert--error"
+                    role="alert"
+                  >
                     <AlertCircle size={18} aria-hidden="true" />
                     <span>{submitError}</span>
                   </div>
@@ -469,7 +509,9 @@ export const CheckoutPage: React.FC = () => {
                               {addr.recipientName} · {addr.phone}
                             </span>
                             <small>
-                              {addr.streetAddress}, {addr.area}, {addr.district}, {addr.division}
+                              {addr.streetAddress}
+                              {addr.area && addr.area !== addr.district ? `, ${addr.area}` : ''},{' '}
+                              {addr.district}, {addr.division}
                             </small>
                           </div>
                         </label>
@@ -856,6 +898,21 @@ export const CheckoutPage: React.FC = () => {
                           : 'Continue to Payment'}
                     </span>
                   </Button>
+
+                  {submitError && (
+                    <p
+                      style={{
+                        marginTop: '0.6rem',
+                        fontSize: '0.82rem',
+                        color: 'var(--color-danger)',
+                        textAlign: 'center',
+                        lineHeight: 1.45,
+                      }}
+                      role="status"
+                    >
+                      {submitError}
+                    </p>
+                  )}
 
                   <p className="checkout-summary-security">
                     <ShieldCheck size={14} aria-hidden="true" />

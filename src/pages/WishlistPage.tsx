@@ -7,6 +7,12 @@ import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ButterflyMark } from '../components/BrandLogo';
 import { Button } from '../components/Button';
+import {
+  emitCartButterflyFlight,
+  emitWishlistBurst,
+  EmptyStateCat,
+  getElementCenter,
+} from '../components/whimsy';
 import './WishlistPage.css';
 
 export const WishlistPage: React.FC = () => {
@@ -33,7 +39,7 @@ export const WishlistPage: React.FC = () => {
         <div className="container">
           {wishlistProducts.length === 0 ? (
             <div className="wishlist-empty">
-              <ButterflyMark size={52} />
+              <EmptyStateCat variant="wishlist" size={168} />
               <h2>Your little collection is waiting to begin!</h2>
               <p>
                 Tap the heart icon on any product card or detail page to save treasures here for
@@ -85,9 +91,19 @@ export const WishlistPage: React.FC = () => {
                           variant="primary"
                           size="sm"
                           disabled={!availability.isPurchasable}
-                          onClick={() =>
-                            addToCart(product, 1, undefined, { openDrawer: true })
-                          }
+                          onClick={async (e) => {
+                            const origin = getElementCenter(e.currentTarget);
+                            const res = await addToCart(product, 1, undefined, {
+                              openDrawer: true,
+                            });
+                            if (res.added && origin) {
+                              emitCartButterflyFlight({
+                                origin,
+                                palette: product.isNewArrival ? 'blush' : 'sky',
+                                preferDrawer: true,
+                              });
+                            }
+                          }}
                           className="wishlist-card__add"
                         >
                           <ShoppingBag size={14} aria-hidden="true" />
@@ -99,7 +115,11 @@ export const WishlistPage: React.FC = () => {
                         <button
                           type="button"
                           className="wishlist-card__remove"
-                          onClick={() => removeFromWishlist(product.id)}
+                          onClick={(e) => {
+                            const origin = getElementCenter(e.currentTarget);
+                            if (origin) emitWishlistBurst({ origin, added: false });
+                            void removeFromWishlist(product.id);
+                          }}
                           aria-label={`Remove ${product.name} from wishlist`}
                         >
                           <Trash2 size={15} />

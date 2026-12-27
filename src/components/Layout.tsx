@@ -7,6 +7,7 @@ import { CartDrawer } from './CartDrawer';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { SearchOverlay } from './SearchOverlay';
+import { WhimsyFlightLayer } from './whimsy';
 import './Toast.css';
 
 interface LayoutProps {
@@ -15,7 +16,7 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { pathname, search } = useLocation();
-  const { toast } = useStorefrontUI();
+  const { toast, isCartDrawerOpen } = useStorefrontUI();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -34,9 +35,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       <Footer />
       <SearchOverlay />
       <CartDrawer />
+      <WhimsyFlightLayer />
 
       {toast && (
-        <div className="store-toast" role="status" aria-live="polite">
+        <div
+          className={`store-toast ${isCartDrawerOpen ? 'store-toast--drawer-open' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
           <ButterflyMark size={20} />
           <span>{toast.message}</span>
         </div>

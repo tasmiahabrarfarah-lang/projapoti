@@ -5,7 +5,17 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
+import {
+  FloatingButterfly,
+  SparklePoint,
+  TwinklingSparkles,
+} from '../components/whimsy';
 import './Pages.css';
+
+const SHOP_HERO_SPARKLES: SparklePoint[] = [
+  { top: '22%', right: '10%', size: 13, duration: 4.4, delay: -1.4, desktopOnly: true },
+  { bottom: '22%', right: '4%', size: 11, duration: 5.5, delay: -3.2, alt: true, desktopOnly: true },
+];
 
 export const ShopPage: React.FC = () => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
@@ -21,6 +31,19 @@ export const ShopPage: React.FC = () => {
   return (
     <div className="page-container">
       <section className="page-hero page-hero--compact">
+        <TwinklingSparkles points={SHOP_HERO_SPARKLES} />
+        <div className="page-hero__whimsy-accent whimsy-desktop-only">
+          <FloatingButterfly
+            size={28}
+            palette="blush"
+            mode="perched"
+            duration={5.2}
+            wingDuration={3.0}
+            tilt={10}
+            interactive
+            ariaLabel="Tap to flutter the butterfly"
+          />
+        </div>
         <div className="container">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Shop All' }]} />
           <div className="page-hero__header">

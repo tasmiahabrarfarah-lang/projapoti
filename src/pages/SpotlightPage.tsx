@@ -7,7 +7,13 @@ import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { SortOption } from '../utils/catalog';
+import { SparklePoint, TwinklingSparkles } from '../components/whimsy';
 import './Pages.css';
+
+const SPOTLIGHT_HERO_SPARKLES: SparklePoint[] = [
+  { top: '20%', right: '8%', size: 13, duration: 4.6, delay: -0.8, desktopOnly: true },
+  { bottom: '24%', right: '4%', size: 11, duration: 5.4, delay: -2.7, alt: true, desktopOnly: true },
+];
 
 export type SpotlightMode = 'new-arrivals' | 'bestsellers' | 'trending' | 'featured';
 
@@ -68,6 +74,7 @@ export const SpotlightPage: React.FC<SpotlightPageProps> = ({ mode }) => {
   return (
     <div className="page-container">
       <section className="page-hero page-hero--compact">
+        <TwinklingSparkles points={SPOTLIGHT_HERO_SPARKLES} />
         <div className="container">
           <Breadcrumbs
             items={[

@@ -47,6 +47,21 @@
 
 .section-heading__sparkle {
   color: var(--color-gold-400);
+  transform-origin: center;
+  animation: whimsySparkleTwinkle 4.1s var(--whimsy-ease-float) infinite;
+  animation-delay: -0.9s;
+}
+
+.section-heading__sparkle:last-child {
+  animation-name: whimsySparkleTwinkleAlt;
+  animation-duration: 5.1s;
+  animation-delay: -2.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-heading__sparkle {
+    animation: none;
+  }
 }
 
 .section-heading__title {

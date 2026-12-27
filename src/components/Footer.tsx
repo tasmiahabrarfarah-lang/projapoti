@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '../config/site';
 import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { useCatalog } from '../context/CatalogContext';
 import { BrandLogo, ButterflyMark, GoldSparkle } from './BrandLogo';
+import { EyeTrackingCat } from './whimsy';
 import './Footer.css';
 
 export const Footer: React.FC = () => {
@@ -29,6 +30,9 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="site-footer">
+      <div className="site-footer__cat-perch" aria-hidden="true">
+        <EyeTrackingCat size={62} />
+      </div>
       <div className="site-footer__top-trim" aria-hidden="true" />
       <div className="container site-footer__grid">
         {/* Brand column */}

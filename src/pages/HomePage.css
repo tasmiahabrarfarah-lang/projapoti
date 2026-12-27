@@ -68,6 +68,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  pointer-events: none;
 }
 
 @media (min-width: 768px) {
@@ -78,6 +79,7 @@
 
 .hero__content {
   max-width: 600px;
+  pointer-events: auto;
 }
 
 .hero__eyebrow {
@@ -136,6 +138,217 @@
 
 .hero__highlights svg {
   color: var(--color-gold-500);
+  transform-origin: center;
+  animation: whimsySparkleTwinkle 3.9s var(--whimsy-ease-float) infinite;
+}
+
+.hero__highlights span:nth-child(2) svg {
+  animation-name: whimsySparkleTwinkleAlt;
+  animation-duration: 4.8s;
+  animation-delay: -1.6s;
+}
+
+.hero__highlights span:nth-child(3) svg {
+  animation-duration: 5.4s;
+  animation-delay: -3.1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__highlights svg {
+    animation: none;
+  }
+}
+
+/* Milestone 2 — Hero Ambient Sky Layer */
+.hero__whimsy-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero__butterfly {
+  position: absolute;
+  pointer-events: none;
+}
+
+.hero__butterfly--sky {
+  top: 15%;
+  right: 12%;
+}
+
+.hero__butterfly--blush {
+  top: 44%;
+  right: 26%;
+}
+
+.hero__butterfly--gold {
+  bottom: 22%;
+  right: 11%;
+}
+
+@media (max-width: 767px) {
+  .hero__butterfly--sky {
+    top: 8%;
+    right: 4%;
+  }
+
+  .hero__butterfly--blush {
+    bottom: 10%;
+    top: auto;
+    right: 6%;
+  }
+}
+
+/* Divider Motif Interactive Accents */
+.motif-divider-accent--butterfly {
+  top: 2px;
+  left: 14%;
+}
+
+.motif-divider-accent--flower-left {
+  bottom: 12%;
+  left: -10px;
+}
+
+.motif-divider-accent--flower-right {
+  top: 18%;
+  right: -8px;
+}
+
+.motif-divider-accent--cat {
+  bottom: -14px;
+  right: -96px;
+}
+
+@media (max-width: 720px) {
+  .motif-divider-band {
+    padding-bottom: 2.25rem;
+  }
+
+  .motif-divider-accent--cat {
+    bottom: -34px;
+    right: 6px;
+  }
+}
+
+.featured-section-whimsy {
+  position: relative;
+}
+
+.featured-section__peeking-cat {
+  position: absolute;
+  top: -46px;
+  right: clamp(1rem, 7vw, 5.5rem);
+  z-index: 3;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .featured-section__peeking-cat {
+    top: -40px;
+    right: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .motif-divider-accent--butterfly {
+    top: -12px;
+    left: 6%;
+  }
+
+  .motif-divider-accent--flower-left {
+    left: -2px;
+    bottom: 4%;
+  }
+
+  .motif-divider-accent--flower-right {
+    right: -2px;
+    top: 10%;
+  }
+}
+
+/* New Arrivals Banner Whimsy */
+.new-arrivals-banner--whimsy {
+  position: relative;
+}
+
+.new-arrivals-banner__butterfly {
+  position: absolute;
+  top: -22px;
+  right: 28px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .new-arrivals-banner__butterfly {
+    top: -20px;
+    right: 12px;
+  }
+}
+
+/* Curated Collections Ambient Edge */
+.collections-section-whimsy {
+  position: relative;
+  overflow: hidden;
+}
+
+.collections-section-whimsy .container {
+  position: relative;
+  z-index: 2;
+}
+
+.collections-corner-flower {
+  position: absolute;
+  z-index: 3;
+}
+
+.collections-corner-flower--right {
+  top: 3.2rem;
+  right: clamp(1rem, 4vw, 3.5rem);
+}
+
+.collections-corner-flower--left {
+  bottom: 3rem;
+  left: clamp(1rem, 4vw, 3.5rem);
+}
+
+/* Brand Story Resting Butterfly & Crest Blossoms */
+.brand-story__butterfly {
+  position: absolute;
+  top: -18px;
+  right: -12px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.brand-story__crest-flower {
+  position: absolute;
+  z-index: 3;
+}
+
+.brand-story__crest-flower--top {
+  top: -16px;
+  left: -14px;
+}
+
+.brand-story__crest-flower--bottom {
+  bottom: -14px;
+  right: -12px;
+}
+
+/* Newsletter Card Whimsy */
+.newsletter-card--whimsy {
+  position: relative;
+}
+
+.newsletter-card__butterfly {
+  position: absolute;
+  top: -18px;
+  left: clamp(1.2rem, 8vw, 4rem);
+  z-index: 3;
+  pointer-events: none;
 }
 
 /* Grids */

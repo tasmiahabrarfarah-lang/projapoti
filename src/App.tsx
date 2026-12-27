@@ -11,6 +11,11 @@ import { CategoryPage } from './pages/CategoryPage';
 import { CollectionPage } from './pages/CollectionPage';
 import { ButterflyMark, useBrandIdentity } from './components/BrandLogo';
 import { Button } from './components/Button';
+import {
+  FloatingButterfly,
+  SparklePoint,
+  TwinklingSparkles,
+} from './components/whimsy';
 import { RouteSeoDefaults } from './utils/seo';
 import { initAnalyticsAndVerification, trackPageView } from './utils/analytics';
 
@@ -75,7 +80,9 @@ const RouteLoadingFallback: React.FC = () => {
       role="status"
       aria-live="polite"
     >
-      <ButterflyMark size={36} />
+      <span className="whimsy-loading-butterfly">
+        <ButterflyMark size={36} />
+      </span>
       <span>Loading {storeName}...</span>
     </div>
   );
@@ -97,11 +104,25 @@ const AnalyticsTracker: React.FC = () => {
   return null;
 };
 
+const NOT_FOUND_SPARKLES: SparklePoint[] = [
+  { top: '14%', left: '14%', size: 12, duration: 4.4, delay: -0.8 },
+  { top: '18%', right: '14%', size: 11, duration: 5.3, delay: -2.6, alt: true },
+];
+
 const NotFoundPage: React.FC = () => (
   <section className="section">
     <div className="container">
       <div className="not-found-card">
-        <ButterflyMark size={46} />
+        <TwinklingSparkles points={NOT_FOUND_SPARKLES} />
+        <FloatingButterfly
+          size={44}
+          palette="sky"
+          mode="drift-c"
+          duration={9.8}
+          wingDuration={2.0}
+          interactive
+          ariaLabel="Tap to flutter the wandering butterfly"
+        />
         <h1>Page Not Found</h1>
         <p>
           That little butterfly drifted elsewhere. Let&apos;s bring you back to our main aisles.

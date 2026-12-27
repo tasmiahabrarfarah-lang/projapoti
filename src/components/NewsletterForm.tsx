@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Mail } from 'lucide-react';
 import { communityApi } from '../services/api';
 import { Button } from './Button';
+import { emitSparkleBurst, getElementCenter } from './whimsy';
 import './NewsletterForm.css';
 
 export const NewsletterForm: React.FC = () => {
@@ -9,6 +10,18 @@ export const NewsletterForm: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ email: string; message: string } | null>(null);
+  const successIconRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    const raf = window.requestAnimationFrame(() => {
+      const origin = getElementCenter(successIconRef.current);
+      if (origin) {
+        emitSparkleBurst({ origin, count: 6 });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [result]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +54,9 @@ export const NewsletterForm: React.FC = () => {
   if (result) {
     return (
       <div className="newsletter-success" role="status" aria-live="polite">
-        <CheckCircle2 size={22} className="newsletter-success__icon" aria-hidden="true" />
+        <div ref={successIconRef} style={{ display: 'inline-flex', flexShrink: 0 }}>
+          <CheckCircle2 size={22} className="newsletter-success__icon" aria-hidden="true" />
+        </div>
         <div>
           <p className="newsletter-success__title">
             Thank you for joining, <strong>{result.email}</strong>!

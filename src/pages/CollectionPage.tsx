@@ -7,7 +7,13 @@ import { Button } from '../components/Button';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
+import { SparklePoint, TwinklingSparkles } from '../components/whimsy';
 import './Pages.css';
+
+const COLLECTION_SPARKLES: SparklePoint[] = [
+  { top: '14px', right: '4%', size: 12, duration: 4.8, delay: -1.5, desktopOnly: true },
+  { bottom: '18px', left: '3%', size: 11, duration: 5.6, delay: -3.1, alt: true, desktopOnly: true },
+];
 
 export const CollectionPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -69,6 +75,7 @@ export const CollectionPage: React.FC = () => {
   return (
     <div className="page-container">
       <section className="category-banner">
+        <TwinklingSparkles points={COLLECTION_SPARKLES} />
         <div className="container">
           <Breadcrumbs
             items={[

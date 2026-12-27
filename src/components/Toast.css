@@ -42,5 +42,25 @@
   box-shadow: var(--shadow-lg);
   font-size: var(--text-xs);
   font-weight: 500;
+  transition: right var(--transition-base);
   animation: fadeSlideUp 220ms var(--ease-boutique) both;
+}
+
+/* Keep toast clear of the open Cart Drawer buttons on desktop and mobile */
+@media (min-width: 640px) {
+  .store-toast--drawer-open {
+    right: calc(min(420px, 100vw) + 1.25rem);
+  }
+}
+
+@media (max-width: 639px) {
+  .store-toast--drawer-open {
+    top: auto;
+    bottom: 13.75rem;
+    left: 1rem;
+    right: 1rem;
+    width: fit-content;
+    margin-inline: auto;
+    max-width: calc(100vw - 2rem);
+  }
 }

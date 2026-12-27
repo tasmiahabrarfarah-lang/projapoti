@@ -13,7 +13,55 @@ import { NewsletterForm } from '../components/NewsletterForm';
 import { ProductCard } from '../components/ProductCard';
 import { RecentlyViewedSection } from '../components/RecentlyViewedSection';
 import { SectionHeading } from '../components/SectionHeading';
+import {
+  BloomingFlower,
+  FloatingButterfly,
+  FloatingPetals,
+  PeekingCat,
+  PetalItem,
+  SleepingCat,
+  SparklePoint,
+  TwinklingSparkles,
+  useWhimsyInView,
+} from '../components/whimsy';
 import './HomePage.css';
+
+const HERO_SPARKLES: SparklePoint[] = [
+  { top: '16%', right: '14%', size: 16, duration: 4.1, delay: -0.6 },
+  { top: '28%', right: '32%', size: 12, duration: 5.2, delay: -2.4, alt: true },
+  { top: '52%', right: '9%', size: 14, duration: 4.6, delay: -1.8, alt: true },
+  { top: '68%', right: '26%', size: 11, duration: 5.8, delay: -3.5, desktopOnly: true },
+  { top: '19%', right: '45%', size: 10, duration: 6.1, delay: -4.1, desktopOnly: true },
+  { bottom: '20%', right: '17%', size: 13, duration: 4.9, delay: -1.2, desktopOnly: true },
+];
+
+const HERO_PETALS: PetalItem[] = [
+  { left: '66%', top: '8%', size: 15, duration: 13.5, delay: -2.1, tone: 'blush' },
+  { left: '84%', top: '4%', size: 12, duration: 16.2, delay: -7.4, alt: true, tone: 'ivory' },
+  { left: '74%', top: '2%', size: 13, duration: 14.8, delay: -11.3, tone: 'lavender', desktopOnly: true },
+];
+
+const DIVIDER_SPARKLES: SparklePoint[] = [
+  { top: '2%', left: '16%', size: 12, duration: 4.3, delay: -1.1 },
+  { top: '10%', right: '14%', size: 14, duration: 5.1, delay: -2.8, alt: true },
+  { bottom: '8%', left: '46%', size: 10, duration: 4.7, delay: -0.4, desktopOnly: true },
+];
+
+const NEW_ARRIVALS_SPARKLES: SparklePoint[] = [
+  { top: '10px', left: '18px', size: 11, duration: 4.4, delay: -0.8 },
+  { bottom: '12px', right: '26%', size: 10, duration: 5.3, delay: -2.9, alt: true, desktopOnly: true },
+];
+
+const COLLECTIONS_PETALS: PetalItem[] = [
+  { left: '4%', top: '12%', size: 13, duration: 16.8, delay: -4.2, tone: 'blush', desktopOnly: true },
+  { left: '94%', top: '6%', size: 12, duration: 19.2, delay: -9.5, alt: true, tone: 'lavender', desktopOnly: true },
+];
+
+const NEWSLETTER_SPARKLES: SparklePoint[] = [
+  { top: '18%', left: '9%', size: 14, duration: 4.2, delay: -0.7 },
+  { top: '14%', right: '11%', size: 15, duration: 5.0, delay: -2.6, alt: true },
+  { bottom: '16%', right: '14%', size: 11, duration: 4.8, delay: -1.9, desktopOnly: true },
+];
 
 export const HomePage: React.FC = () => {
   const { products, categories, collections, storefront, isLoading, error, reloadCatalog } =
@@ -81,12 +129,19 @@ export const HomePage: React.FC = () => {
       : collections;
 
   const hasBundleInfo = Boolean(packaging.bundleInfo.trim() || packaging.freeGiftInfo.trim());
+  const heroWhimsy = useWhimsyInView<HTMLElement>();
+  const collectionsWhimsy = useWhimsyInView<HTMLElement>();
+  const newsletterWhimsy = useWhimsyInView<HTMLElement>();
 
   return (
     <div className="home-page">
       {/* 1. EDITORIAL HERO (latest hero-illustration.jpeg) */}
       {hero.isActive && (
-        <section className="hero" aria-label={`Welcome to ${business.storeName}`}>
+        <section
+          ref={heroWhimsy.ref}
+          className={`hero ${heroWhimsy.inView ? '' : 'whimsy-paused'}`}
+          aria-label={`Welcome to ${business.storeName}`}
+        >
           <div className="hero__backdrop">
             <img
               src={heroImageUrl}
@@ -97,6 +152,51 @@ export const HomePage: React.FC = () => {
               aria-hidden="true"
             />
             <div className="hero__gradient-scrim" aria-hidden="true" />
+          </div>
+
+          {/* Whimsical ambient sky layer — strictly clear of text & CTAs */}
+          <div className="hero__whimsy-layer" aria-hidden="false">
+            <TwinklingSparkles points={HERO_SPARKLES} />
+            <FloatingPetals petals={HERO_PETALS} />
+            <div className="hero__butterfly hero__butterfly--sky">
+              <FloatingButterfly
+                size={42}
+                palette="sky"
+                mode="drift-a"
+                duration={12.4}
+                delay={-2.2}
+                wingDuration={1.9}
+                tilt={-8}
+                interactive
+                ariaLabel="Tap to flutter the sky-blue butterfly"
+              />
+            </div>
+            <div className="hero__butterfly hero__butterfly--blush">
+              <FloatingButterfly
+                size={34}
+                palette="blush"
+                mode="drift-b"
+                duration={14.6}
+                delay={-5.8}
+                wingDuration={2.3}
+                tilt={10}
+                interactive
+                ariaLabel="Tap to flutter the blush butterfly"
+              />
+            </div>
+            <div className="hero__butterfly hero__butterfly--gold whimsy-desktop-only">
+              <FloatingButterfly
+                size={27}
+                palette="gold"
+                mode="drift-c"
+                duration={11.1}
+                delay={-3.4}
+                wingDuration={2.0}
+                tilt={-4}
+                interactive
+                ariaLabel="Tap to flutter the golden butterfly"
+              />
+            </div>
           </div>
 
           <div className="container hero__container">
@@ -141,13 +241,39 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Botanical Divider Motif (latest concept-divider.png) */}
-      <div className="motif-divider-band" aria-hidden="true">
-        <img
-          src="/images/concept-divider.png"
-          alt=""
-          className="motif-divider-img"
-          loading="lazy"
-        />
+      <div className="motif-divider-band">
+        <div className="motif-divider-stage">
+          <img
+            src="/images/concept-divider.png"
+            alt=""
+            className="motif-divider-img"
+            loading="lazy"
+            aria-hidden="true"
+          />
+          <TwinklingSparkles points={DIVIDER_SPARKLES} />
+          <div className="motif-divider-stage__accent motif-divider-accent--butterfly">
+            <FloatingButterfly
+              size={30}
+              palette="sky"
+              mode="perched"
+              duration={5.2}
+              wingDuration={3.1}
+              tilt={-10}
+              interactive
+              disperse
+              ariaLabel="Tap to release a flutter of tiny butterflies"
+            />
+          </div>
+          <div className="motif-divider-stage__accent motif-divider-accent--flower-left">
+            <BloomingFlower size={26} palette="lavender" delay={-1.2} />
+          </div>
+          <div className="motif-divider-stage__accent motif-divider-accent--flower-right">
+            <BloomingFlower size={24} palette="blush" delay={-3.4} />
+          </div>
+          <div className="motif-divider-stage__accent motif-divider-accent--cat">
+            <SleepingCat size={88} />
+          </div>
+        </div>
       </div>
 
       {/* PROMOTIONAL BANNERS (when configured in Admin) */}
@@ -199,7 +325,10 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. FEATURED FINDS */}
-      <section className="section section-sky" aria-labelledby="featured-heading">
+      <section className="section section-sky featured-section-whimsy" aria-labelledby="featured-heading">
+        <div className="featured-section__peeking-cat" aria-hidden="true">
+          <PeekingCat size={72} />
+        </div>
         <div className="container">
           <SectionHeading
             align="left"
@@ -224,7 +353,21 @@ export const HomePage: React.FC = () => {
       {/* 4. NEW ARRIVALS */}
       <section className="section new-arrivals-section" aria-labelledby="new-arrivals-heading">
         <div className="container">
-          <div className="new-arrivals-banner">
+          <div className="new-arrivals-banner new-arrivals-banner--whimsy">
+            <TwinklingSparkles points={NEW_ARRIVALS_SPARKLES} />
+            <div className="new-arrivals-banner__butterfly">
+              <FloatingButterfly
+                size={30}
+                palette="blush"
+                mode="perched"
+                duration={5.6}
+                delay={-1.4}
+                wingDuration={2.9}
+                tilt={8}
+                interactive
+                ariaLabel="Tap to flutter the new arrivals butterfly"
+              />
+            </div>
             <div className="new-arrivals-banner__copy">
               <span className="new-arrivals-banner__pill">
                 <Sparkles size={13} aria-hidden="true" /> Recently Added
@@ -250,7 +393,20 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 5. CURATED GIFT COLLECTIONS + ADMIN-SYNCED BUNDLE NOTE */}
-      <section className="section section-cream" aria-labelledby="collections-heading">
+      <section
+        ref={collectionsWhimsy.ref}
+        className={`section section-cream collections-section-whimsy ${
+          collectionsWhimsy.inView ? '' : 'whimsy-paused'
+        }`}
+        aria-labelledby="collections-heading"
+      >
+        <FloatingPetals petals={COLLECTIONS_PETALS} />
+        <div className="collections-corner-flower collections-corner-flower--right whimsy-desktop-only">
+          <BloomingFlower size={30} palette="sky" delay={-2.1} />
+        </div>
+        <div className="collections-corner-flower collections-corner-flower--left whimsy-desktop-only">
+          <BloomingFlower size={26} palette="lavender" delay={-4.6} />
+        </div>
         <div className="container">
           <SectionHeading
             eyebrow="Thoughtful Gifting"
@@ -298,8 +454,27 @@ export const HomePage: React.FC = () => {
                 className="brand-story__img"
                 loading="lazy"
               />
+              <div className="brand-story__butterfly">
+                <FloatingButterfly
+                  size={32}
+                  palette="gold"
+                  mode="perched"
+                  duration={4.9}
+                  delay={-0.9}
+                  wingDuration={2.8}
+                  tilt={-12}
+                  interactive
+                  ariaLabel="Tap to flutter the golden butterfly"
+                />
+              </div>
               <div className="brand-story__crest-badge">
                 <BrandLogo variant="crest" />
+                <div className="brand-story__crest-flower brand-story__crest-flower--top">
+                  <BloomingFlower size={26} palette="sky" delay={-0.8} />
+                </div>
+                <div className="brand-story__crest-flower brand-story__crest-flower--bottom">
+                  <BloomingFlower size={24} palette="blush" delay={-2.7} />
+                </div>
               </div>
             </div>
 
@@ -378,9 +553,27 @@ export const HomePage: React.FC = () => {
       <RecentlyViewedSection limit={4} />
 
       {/* 8. NEWSLETTER SECTION */}
-      <section className="section newsletter-section" aria-labelledby="newsletter-heading">
+      <section
+        ref={newsletterWhimsy.ref}
+        className={`section newsletter-section ${newsletterWhimsy.inView ? '' : 'whimsy-paused'}`}
+        aria-labelledby="newsletter-heading"
+      >
         <div className="container">
-          <div className="newsletter-card">
+          <div className="newsletter-card newsletter-card--whimsy">
+            <TwinklingSparkles points={NEWSLETTER_SPARKLES} />
+            <div className="newsletter-card__butterfly">
+              <FloatingButterfly
+                size={28}
+                palette="lavender"
+                mode="perched"
+                duration={5.4}
+                delay={-2.0}
+                wingDuration={3.0}
+                tilt={9}
+                interactive
+                ariaLabel="Tap to flutter the lavender butterfly"
+              />
+            </div>
             <img
               src="/images/concept-divider.png"
               alt=""

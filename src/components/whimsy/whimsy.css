@@ -1,0 +1,1178 @@
+/* ==========================================================================
+   PROJAPOTI WHIMSY — SHARED MOTION TOKENS, KEYFRAMES & ACCESSIBILITY RULES
+   Compositor-friendly (transform & opacity only). Zero external libraries.
+   Palette tokens reference src/styles/tokens.css.
+   ========================================================================== */
+
+:root {
+  /* Storybook-meets-Atelier Whimsy Accents (aligned with final_logo.png & hero watercolor) */
+  --whimsy-royal-blue: #1e4b8f;
+  --whimsy-powder-blue: #8fc1e3;
+  --whimsy-sky-wing: #b9ddf3;
+  --whimsy-blush-wing: #f3c8d8;
+  --whimsy-cream-fur: #fbf5e9;
+  --whimsy-lavender: #b9a7da;
+  --whimsy-gold-accent: #d4b46b;
+  --whimsy-gold-soft: #ead49b;
+
+  /* Organic timing curves */
+  --whimsy-ease-float: cubic-bezier(0.37, 0, 0.63, 1);
+  --whimsy-ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --whimsy-ease-wing: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+/* --------------------------------------------------------------------------
+   Reusable organic keyframes
+   -------------------------------------------------------------------------- */
+
+/* Gentle asynchronous star/sparkle twinkle (noticeable yet serene) */
+@keyframes whimsySparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.74) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.26) rotate(16deg);
+  }
+  65% {
+    opacity: 0.58;
+    transform: scale(0.94) rotate(-6deg);
+  }
+}
+
+/* Subtle secondary twinkle variant for visual desynchronization */
+@keyframes whimsySparkleTwinkleAlt {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.88) rotate(0deg);
+  }
+  38% {
+    opacity: 0.24;
+    transform: scale(0.7) rotate(-14deg);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.3) rotate(12deg);
+  }
+}
+
+/* Announcement text soft reveal on cycle */
+@keyframes whimsySoftFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Noticeable yet gentle logo mark lift & soft tilt on hover */
+@keyframes whimsyLogoFlutter {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  38% {
+    transform: translateY(-4px) rotate(-5deg) scale(1.09);
+  }
+  72% {
+    transform: translateY(-1px) rotate(3deg) scale(1.05);
+  }
+  100% {
+    transform: translateY(-2px) rotate(0deg) scale(1.07);
+  }
+}
+
+/* Soft badge pop for later shopping interactions (Milestone 3+) */
+@keyframes whimsyBadgePop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Soft butterfly wing-beat (used on SVG wing groups) */
+@keyframes whimsyWingBeat {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.32);
+  }
+}
+
+/* Faster wing-beat when butterfly is startled / flying away */
+@keyframes whimsyWingBeatFast {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.2);
+  }
+}
+
+/* Organic asymmetric floating drift paths for ambient butterflies */
+@keyframes whimsyDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  22% {
+    transform: translate3d(18px, -16px, 0) rotate(5deg);
+  }
+  48% {
+    transform: translate3d(34px, -4px, 0) rotate(11deg);
+  }
+  74% {
+    transform: translate3d(14px, 14px, 0) rotate(-3deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+}
+
+@keyframes whimsyDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+  }
+  28% {
+    transform: translate3d(-22px, -14px, 0) rotate(-6deg);
+  }
+  56% {
+    transform: translate3d(-8px, -28px, 0) rotate(4deg);
+  }
+  80% {
+    transform: translate3d(14px, -10px, 0) rotate(10deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+  }
+}
+
+@keyframes whimsyDriftC {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  33% {
+    transform: translate3d(14px, -22px, 0) rotate(9deg);
+  }
+  66% {
+    transform: translate3d(-16px, -12px, 0) rotate(-9deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+}
+
+/* Gentle hover bob for perched/resting butterflies */
+@keyframes whimsyPerchedBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+}
+
+/* Graceful departure arc when an interactive butterfly is hovered/tapped */
+@keyframes whimsyButterflyFlyAway {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(-10px, -18px, 0) rotate(-14deg) scale(1.06);
+  }
+  65% {
+    opacity: 0.72;
+    transform: translate3d(38px, -62px, 0) rotate(16deg) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(78px, -108px, 0) rotate(24deg) scale(0.72);
+  }
+}
+
+/* Soft re-entry when a startled butterfly returns */
+@keyframes whimsyButterflyReturn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, -14px, 0) scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Three distinct curved scatter paths for dispersing mini butterflies */
+@keyframes whimsyDisperseLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45) rotate(-12deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate3d(-14px, -12px, 0) scale(0.95) rotate(-24deg);
+  }
+  55% {
+    opacity: 0.9;
+    transform: translate3d(-52px, -46px, 0) scale(0.88) rotate(-14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-94px, -78px, 0) scale(0.55) rotate(-32deg);
+  }
+}
+
+@keyframes whimsyDisperseUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45) rotate(4deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(8px, -22px, 0) scale(0.98) rotate(12deg);
+  }
+  60% {
+    opacity: 0.88;
+    transform: translate3d(-12px, -68px, 0) scale(0.85) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -112px, 0) scale(0.5) rotate(16deg);
+  }
+}
+
+@keyframes whimsyDisperseRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45) rotate(14deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(18px, -10px, 0) scale(0.92) rotate(22deg);
+  }
+  58% {
+    opacity: 0.88;
+    transform: translate3d(62px, -38px, 0) scale(0.84) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(104px, -68px, 0) scale(0.52) rotate(26deg);
+  }
+}
+
+/* Softly drifting flower petals (diagonal breeze + gentle tumble) */
+@keyframes whimsyPetalDriftA {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 0.82;
+  }
+  42% {
+    transform: translate3d(-26px, 95px, 0) rotate(58deg);
+  }
+  75% {
+    opacity: 0.72;
+    transform: translate3d(14px, 195px, 0) rotate(118deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-18px, 285px, 0) rotate(172deg);
+  }
+}
+
+@keyframes whimsyPetalDriftB {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(16deg);
+  }
+  14% {
+    opacity: 0.76;
+  }
+  48% {
+    transform: translate3d(28px, 110px, 0) rotate(-42deg);
+  }
+  78% {
+    opacity: 0.65;
+    transform: translate3d(-16px, 210px, 0) rotate(24deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, 300px, 0) rotate(-64deg);
+  }
+}
+
+/* Subtle flower breathing pulse before hover/tap bloom */
+@keyframes whimsyFlowerIdle {
+  0%,
+  100% {
+    transform: scale(0.86) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.95) rotate(6deg);
+  }
+}
+
+/* ==========================================================================
+   Milestone 2 — Ambient Component Styles
+   ========================================================================== */
+
+/* Twinkling sparkle field */
+.whimsy-sparkle-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.whimsy-sparkle-field__item {
+  position: absolute;
+  display: inline-flex;
+  color: var(--whimsy-gold-accent);
+  filter: drop-shadow(0 0 4px rgba(212, 180, 107, 0.35));
+}
+
+/* Floating petals layer */
+.whimsy-petals-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.whimsy-petal {
+  position: absolute;
+  top: 0;
+  display: inline-flex;
+  will-change: transform, opacity;
+  animation: whimsyPetalDriftA 12s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-petal--alt {
+  animation-name: whimsyPetalDriftB;
+}
+
+/* Floating / perched butterfly */
+.whimsy-butterfly-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.whimsy-butterfly-anchor--drift-a {
+  animation: whimsyDriftA 11.5s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-butterfly-anchor--drift-b {
+  animation: whimsyDriftB 13.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-butterfly-anchor--drift-c {
+  animation: whimsyDriftC 10.2s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-butterfly-anchor--perched {
+  animation: whimsyPerchedBob 4.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-butterfly-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 50%;
+  transition: transform var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.whimsy-butterfly-btn:focus-visible {
+  outline: 2px dashed var(--color-gold-400);
+  outline-offset: 0;
+}
+
+.whimsy-butterfly-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.whimsy-butterfly-svg {
+  overflow: visible;
+  filter: drop-shadow(0 3px 6px rgba(30, 75, 143, 0.14));
+}
+
+.whimsy-butterfly__wing {
+  transform-box: fill-box;
+  animation: whimsyWingBeat var(--whimsy-wing-duration, 2.2s) var(--whimsy-ease-wing) infinite;
+  animation-delay: var(--whimsy-wing-delay, 0s);
+}
+
+.whimsy-butterfly__wing--left {
+  transform-origin: 100% 50%;
+}
+
+.whimsy-butterfly__wing--right {
+  transform-origin: 0% 50%;
+}
+
+.whimsy-butterfly-anchor--perched .whimsy-butterfly__wing {
+  animation-duration: var(--whimsy-wing-duration, 3.4s);
+}
+
+.whimsy-butterfly-btn.is-flying-away {
+  pointer-events: none;
+  animation: whimsyButterflyFlyAway 1.35s var(--ease-boutique) forwards;
+}
+
+.whimsy-butterfly-btn.is-flying-away .whimsy-butterfly__wing {
+  animation-name: whimsyWingBeatFast;
+  animation-duration: 0.24s;
+}
+
+.whimsy-butterfly-btn.is-returning {
+  animation: whimsyButterflyReturn 680ms var(--ease-boutique) both;
+}
+
+.whimsy-butterfly-scatter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.whimsy-butterfly-scatter__item {
+  position: absolute;
+  will-change: transform, opacity;
+}
+
+.whimsy-butterfly-scatter__item .whimsy-butterfly__wing {
+  animation-name: whimsyWingBeatFast;
+  animation-duration: 0.28s;
+}
+
+.whimsy-butterfly-scatter__item--0 {
+  animation: whimsyDisperseLeft 1.45s var(--ease-boutique) forwards;
+}
+
+.whimsy-butterfly-scatter__item--1 {
+  animation: whimsyDisperseUp 1.55s var(--ease-boutique) 80ms forwards;
+}
+
+.whimsy-butterfly-scatter__item--2 {
+  animation: whimsyDisperseRight 1.5s var(--ease-boutique) 140ms forwards;
+}
+
+/* Blooming flower (purely decorative hover blossom — never clickable) */
+.whimsy-flower {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: default;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.whimsy-flower__outer {
+  transform-origin: 24px 24px;
+  animation: whimsyFlowerIdle 6.5s var(--whimsy-ease-float) infinite;
+  transition: transform 520ms var(--whimsy-ease-pop);
+}
+
+.whimsy-flower__inner {
+  transform-origin: 24px 24px;
+  transform: scale(0.72) rotate(0deg);
+  opacity: 0.85;
+  transition:
+    transform 480ms var(--whimsy-ease-pop),
+    opacity 360ms var(--ease-boutique);
+}
+
+.whimsy-flower__center {
+  transform-origin: 24px 24px;
+  transition:
+    transform 420ms var(--whimsy-ease-pop),
+    filter 420ms var(--ease-boutique);
+}
+
+.whimsy-flower:hover .whimsy-flower__outer {
+  animation-play-state: paused;
+  transform: scale(1.24) rotate(26deg);
+}
+
+.whimsy-flower:hover .whimsy-flower__inner {
+  transform: scale(1.12) rotate(-20deg);
+  opacity: 1;
+}
+
+.whimsy-flower:hover .whimsy-flower__center {
+  transform: scale(1.28);
+  filter: drop-shadow(0 0 6px rgba(212, 180, 107, 0.85));
+}
+
+/* Shared botanical divider wrapper isolating mix-blend-mode */
+.motif-divider-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.motif-divider-stage__accent {
+  position: absolute;
+  z-index: 2;
+}
+
+/* Desktop-only subtle clutter control for mobile */
+@media (max-width: 639px) {
+  .whimsy-desktop-only {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Milestone 3 — Shopping Micro-Interactions & Flight Layer
+   ========================================================================== */
+
+@keyframes whimsyHeartPop {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.32) rotate(-8deg);
+  }
+  65% {
+    transform: scale(0.92) rotate(5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes whimsyHeartRemove {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(0.8);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes whimsyAddPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(106, 159, 194, 0.38);
+  }
+  42% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 6px rgba(212, 180, 107, 0.22);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 12px rgba(212, 180, 107, 0);
+  }
+}
+
+@keyframes whimsyBurstParticle {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.45) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--whimsy-dx, 0px), var(--whimsy-dy, -24px), 0)
+      scale(var(--whimsy-scale, 0.9)) rotate(var(--whimsy-rot, 0deg));
+  }
+}
+
+@keyframes whimsyBurstSparkle {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.3) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%)
+      translate3d(calc(var(--whimsy-dx, 0px) * 0.5), calc(var(--whimsy-dy, -18px) * 0.5), 0)
+      scale(1.18) rotate(32deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--whimsy-dx, 0px), var(--whimsy-dy, -24px), 0)
+      scale(0.55) rotate(72deg);
+  }
+}
+
+@keyframes whimsyRemoveRipple {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+@keyframes whimsyLoadingBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(3deg);
+  }
+}
+
+@keyframes whimsyConfirmFlutter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.55) rotate(-10deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+    transform: translate3d(var(--whimsy-dx, 24px), var(--whimsy-dy, -48px), 0) scale(1)
+      rotate(var(--whimsy-rot, 10deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--whimsy-dx, 24px) * 1.45), calc(var(--whimsy-dy, -48px) * 1.55), 0)
+      scale(0.75) rotate(var(--whimsy-rot, 18deg));
+  }
+}
+
+.whimsy-flight-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 96;
+}
+
+.whimsy-flight-butterfly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 4px 10px rgba(30, 75, 143, 0.2));
+}
+
+.whimsy-flight-butterfly .whimsy-butterfly__wing {
+  animation-name: whimsyWingBeatFast;
+  animation-duration: 0.2s;
+}
+
+.whimsy-burst-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.whimsy-burst-particle {
+  position: fixed;
+  display: inline-flex;
+  will-change: transform, opacity;
+  animation: whimsyBurstParticle 720ms var(--ease-boutique) forwards;
+}
+
+.whimsy-burst-sparkle {
+  position: fixed;
+  display: inline-flex;
+  will-change: transform, opacity;
+  animation: whimsyBurstSparkle 700ms var(--ease-boutique) forwards;
+}
+
+.whimsy-remove-ripple {
+  position: fixed;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(194, 91, 120, 0.48);
+  animation: whimsyRemoveRipple 460ms var(--ease-boutique) forwards;
+}
+
+.whimsy-badge-pop {
+  animation: whimsyBadgePop 500ms var(--whimsy-ease-pop);
+}
+
+.whimsy-bag-pop {
+  display: inline-flex;
+  transform-origin: center;
+  animation: whimsyBadgePop 560ms var(--whimsy-ease-pop);
+}
+
+.whimsy-heart-added svg {
+  animation: whimsyHeartPop 520ms var(--whimsy-ease-pop);
+}
+
+.whimsy-heart-removed svg {
+  animation: whimsyHeartRemove 380ms var(--ease-boutique);
+}
+
+.whimsy-add-pulse {
+  animation: whimsyAddPulse 520ms var(--ease-boutique);
+}
+
+.whimsy-loading-butterfly {
+  display: inline-flex;
+  animation: whimsyLoadingBob 2.3s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-confirm-celebration {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.whimsy-confirm-butterfly {
+  position: absolute;
+  pointer-events: none;
+  animation: whimsyConfirmFlutter 2.1s var(--ease-boutique) forwards;
+}
+
+.whimsy-confirm-butterfly .whimsy-butterfly__wing {
+  animation-name: whimsyWingBeatFast;
+  animation-duration: 0.28s;
+}
+
+/* --------------------------------------------------------------------------
+   Shared layer & accessibility utilities
+   -------------------------------------------------------------------------- */
+
+.whimsy-paused,
+.whimsy-paused * {
+  animation-play-state: paused !important;
+}
+
+/* Staggered sparkle utility classes for natural, un-synced rhythm */
+.whimsy-sparkle {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: whimsySparkleTwinkle 3.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-sparkle--alt {
+  animation-name: whimsySparkleTwinkleAlt;
+  animation-duration: 4.7s;
+}
+
+/* ==========================================================================
+   Milestone 4 — Storybook Cats & Empty States
+   ========================================================================== */
+
+@keyframes whimsyCatBreathe {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+  }
+  50% {
+    transform: scaleY(1.045) scaleX(1.015);
+  }
+}
+
+@keyframes whimsyCatTailSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes whimsyCatZFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.72) rotate(-8deg);
+  }
+  25% {
+    opacity: 0.88;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, -18px, 0) scale(1.08) rotate(8deg);
+  }
+}
+
+@keyframes whimsyCatLookAround {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  65% {
+    transform: translateX(2.4px);
+  }
+}
+
+@keyframes whimsyCatBlinkOnce {
+  0%,
+  44%,
+  52%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes whimsyCatPeekCycle {
+  0%,
+  18% {
+    transform: translateY(72%);
+  }
+  28%,
+  56% {
+    transform: translateY(4%);
+  }
+  66%,
+  100% {
+    transform: translateY(72%);
+  }
+}
+
+@keyframes whimsyEmptyButterflyBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(5px, -8px, 0) rotate(5deg);
+  }
+}
+
+/* Interactive Sleeping Cat */
+.whimsy-sleeping-cat {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px 8px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  min-width: 64px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.whimsy-sleeping-cat:focus-visible {
+  outline: 2px dashed var(--color-gold-400);
+  outline-offset: 2px;
+}
+
+.whimsy-cat-svg {
+  overflow: visible;
+  filter: drop-shadow(0 3px 6px rgba(30, 75, 143, 0.1));
+}
+
+.whimsy-cat__body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 500ms var(--ease-boutique);
+}
+
+.whimsy-cat__head {
+  transform-box: fill-box;
+  transform-origin: 55% 85%;
+  transition: transform 480ms var(--ease-boutique);
+}
+
+.whimsy-cat__tail {
+  transform-box: fill-box;
+  transform-origin: 10% 85%;
+  animation: whimsyCatTailSway 4.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-cat__eyes-open {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-boutique);
+}
+
+.whimsy-cat__eyes-closed {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-boutique);
+}
+
+.whimsy-sleeping-cat--sleeping .whimsy-cat__body {
+  animation: whimsyCatBreathe 4.2s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-sleeping-cat--waking .whimsy-cat__head {
+  transform: translateY(-3px) rotate(-3deg);
+}
+
+.whimsy-sleeping-cat--waking .whimsy-cat__eyes-open,
+.whimsy-sleeping-cat--looking .whimsy-cat__eyes-open,
+.whimsy-sleeping-cat--stretching .whimsy-cat__eyes-open {
+  opacity: 1;
+}
+
+.whimsy-sleeping-cat--waking .whimsy-cat__eyes-closed,
+.whimsy-sleeping-cat--looking .whimsy-cat__eyes-closed,
+.whimsy-sleeping-cat--stretching .whimsy-cat__eyes-closed {
+  opacity: 0;
+}
+
+.whimsy-sleeping-cat--looking .whimsy-cat__head {
+  transform: translateY(-5px) rotate(4deg);
+}
+
+.whimsy-sleeping-cat--looking .whimsy-cat__pupils {
+  animation: whimsyCatLookAround 1.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-sleeping-cat--stretching .whimsy-cat__body {
+  transform: scaleX(1.08) scaleY(1.13) translateY(-2px);
+}
+
+.whimsy-sleeping-cat--stretching .whimsy-cat__head {
+  transform: translate(-3px, -7px) rotate(-6deg);
+}
+
+.whimsy-sleeping-cat--stretching .whimsy-cat__tail {
+  animation-duration: 1.4s;
+}
+
+.whimsy-sleeping-cat--settling .whimsy-cat__head {
+  transform: translateY(-1px) rotate(0deg);
+}
+
+/* Floating sleepy Z symbols */
+.whimsy-cat-zzz {
+  position: absolute;
+  top: -6px;
+  left: 10px;
+  pointer-events: none;
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 600;
+  color: var(--whimsy-royal-blue);
+}
+
+.whimsy-cat-z {
+  position: absolute;
+  opacity: 0;
+  animation: whimsyCatZFloat 3.6s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-cat-z--1 {
+  font-size: 0.72rem;
+  left: 2px;
+  top: 6px;
+}
+
+.whimsy-cat-z--2 {
+  font-size: 0.88rem;
+  left: 10px;
+  top: 0;
+  animation-delay: -1.2s;
+  color: var(--whimsy-gold-accent);
+}
+
+.whimsy-cat-z--3 {
+  font-size: 1.02rem;
+  left: 18px;
+  top: -6px;
+  animation-delay: -2.4s;
+}
+
+/* Decorative Peeking Cat on section border */
+.whimsy-peeking-cat {
+  pointer-events: none;
+  user-select: none;
+  cursor: default;
+}
+
+.whimsy-peeking-cat__clip {
+  overflow: hidden;
+  padding-top: 8px;
+}
+
+.whimsy-peeking-cat__mover {
+  transform: translateY(72%);
+  will-change: transform;
+  animation: whimsyCatPeekCycle 11.5s var(--ease-boutique) infinite;
+}
+
+.whimsy-peeking-cat__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: whimsyCatBlinkOnce 5.2s ease-in-out infinite;
+}
+
+/* Decorative Eye-Tracking Cat perched on Footer top gold trim */
+.whimsy-eye-cat {
+  pointer-events: none;
+  user-select: none;
+  cursor: default;
+  filter: drop-shadow(0 -2px 6px rgba(20, 34, 48, 0.25));
+}
+
+.whimsy-eye-cat__pupil {
+  transition: transform 110ms linear;
+}
+
+/* Storybook Empty State Cat Vignette */
+.whimsy-empty-cat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  cursor: default;
+}
+
+.whimsy-empty-cat__tail {
+  transform-box: fill-box;
+  transform-origin: 90% 90%;
+  animation: whimsyCatTailSway 4.2s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-empty-cat__butterfly {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  animation: whimsyEmptyButterflyBob 3.8s var(--whimsy-ease-float) infinite;
+}
+
+.whimsy-empty-cat__sparkle {
+  position: absolute;
+  color: var(--whimsy-gold-accent);
+}
+
+.whimsy-empty-cat__sparkle--1 {
+  top: 12px;
+  left: 18px;
+}
+
+.whimsy-empty-cat__sparkle--2 {
+  bottom: 24px;
+  right: 12px;
+  animation-delay: -1.8s;
+}
+
+/* --------------------------------------------------------------------------
+   Strict Reduced Motion Compliance
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .whimsy-sparkle,
+  .whimsy-sparkle--alt,
+  .whimsy-sparkle-field__item,
+  .whimsy-butterfly-anchor,
+  .whimsy-butterfly__wing,
+  .whimsy-flower__outer,
+  .whimsy-petal {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .whimsy-sparkle,
+  .whimsy-sparkle--alt,
+  .whimsy-sparkle-field__item {
+    opacity: 0.78;
+    transform: none;
+  }
+
+  .whimsy-petals-layer,
+  .whimsy-butterfly-scatter,
+  .whimsy-flight-layer,
+  .whimsy-confirm-butterfly {
+    display: none !important;
+  }
+
+  .whimsy-badge-pop,
+  .whimsy-bag-pop,
+  .whimsy-heart-added svg,
+  .whimsy-heart-removed svg,
+  .whimsy-add-pulse,
+  .whimsy-loading-butterfly,
+  .whimsy-cat__body,
+  .whimsy-cat__tail,
+  .whimsy-cat__pupils,
+  .whimsy-peeking-cat__mover,
+  .whimsy-peeking-cat__eyes,
+  .whimsy-empty-cat__tail,
+  .whimsy-empty-cat__butterfly {
+    animation: none !important;
+  }
+
+  .whimsy-cat-zzz {
+    display: none !important;
+  }
+
+  .whimsy-peeking-cat__mover {
+    transform: translateY(18%) !important;
+  }
+
+  .whimsy-eye-cat__pupil {
+    transform: none !important;
+  }
+
+  .whimsy-butterfly-btn.is-flying-away,
+  .whimsy-butterfly-btn.is-returning {
+    animation: none !important;
+  }
+
+  .whimsy-flower__outer,
+  .whimsy-flower__inner,
+  .whimsy-flower__center {
+    transition: none !important;
+  }
+}

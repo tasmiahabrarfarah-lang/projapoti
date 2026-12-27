@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/site';
@@ -7,9 +7,9 @@ import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { formatSelectedVariations } from '../utils/cart';
 import { formatPrice } from '../utils/format';
-import { ButterflyMark } from './BrandLogo';
 import { Button } from './Button';
 import { QuantitySelector } from './QuantitySelector';
+import { EmptyStateCat, usePulseOnChange, WHIMSY_EVENTS } from './whimsy';
 import './CartDrawer.css';
 
 export const CartDrawer: React.FC = () => {
@@ -24,6 +24,8 @@ export const CartDrawer: React.FC = () => {
     updateCartQuantity,
     removeFromCart,
   } = useStorefrontUI();
+  const [bagLanded, setBagLanded] = useState(false);
+  const isCountPopping = usePulseOnChange(totalCartUnits, { onlyIncrease: true });
 
   useEffect(() => {
     if (!isCartDrawerOpen) return;
@@ -33,6 +35,23 @@ export const CartDrawer: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isCartDrawerOpen, closeCartDrawer]);
+
+  useEffect(() => {
+    let timer: number | null = null;
+    const onLanded = () => {
+      setBagLanded(false);
+      window.requestAnimationFrame(() => {
+        setBagLanded(true);
+        if (timer !== null) window.clearTimeout(timer);
+        timer = window.setTimeout(() => setBagLanded(false), 620);
+      });
+    };
+    window.addEventListener(WHIMSY_EVENTS.cartLanded, onLanded);
+    return () => {
+      window.removeEventListener(WHIMSY_EVENTS.cartLanded, onLanded);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
 
   if (!isCartDrawerOpen) return null;
 
@@ -47,9 +66,22 @@ export const CartDrawer: React.FC = () => {
       <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="cart-drawer__header">
           <div className="cart-drawer__title-group">
-            <ShoppingBag size={20} aria-hidden="true" />
+            <span
+              className={bagLanded ? 'whimsy-bag-pop' : undefined}
+              data-cart-drawer-bag
+              style={{ display: 'inline-flex' }}
+            >
+              <ShoppingBag size={20} aria-hidden="true" />
+            </span>
             <h2 className="cart-drawer__title">
-              Shopping Bag ({totalCartUnits})
+              Shopping Bag (
+              <span
+                className={bagLanded || isCountPopping ? 'whimsy-badge-pop' : undefined}
+                style={{ display: 'inline-block' }}
+              >
+                {totalCartUnits}
+              </span>
+              )
             </h2>
           </div>
           <button
@@ -65,7 +97,7 @@ export const CartDrawer: React.FC = () => {
         <div className="cart-drawer__body">
           {cartItems.length === 0 ? (
             <div className="cart-drawer__empty">
-              <ButterflyMark size={44} />
+              <EmptyStateCat variant="cart" size={146} />
               <h3>Your little shopping bag is empty</h3>
               <p>
                 Discover Japanese stationery, books, manga, cozy collectibles, and curated gifts to add

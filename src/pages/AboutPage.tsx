@@ -7,7 +7,23 @@ import { usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
+import {
+  BloomingFlower,
+  FloatingButterfly,
+  SparklePoint,
+  TwinklingSparkles,
+} from '../components/whimsy';
 import './Pages.css';
+
+const ABOUT_CREST_SPARKLES: SparklePoint[] = [
+  { top: '-6px', left: '4%', size: 13, duration: 4.2, delay: -0.9 },
+  { bottom: '6px', right: '4%', size: 12, duration: 5.0, delay: -2.6, alt: true },
+];
+
+const ABOUT_DIVIDER_SPARKLES: SparklePoint[] = [
+  { top: '4%', left: '18%', size: 12, duration: 4.5, delay: -1.3 },
+  { top: '12%', right: '14%', size: 13, duration: 5.2, delay: -3.0, alt: true },
+];
 
 export const AboutPage: React.FC = () => {
   const { storefront } = useCatalog();
@@ -41,15 +57,52 @@ export const AboutPage: React.FC = () => {
               <p className="page-hero__desc">{brand.brandStory}</p>
             </div>
 
-            <div className="about-hero__crest">
-              <BrandLogo variant="crest" />
+            <div className="about-hero__crest about-hero__crest--whimsy">
+              <div className="about-crest-stage">
+                <TwinklingSparkles points={ABOUT_CREST_SPARKLES} />
+                <BrandLogo variant="crest" />
+                <div className="about-crest-flower about-crest-flower--left">
+                  <BloomingFlower size={26} palette="blush" delay={-1.1} />
+                </div>
+                <div className="about-crest-flower about-crest-flower--right">
+                  <BloomingFlower size={26} palette="sky" delay={-3.2} />
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="motif-divider-band" aria-hidden="true">
-        <img src="/images/concept-divider.png" alt="" className="motif-divider-img" loading="lazy" />
+      <div className="motif-divider-band">
+        <div className="motif-divider-stage">
+          <img
+            src="/images/concept-divider.png"
+            alt=""
+            className="motif-divider-img"
+            loading="lazy"
+            aria-hidden="true"
+          />
+          <TwinklingSparkles points={ABOUT_DIVIDER_SPARKLES} />
+          <div className="motif-divider-stage__accent motif-divider-accent--butterfly">
+            <FloatingButterfly
+              size={28}
+              palette="blush"
+              mode="perched"
+              duration={5.1}
+              wingDuration={3.0}
+              tilt={-8}
+              interactive
+              disperse
+              ariaLabel="Tap to release a flutter of tiny butterflies"
+            />
+          </div>
+          <div className="motif-divider-stage__accent motif-divider-accent--flower-left">
+            <BloomingFlower size={24} palette="sky" delay={-0.7} />
+          </div>
+          <div className="motif-divider-stage__accent motif-divider-accent--flower-right">
+            <BloomingFlower size={24} palette="lavender" delay={-2.9} />
+          </div>
+        </div>
       </div>
 
       <section className="section">

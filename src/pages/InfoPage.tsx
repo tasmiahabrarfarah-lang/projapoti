@@ -8,7 +8,17 @@ import { usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
 import { ButterflyMark } from '../components/BrandLogo';
+import {
+  BloomingFlower,
+  SparklePoint,
+  TwinklingSparkles,
+} from '../components/whimsy';
 import './Pages.css';
+
+const INFO_HERO_SPARKLES: SparklePoint[] = [
+  { top: '22%', right: '11%', size: 12, duration: 4.8, delay: -0.9, desktopOnly: true },
+  { bottom: '20%', right: '5%', size: 10, duration: 5.7, delay: -2.9, alt: true, desktopOnly: true },
+];
 
 interface PolicySection {
   heading: string;
@@ -168,6 +178,10 @@ export const InfoPage: React.FC = () => {
   return (
     <div className="page-container">
       <section className="page-hero page-hero--compact">
+        <TwinklingSparkles points={INFO_HERO_SPARKLES} />
+        <div className="page-hero__whimsy-accent whimsy-desktop-only">
+          <BloomingFlower size={28} palette="lavender" delay={-1.8} />
+        </div>
         <div className="container">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: content.title }]} />
           <span className="page-hero__eyebrow">

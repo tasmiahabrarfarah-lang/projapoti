@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { useCatalog } from '../context/CatalogContext';
@@ -8,7 +8,19 @@ import { usePageSeo } from '../utils/seo';
 import { ButterflyMark } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
+import {
+  emitSparkleBurst,
+  FloatingButterfly,
+  getElementCenter,
+  SparklePoint,
+  TwinklingSparkles,
+} from '../components/whimsy';
 import './Pages.css';
+
+const CONTACT_HERO_SPARKLES: SparklePoint[] = [
+  { top: '20%', right: '11%', size: 13, duration: 4.5, delay: -1.1, desktopOnly: true },
+  { bottom: '20%', right: '5%', size: 11, duration: 5.4, delay: -3.1, alt: true, desktopOnly: true },
+];
 
 interface FormValues {
   name: string;
@@ -59,6 +71,16 @@ export const ContactPage: React.FC = () => {
     subject: string;
     message: string;
   } | null>(null);
+  const successIconRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!submittedData) return;
+    const raf = window.requestAnimationFrame(() => {
+      const origin = getElementCenter(successIconRef.current);
+      if (origin) emitSparkleBurst({ origin, count: 6 });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [submittedData]);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -114,6 +136,19 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="page-container">
       <section className="page-hero page-hero--compact">
+        <TwinklingSparkles points={CONTACT_HERO_SPARKLES} />
+        <div className="page-hero__whimsy-accent whimsy-desktop-only">
+          <FloatingButterfly
+            size={28}
+            palette="sky"
+            mode="perched"
+            duration={5.4}
+            wingDuration={3.1}
+            tilt={-8}
+            interactive
+            ariaLabel="Tap to flutter the butterfly"
+          />
+        </div>
         <div className="container">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Contact Us' }]} />
           <span className="page-hero__eyebrow">
@@ -270,7 +305,9 @@ export const ContactPage: React.FC = () => {
 
               {submittedData ? (
                 <div className="contact-success" role="status" aria-live="polite">
-                  <CheckCircle2 size={28} className="contact-success__icon" aria-hidden="true" />
+                  <div ref={successIconRef} style={{ display: 'inline-flex' }}>
+                    <CheckCircle2 size={28} className="contact-success__icon" aria-hidden="true" />
+                  </div>
                   <h3>Message Received</h3>
                   <p>
                     Thank you, <strong>{submittedData.name}</strong>! Your note regarding &ldquo;
