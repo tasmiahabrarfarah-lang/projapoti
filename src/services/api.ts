@@ -225,6 +225,19 @@ export function resolveApiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/**
+ * Resolves uploaded or bundled image URLs safely across same-origin and split-origin hosts.
+ * Local backend uploads (`/api/media/...`) are prefixed with VITE_API_BASE_URL when set.
+ */
+export function resolveMediaUrl(url: string | undefined | null, fallback = ''): string {
+  const clean = (url || '').trim();
+  if (!clean) return fallback;
+  if (clean.startsWith('/api/media/')) {
+    return resolveApiUrl(clean);
+  }
+  return clean;
+}
+
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {

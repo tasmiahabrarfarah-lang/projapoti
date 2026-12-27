@@ -9,7 +9,7 @@ import './Footer.css';
 
 export const Footer: React.FC = () => {
   const { storefront } = useCatalog();
-  const { business, support, paymentsTax, brand } = resolveStorefrontInfo(storefront);
+  const { business, support, paymentsTax, brand, social } = resolveStorefrontInfo(storefront);
 
   const storeName = business.storeName || SITE_CONFIG.brand.name;
   const tagline = brand.footerTagline || business.aboutTagline || SITE_CONFIG.brand.tagline;
@@ -22,6 +22,10 @@ export const Footer: React.FC = () => {
   const openingDate = (business.openingDate || '').trim();
   const responseTime = (support.expectedResponseTime || '').trim();
   const paymentNote = (paymentsTax.paymentMethodsNote || '').trim();
+  const instagramUrl = (social.instagramUrl || '').trim();
+  const facebookUrl = (social.facebookUrl || '').trim();
+  const tiktokUrl = (social.tiktokUrl || '').trim();
+  const pinterestUrl = (social.pinterestUrl || '').trim();
 
   return (
     <footer className="site-footer">
@@ -43,28 +47,56 @@ export const Footer: React.FC = () => {
               {paymentNote}
             </p>
           )}
-          <div className="site-footer__social">
-            <a
-              href={SITE_CONFIG.social.instagram.url}
-              target="_blank"
-              rel="noreferrer"
-              className="site-footer__social-link"
-              aria-label={`${storeName} on Instagram`}
-            >
-              <Instagram size={18} />
-              <span>Instagram</span>
-            </a>
-            <a
-              href={SITE_CONFIG.social.facebook.url}
-              target="_blank"
-              rel="noreferrer"
-              className="site-footer__social-link"
-              aria-label={`${storeName} on Facebook`}
-            >
-              <Facebook size={18} />
-              <span>Facebook</span>
-            </a>
-          </div>
+          {(instagramUrl || facebookUrl || tiktokUrl || pinterestUrl) && (
+            <div className="site-footer__social">
+              {instagramUrl && (
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="site-footer__social-link"
+                  aria-label={`${storeName} on Instagram`}
+                >
+                  <Instagram size={18} />
+                  <span>Instagram</span>
+                </a>
+              )}
+              {facebookUrl && (
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="site-footer__social-link"
+                  aria-label={`${storeName} on Facebook`}
+                >
+                  <Facebook size={18} />
+                  <span>Facebook</span>
+                </a>
+              )}
+              {tiktokUrl && (
+                <a
+                  href={tiktokUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="site-footer__social-link"
+                  aria-label={`${storeName} on TikTok`}
+                >
+                  <span>TikTok</span>
+                </a>
+              )}
+              {pinterestUrl && (
+                <a
+                  href={pinterestUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="site-footer__social-link"
+                  aria-label={`${storeName} on Pinterest`}
+                >
+                  <span>Pinterest</span>
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Shop links */}

@@ -27,7 +27,7 @@ import {
 import { getAvailabilityInfo } from '../utils/catalog';
 import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CartItemRow } from '../components/CartItemRow';
 import './AuthPages.css';
@@ -39,6 +39,7 @@ const ORDER_FILTERS = ['all', 'Pending', 'Processing', 'Shipped', 'Delivered', '
 
 export const AccountPage: React.FC = () => {
   const navigate = useNavigate();
+  const { storeName } = useBrandIdentity();
   const {
     customer,
     isAuthLoading,
@@ -310,7 +311,7 @@ export const AccountPage: React.FC = () => {
         <div className="container">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'My Account' }]} />
           <span className="page-hero__eyebrow">
-            <ButterflyMark size={18} /> Projapoti Member Space
+            <ButterflyMark size={18} /> {storeName} Member Space
           </span>
           <h1 className="page-hero__title">Hello, {customer.fullName}</h1>
           <p className="page-hero__desc">
@@ -515,7 +516,7 @@ export const AccountPage: React.FC = () => {
                       <h3>No orders found</h3>
                       <p>
                         {orderStatusFilter === 'all'
-                          ? 'Once you place an order on Projapoti, it will appear right here.'
+                          ? `Once you place an order on ${storeName}, it will appear right here.`
                           : `No orders in "${orderStatusFilter}" status.`}
                       </p>
                       <Button to="/shop" variant="primary">

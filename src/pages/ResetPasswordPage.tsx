@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/api';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import './AuthPages.css';
 
 export const ResetPasswordPage: React.FC = () => {
+  const { storeName } = useBrandIdentity();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
 
@@ -62,7 +63,7 @@ export const ResetPasswordPage: React.FC = () => {
             <ButterflyMark size={40} />
             <h1 className="auth-card__title">Create a New Password</h1>
             <p className="auth-card__sub">
-              Choose a fresh password for your Projapoti account.
+              Choose a fresh password for your {storeName} account.
             </p>
           </div>
 

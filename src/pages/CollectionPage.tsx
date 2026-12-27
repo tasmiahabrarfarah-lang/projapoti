@@ -6,19 +6,20 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Button } from '../components/Button';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import './Pages.css';
 
 export const CollectionPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { products, collections, getCollectionBySlug, isLoading, error, reloadCatalog } =
     useCatalog();
+  const { storeName } = useBrandIdentity();
   const collection = slug ? getCollectionBySlug(slug) : undefined;
 
   usePageSeo(
     collection
       ? {
-          title: `${collection.title} — Projapoti`,
+          title: `${collection.title} — ${storeName}`,
           description: collection.description,
           canonicalPath: `/collections/${collection.slug}`,
           image: collection.image,

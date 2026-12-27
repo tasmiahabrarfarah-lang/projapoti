@@ -60,7 +60,7 @@ export const ProductDetailPage: React.FC = () => {
   usePageSeo(
     product
       ? {
-          title: `${product.name} — Projapoti`,
+          title: `${product.name} — ${business.storeName || 'Projapoti'}`,
           description: product.shortDescription || product.fullDescription.slice(0, 155),
           canonicalPath: `/product/${product.slug}`,
           image: product.image,

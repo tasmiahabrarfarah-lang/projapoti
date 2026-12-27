@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
+import { BrandLogo, useBrandIdentity } from '../../components/BrandLogo';
 import { adminDashboardApi } from '../../services/adminApi';
 import { OrderRecord } from '../../services/api';
 import { formatSelectedVariations } from '../../utils/cart';
@@ -19,6 +20,7 @@ const NEXT_STATUS_OPTIONS: Record<string, string[]> = {
 
 export const AdminOrdersSection: React.FC = () => {
   const { reloadCatalog } = useCatalog();
+  const { brandSubtitle, address } = useBrandIdentity();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -376,8 +378,11 @@ export const AdminOrdersSection: React.FC = () => {
                   }}
                 >
                   <div>
-                    <h2 style={{ fontSize: '1.8rem' }}>Projapoti</h2>
-                    <small>Stationery · Books · Gifts · Cambridge, Massachusetts, USA</small>
+                    <BrandLogo variant="horizontal" />
+                    <div style={{ marginTop: '0.2rem', fontSize: 'var(--text-xs)', color: 'var(--color-slate-600)' }}>
+                      {brandSubtitle ? `${brandSubtitle} · ` : ''}
+                      {address}
+                    </div>
                   </div>
                   <div style={{ textAlign: 'right', fontSize: 'var(--text-xs)' }}>
                     <strong>INVOICE</strong>

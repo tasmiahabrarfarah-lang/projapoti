@@ -9,7 +9,7 @@ import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { CollectionPage } from './pages/CollectionPage';
-import { ButterflyMark } from './components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from './components/BrandLogo';
 import { Button } from './components/Button';
 import { RouteSeoDefaults } from './utils/seo';
 import { initAnalyticsAndVerification, trackPageView } from './utils/analytics';
@@ -59,24 +59,32 @@ const WishlistPage = lazy(() =>
   import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage }))
 );
 
-const RouteLoadingFallback: React.FC = () => (
-  <div
-    style={{
-      minHeight: '45vh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '0.75rem',
-      color: 'var(--color-slate-500)',
-    }}
-    role="status"
-    aria-live="polite"
-  >
-    <ButterflyMark size={36} />
-    <span>Loading Projapoti...</span>
-  </div>
-);
+const RouteLoadingFallback: React.FC = () => {
+  const { storeName } = useBrandIdentity();
+  return (
+    <div
+      style={{
+        minHeight: '45vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '0.75rem',
+        color: 'var(--color-slate-500)',
+      }}
+      role="status"
+      aria-live="polite"
+    >
+      <ButterflyMark size={36} />
+      <span>Loading {storeName}...</span>
+    </div>
+  );
+};
+
+const ConnectedRouteSeoDefaults: React.FC = () => {
+  const { storeName } = useBrandIdentity();
+  return <RouteSeoDefaults siteName={storeName} />;
+};
 
 const AnalyticsTracker: React.FC = () => {
   const { pathname, search } = useLocation();
@@ -114,9 +122,9 @@ const NotFoundPage: React.FC = () => (
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <RouteSeoDefaults />
       <AnalyticsTracker />
       <CatalogProvider>
+        <ConnectedRouteSeoDefaults />
         <AdminAuthProvider>
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>

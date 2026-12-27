@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
 import { adminDashboardApi, adminMediaApi } from '../../services/adminApi';
+import { resolveMediaUrl } from '../../services/api';
 import {
   AnnouncementItem,
   HeroSettings,
@@ -489,7 +490,7 @@ export const AdminPromotionsSection: React.FC = () => {
                 {cms.banners.map((b) => (
                   <tr key={b.id}>
                     <td>
-                      <img src={b.imageUrl} alt={b.heading} className="admin-thumb" />
+                      <img src={resolveMediaUrl(b.imageUrl)} alt={b.heading} className="admin-thumb" />
                     </td>
                     <td>
                       <strong>{b.heading}</strong>

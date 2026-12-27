@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/site';
+import { resolveStorefrontInfo } from '../config/storeDefaults';
+import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
 import { formatSelectedVariations } from '../utils/cart';
 import { formatPrice } from '../utils/format';
@@ -11,6 +13,8 @@ import { QuantitySelector } from './QuantitySelector';
 import './CartDrawer.css';
 
 export const CartDrawer: React.FC = () => {
+  const { storefront } = useCatalog();
+  const { shipping } = resolveStorefrontInfo(storefront);
   const {
     isCartDrawerOpen,
     closeCartDrawer,
@@ -133,7 +137,9 @@ export const CartDrawer: React.FC = () => {
               <span>Subtotal</span>
               <strong>{formatPrice(cartSubtotal)}</strong>
             </div>
-            <p className="cart-drawer__delivery-note">{SITE_CONFIG.delivery.feeNotice}</p>
+            <p className="cart-drawer__delivery-note">
+              {shipping.shippingFeesSummary || SITE_CONFIG.delivery.feeNotice}
+            </p>
             <div className="cart-drawer__actions">
               <Button to="/cart" variant="primary" fullWidth onClick={closeCartDrawer}>
                 <span>View Full Cart</span>

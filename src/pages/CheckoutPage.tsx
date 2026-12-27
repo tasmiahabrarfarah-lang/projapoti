@@ -23,7 +23,7 @@ import {
 import { formatSelectedVariations } from '../utils/cart';
 import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CheckoutProgress } from '../components/CheckoutProgress';
 import './CheckoutPage.css';
@@ -57,6 +57,7 @@ const EMPTY_ADDRESS_FORM: AddressFormState = {
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { reloadCatalog } = useCatalog();
+  const { storeName } = useBrandIdentity();
   const {
     customer,
     isAuthenticated,
@@ -379,7 +380,7 @@ export const CheckoutPage: React.FC = () => {
                       <h2 id="checkout-customer-heading">1. Customer Information</h2>
                       <p>
                         {isAuthenticated
-                          ? 'Retrieved from your Projapoti account. You can adjust contact details for this order if needed.'
+                          ? `Retrieved from your ${storeName} account. You can adjust contact details for this order if needed.`
                           : 'Checking out as a guest — no account required.'}
                       </p>
                     </div>
@@ -436,7 +437,7 @@ export const CheckoutPage: React.FC = () => {
                   <div className="checkout-card__header">
                     <div>
                       <h2 id="checkout-address-heading">2. Delivery Address</h2>
-                      <p>Where should our courier deliver your Projapoti parcel?</p>
+                      <p>Where should our courier deliver your {storeName} parcel?</p>
                     </div>
                   </div>
 

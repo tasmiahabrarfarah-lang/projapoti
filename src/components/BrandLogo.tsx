@@ -1,25 +1,58 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { SITE_CONFIG } from '../config/site';
+import { resolveStorefrontInfo } from '../config/storeDefaults';
+import { useCatalog } from '../context/CatalogContext';
+import { resolveMediaUrl } from '../services/api';
 import './BrandLogo.css';
 
 export interface ButterflyIconProps {
   className?: string;
   size?: number;
   tone?: 'light' | 'dark';
+  srcOverride?: string;
 }
 
 export const BRAND_LOGO_SRC = '/images/final_logo.png';
 
+export function useBrandIdentity() {
+  const { storefront } = useCatalog();
+  const { business, brand } = resolveStorefrontInfo(storefront);
+  return {
+    logoSrc: resolveMediaUrl(business.logoUrl, BRAND_LOGO_SRC),
+    storeName: business.storeName || SITE_CONFIG.brand.name,
+    brandMeaning:
+      business.brandMeaning !== undefined
+        ? business.brandMeaning
+        : SITE_CONFIG.brand.meaning,
+    brandSubtitle:
+      business.brandSubtitle !== undefined
+        ? business.brandSubtitle
+        : SITE_CONFIG.brand.subtitle,
+    tagline: brand.footerTagline || business.aboutTagline || SITE_CONFIG.brand.tagline,
+    locationLabel: business.bengaliName || SITE_CONFIG.brand.bengaliName,
+    address: business.businessAddress || SITE_CONFIG.contact.city,
+  };
+}
+
 /**
- * Signature Projapoti logo mark (latest circular cat & butterfly watercolor emblem).
+ * Signature brand logo mark synced directly with Admin Business Settings.
  */
 export const ButterflyMark: React.FC<ButterflyIconProps> = ({
   className = '',
   size = 38,
+  srcOverride,
 }) => {
+  const { logoSrc } = useBrandIdentity();
+  const resolved = srcOverride ? resolveMediaUrl(srcOverride, BRAND_LOGO_SRC) : logoSrc;
+  const [imgSrc, setImgSrc] = useState(resolved);
+
+  useEffect(() => {
+    setImgSrc(resolved);
+  }, [resolved]);
+
   return (
     <img
-      src={BRAND_LOGO_SRC}
+      src={imgSrc}
       alt=""
       width={size}
       height={size}
@@ -27,6 +60,9 @@ export const ButterflyMark: React.FC<ButterflyIconProps> = ({
       className={`projapoti-butterfly ${className}`}
       aria-hidden="true"
       draggable={false}
+      onError={() => {
+        if (imgSrc !== BRAND_LOGO_SRC) setImgSrc(BRAND_LOGO_SRC);
+      }}
     />
   );
 };
@@ -57,21 +93,31 @@ export interface BrandLogoProps {
   tone?: 'light' | 'dark';
   showTagline?: boolean;
   className?: string;
+  srcOverride?: string;
 }
 
 /**
- * Reusable Projapoti brand logo supporting light & dark backgrounds.
+ * Reusable brand logo supporting light & dark backgrounds, live-synced from Admin Settings.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'horizontal',
   tone = 'light',
   showTagline = false,
   className = '',
+  srcOverride,
 }) => {
+  const { logoSrc, storeName, brandMeaning, brandSubtitle } = useBrandIdentity();
+  const resolved = srcOverride ? resolveMediaUrl(srcOverride, BRAND_LOGO_SRC) : logoSrc;
+  const [imgSrc, setImgSrc] = useState(resolved);
+
+  useEffect(() => {
+    setImgSrc(resolved);
+  }, [resolved]);
+
   if (variant === 'mark') {
     return (
       <span className={`brand-logo brand-logo--mark brand-logo--${tone} ${className}`}>
-        <ButterflyMark size={38} tone={tone} />
+        <ButterflyMark size={38} tone={tone} srcOverride={srcOverride} />
       </span>
     );
   }
@@ -81,9 +127,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <div className={`brand-logo brand-logo--crest brand-logo--${tone} ${className}`}>
         <div className="brand-crest-frame">
           <img
-            src={BRAND_LOGO_SRC}
-            alt={`${SITE_CONFIG.brand.name} logo`}
+            src={imgSrc}
+            alt={`${storeName} logo`}
             className="brand-crest-img"
+            onError={() => {
+              if (imgSrc !== BRAND_LOGO_SRC) setImgSrc(BRAND_LOGO_SRC);
+            }}
           />
         </div>
       </div>
@@ -92,15 +141,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   return (
     <span className={`brand-logo brand-logo--horizontal brand-logo--${tone} ${className}`}>
-      <ButterflyMark size={44} tone={tone} />
+      <ButterflyMark size={44} tone={tone} srcOverride={srcOverride} />
       <span className="brand-logo__text">
         <span className="brand-logo__wordmark">
-          {SITE_CONFIG.brand.name}
-          <span className="brand-logo__bengali">
-            {SITE_CONFIG.brand.meaning}
-          </span>
+          {storeName}
+          {brandMeaning && <span className="brand-logo__bengali">{brandMeaning}</span>}
         </span>
-        {showTagline && <span className="brand-logo__sub">{SITE_CONFIG.brand.subtitle}</span>}
+        {showTagline && brandSubtitle && <span className="brand-logo__sub">{brandSubtitle}</span>}
       </span>
     </span>
   );

@@ -5,13 +5,13 @@ import { Product } from '../types/catalog';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { SortOption } from '../utils/catalog';
 import './Pages.css';
 
 export type SpotlightMode = 'new-arrivals' | 'bestsellers' | 'trending' | 'featured';
 
-const SPOTLIGHT_META: Record<
+function getSpotlightMeta(storeName: string): Record<
   SpotlightMode,
   {
     title: string;
@@ -20,40 +20,40 @@ const SPOTLIGHT_META: Record<
     defaultSort: SortOption;
     predicate: (p: Product) => boolean;
   }
-> = {
-  'new-arrivals': {
-    title: 'New Arrivals',
-    eyebrow: 'Just Landed at Projapoti',
-    description:
-      'Freshly unpacked notebooks, pastel gel pens, collectibles, and curated gifts added to our shelves.',
-    defaultSort: 'newest',
-    predicate: (p) => p.isNewArrival,
-  },
-  bestsellers: {
-    title: 'Bestsellers',
-    eyebrow: 'Community Favorites',
-    description:
-      'Most-loved stationery, plushies, manga, and keepsakes from our catalog.',
-    defaultSort: 'bestselling',
-    predicate: (p) => p.isBestseller,
-  },
-  trending: {
-    title: 'Trending Now',
-    eyebrow: 'Sparking Joy This Week',
-    description:
-      'Treasures catching everyone’s eye right now — from Mofusand companions to butterfly-pea teas and stationery.',
-    defaultSort: 'popularity',
-    predicate: (p) => p.isTrending,
-  },
-  featured: {
-    title: 'Featured Treasures',
-    eyebrow: 'Curator’s Picks',
-    description:
-      'Handpicked showcase pieces representing the heart of Projapoti’s sky-blue and champagne-gold world.',
-    defaultSort: 'featured',
-    predicate: (p) => p.isFeatured,
-  },
-};
+> {
+  return {
+    'new-arrivals': {
+      title: 'New Arrivals',
+      eyebrow: `Just Landed at ${storeName}`,
+      description:
+        'Freshly unpacked notebooks, pastel gel pens, collectibles, and curated gifts added to our shelves.',
+      defaultSort: 'newest',
+      predicate: (p) => p.isNewArrival,
+    },
+    bestsellers: {
+      title: 'Bestsellers',
+      eyebrow: 'Community Favorites',
+      description: 'Most-loved stationery, plushies, manga, and keepsakes from our catalog.',
+      defaultSort: 'bestselling',
+      predicate: (p) => p.isBestseller,
+    },
+    trending: {
+      title: 'Trending Now',
+      eyebrow: 'Sparking Joy This Week',
+      description:
+        'Treasures catching everyone’s eye right now — from Mofusand companions to butterfly-pea teas and stationery.',
+      defaultSort: 'popularity',
+      predicate: (p) => p.isTrending,
+    },
+    featured: {
+      title: 'Featured Treasures',
+      eyebrow: 'Curator’s Picks',
+      description: `Handpicked showcase pieces representing the heart of ${storeName}’s sky-blue and champagne-gold world.`,
+      defaultSort: 'featured',
+      predicate: (p) => p.isFeatured,
+    },
+  };
+}
 
 interface SpotlightPageProps {
   mode: SpotlightMode;
@@ -61,7 +61,8 @@ interface SpotlightPageProps {
 
 export const SpotlightPage: React.FC<SpotlightPageProps> = ({ mode }) => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
-  const meta = SPOTLIGHT_META[mode];
+  const { storeName } = useBrandIdentity();
+  const meta = getSpotlightMeta(storeName)[mode];
   const spotlightProducts = products.filter(meta.predicate);
 
   return (

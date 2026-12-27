@@ -3,13 +3,14 @@ import { AlertCircle, CheckCircle2, Eye, EyeOff, Lock } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { adminAuthApi } from '../services/adminApi';
-import { BrandLogo } from '../components/BrandLogo';
+import { BrandLogo, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import '../pages/AuthPages.css';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading, login } = useAdminAuth();
+  const { storeName } = useBrandIdentity();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -74,7 +75,7 @@ export const AdminLoginPage: React.FC = () => {
               {forgotMode ? 'Admin Password Recovery' : 'Administrator Sign In'}
             </h1>
             <p className="auth-card__sub">
-              Restricted to authorized Projapoti store owners and staff.
+              Restricted to authorized {storeName} store owners and staff.
             </p>
           </div>
 
@@ -187,7 +188,7 @@ export const AdminLoginPage: React.FC = () => {
 
           <p className="auth-card__footer">
             <Link to="/" className="auth-link">
-              ← Return to Projapoti Storefront
+              ← Return to {storeName} Storefront
             </Link>
           </p>
         </div>

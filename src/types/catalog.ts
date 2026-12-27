@@ -55,6 +55,8 @@ export interface HeroSettings {
 export interface StoreBusinessInfo {
   storeName: string;
   bengaliName: string;
+  brandMeaning?: string;
+  brandSubtitle?: string;
   logoUrl: string;
   contactEmail: string;
   contactPhone: string;
@@ -65,6 +67,17 @@ export interface StoreBusinessInfo {
   currencySymbol: string;
   studioHours: string;
   aboutTagline: string;
+}
+
+export interface StoreSocialLinks {
+  instagramHandle: string;
+  instagramUrl: string;
+  facebookHandle: string;
+  facebookUrl: string;
+  tiktokHandle?: string;
+  tiktokUrl?: string;
+  pinterestHandle?: string;
+  pinterestUrl?: string;
 }
 
 export interface StoreSupportInfo {
@@ -107,9 +120,13 @@ export interface StorePackagingPromos {
 
 export interface StoreBrandContent {
   brandStory: string;
+  brandStoryQuote?: string;
+  aboutImageUrl?: string;
   footerTagline: string;
   experienceHeading: string;
   experienceSubtitle: string;
+  newsletterHeading?: string;
+  newsletterSubtitle?: string;
 }
 
 export interface StorefrontCmsConfig {
@@ -123,6 +140,7 @@ export interface StorefrontCmsConfig {
   paymentsTaxInfo?: StorePaymentsTaxInfo;
   packagingPromos?: StorePackagingPromos;
   brandContent?: StoreBrandContent;
+  socialLinks?: StoreSocialLinks;
   featuredCollections: string[];
 }
 

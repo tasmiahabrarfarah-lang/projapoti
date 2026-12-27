@@ -4,14 +4,15 @@ import { usePageSeo } from '../utils/seo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import './Pages.css';
 
 export const ShopPage: React.FC = () => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
+  const { storeName } = useBrandIdentity();
 
   usePageSeo({
-    title: 'Shop All Treasures — Projapoti',
+    title: `Shop All Treasures — ${storeName}`,
     description:
       'Browse Japanese stationery, manga & books, Mofusand collectibles, jewellery, K-beauty, teas, and curated gift sets in USD.',
     canonicalPath: '/shop',

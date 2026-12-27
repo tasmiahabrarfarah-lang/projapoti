@@ -11,8 +11,21 @@ export interface PageSeoConfig {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const DEFAULT_OG_IMAGE = '/images/hero-illustration.jpg';
-const SITE_NAME = 'Projapoti';
+let dynamicOgImage = '/images/hero-illustration.jpeg';
+let dynamicSiteName = 'Projapoti';
+
+export function setDynamicSeoDefaults(defaults: { siteName?: string; ogImage?: string }) {
+  if (defaults.siteName && defaults.siteName.trim()) {
+    dynamicSiteName = defaults.siteName.trim();
+  }
+  if (defaults.ogImage && defaults.ogImage.trim()) {
+    dynamicOgImage = defaults.ogImage.trim();
+  }
+}
+
+export function getDynamicSiteName(): string {
+  return dynamicSiteName;
+}
 
 function upsertMetaTag(attrName: 'name' | 'property', key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attrName}="${key}"]`);
@@ -63,7 +76,7 @@ export function applyPageSeo(config: PageSeoConfig) {
   if (typeof document === 'undefined') return;
   const pathname = config.canonicalPath ?? window.location.pathname;
   const canonicalUrl = resolveAbsoluteUrl(pathname);
-  const ogImage = resolveAbsoluteUrl(config.image || DEFAULT_OG_IMAGE);
+  const ogImage = resolveAbsoluteUrl(config.image || dynamicOgImage);
   const noindex = config.noindex ?? isPrivateNoIndexPath(pathname);
 
   document.title = config.title;
@@ -72,7 +85,7 @@ export function applyPageSeo(config: PageSeoConfig) {
   upsertLinkTag('canonical', canonicalUrl);
 
   // Open Graph & Twitter metadata
-  upsertMetaTag('property', 'og:site_name', SITE_NAME);
+  upsertMetaTag('property', 'og:site_name', dynamicSiteName);
   upsertMetaTag('property', 'og:locale', 'en_US');
   upsertMetaTag('property', 'og:type', config.type === 'product' ? 'product' : 'website');
   upsertMetaTag('property', 'og:title', config.title);
@@ -126,66 +139,74 @@ export function usePageSeo(config: PageSeoConfig | null) {
   ]);
 }
 
-const ROUTE_DEFAULT_SEO: { match: (path: string) => boolean; seo: PageSeoConfig }[] = [
-  {
-    match: (p) => p.startsWith('/admin'),
-    seo: {
-      title: 'Admin Workspace — Projapoti',
-      description: 'Private administrative workspace for Projapoti store operations.',
+function getRouteDefaultSeo(pathname: string): PageSeoConfig | null {
+  const site = dynamicSiteName;
+  if (pathname.startsWith('/admin')) {
+    return {
+      title: `Admin Workspace — ${site}`,
+      description: `Private administrative workspace for ${site} store operations.`,
       noindex: true,
-    },
-  },
-  {
-    match: (p) => p === '/checkout',
-    seo: {
-      title: 'Checkout — Projapoti',
-      description: 'Complete your Projapoti delivery details and payment in USD.',
+    };
+  }
+  if (pathname === '/checkout') {
+    return {
+      title: `Checkout — ${site}`,
+      description: `Complete your ${site} delivery details and payment in USD.`,
       noindex: true,
-    },
-  },
-  {
-    match: (p) => p.startsWith('/account') || p.startsWith('/orders') || p.startsWith('/order-confirmation'),
-    seo: {
-      title: 'My Account — Projapoti',
-      description: 'Manage your Projapoti profile, saved addresses, and orders.',
+    };
+  }
+  if (
+    pathname.startsWith('/account') ||
+    pathname.startsWith('/orders') ||
+    pathname.startsWith('/order-confirmation')
+  ) {
+    return {
+      title: `My Account — ${site}`,
+      description: `Manage your ${site} profile, saved addresses, and orders.`,
       noindex: true,
-    },
-  },
-  {
-    match: (p) => p === '/cart',
-    seo: {
-      title: 'Shopping Bag — Projapoti',
-      description: 'Review items in your Projapoti shopping bag.',
+    };
+  }
+  if (pathname === '/cart') {
+    return {
+      title: `Shopping Bag — ${site}`,
+      description: `Review items in your ${site} shopping bag.`,
       noindex: true,
-    },
-  },
-  {
-    match: (p) => p === '/wishlist',
-    seo: {
-      title: 'Wishlist — Projapoti',
-      description: 'Your saved treasures on Projapoti.',
+    };
+  }
+  if (pathname === '/wishlist') {
+    return {
+      title: `Wishlist — ${site}`,
+      description: `Your saved treasures on ${site}.`,
       noindex: true,
-    },
-  },
-  {
-    match: (p) => p === '/login' || p === '/register' || p === '/forgot-password' || p === '/reset-password',
-    seo: {
-      title: 'Account Access — Projapoti',
-      description: 'Sign in or create a Projapoti customer account.',
+    };
+  }
+  if (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password'
+  ) {
+    return {
+      title: `Account Access — ${site}`,
+      description: `Sign in or create a ${site} customer account.`,
       noindex: true,
-    },
-  },
-];
+    };
+  }
+  return null;
+}
 
-export const RouteSeoDefaults: React.FC = () => {
+export const RouteSeoDefaults: React.FC<{ siteName?: string }> = ({ siteName }) => {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const matched = ROUTE_DEFAULT_SEO.find((r) => r.match(pathname));
-    if (matched) {
-      applyPageSeo({ ...matched.seo, canonicalPath: pathname });
+    if (siteName && siteName.trim()) {
+      dynamicSiteName = siteName.trim();
     }
-  }, [pathname]);
+    const matched = getRouteDefaultSeo(pathname);
+    if (matched) {
+      applyPageSeo({ ...matched, canonicalPath: pathname });
+    }
+  }, [pathname, siteName]);
 
   return null;
 };

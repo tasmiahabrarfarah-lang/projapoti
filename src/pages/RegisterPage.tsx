@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import './AuthPages.css';
 
 export const RegisterPage: React.FC = () => {
+  const { storeName } = useBrandIdentity();
   const navigate = useNavigate();
   const { isAuthenticated, registerAccount } = useStorefrontUI();
 
@@ -82,7 +83,7 @@ export const RegisterPage: React.FC = () => {
         <div className="auth-card">
           <div className="auth-card__head">
             <ButterflyMark size={40} />
-            <h1 className="auth-card__title">Create Your Projapoti Account</h1>
+            <h1 className="auth-card__title">Create Your {storeName} Account</h1>
             <p className="auth-card__sub">
               Save your favorite stationery, sync your shopping bag across devices, and manage your
               details.
@@ -196,7 +197,7 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
               />
               <span>
-                I agree to Projapoti&apos;s{' '}
+                I agree to {storeName}&apos;s{' '}
                 <Link to="/info/terms" className="auth-link">
                   Terms &amp; Conditions
                 </Link>{' '}

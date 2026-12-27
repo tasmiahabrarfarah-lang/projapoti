@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/site';
 import { useCatalog } from '../context/CatalogContext';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, useBrandIdentity } from './BrandLogo';
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -14,6 +14,7 @@ interface MobileNavProps {
 export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
   const { categories } = useCatalog();
   const { customer, wishlistIds, totalCartUnits } = useStorefrontUI();
+  const { tagline, address } = useBrandIdentity();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -99,8 +100,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
         </nav>
 
         <div className="mobile-nav__footer">
-          <p>{SITE_CONFIG.brand.tagline}</p>
-          <span>{SITE_CONFIG.contact.city}</span>
+          <p>{tagline}</p>
+          <span>{address}</span>
         </div>
       </aside>
     </div>

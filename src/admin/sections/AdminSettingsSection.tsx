@@ -9,15 +9,18 @@ import {
   DEFAULT_PAYMENTS_TAX_INFO,
   DEFAULT_RETURNS_POLICY,
   DEFAULT_SHIPPING_POLICY,
+  DEFAULT_SOCIAL_LINKS,
   DEFAULT_SUPPORT_INFO,
   resolveStorefrontInfo,
 } from '../../config/storeDefaults';
+import { resolveMediaUrl } from '../../services/api';
 import {
   adminDashboardApi,
   adminMediaApi,
   AdminActivityLogEntry,
   AdminUser,
 } from '../../services/adminApi';
+import { BrandLogo, BRAND_LOGO_SRC } from '../../components/BrandLogo';
 import { Button } from '../../components/Button';
 
 type SettingsTabKey =
@@ -27,7 +30,8 @@ type SettingsTabKey =
   | 'returns'
   | 'payments'
   | 'packaging'
-  | 'brand';
+  | 'brand'
+  | 'social';
 
 const SETTINGS_TABS: { key: SettingsTabKey; label: string }[] = [
   { key: 'business', label: 'Business Info' },
@@ -37,6 +41,7 @@ const SETTINGS_TABS: { key: SettingsTabKey; label: string }[] = [
   { key: 'payments', label: 'Payments & Taxes' },
   { key: 'packaging', label: 'Packaging & Promos' },
   { key: 'brand', label: 'Brand Content' },
+  { key: 'social', label: 'Social Links' },
 ];
 
 const STAFF_PERMISSION_OPTIONS = [
@@ -67,6 +72,7 @@ export const AdminSettingsSection: React.FC = () => {
   const [paymentsTax, setPaymentsTax] = useState(initialBundle.paymentsTax);
   const [packaging, setPackaging] = useState(initialBundle.packaging);
   const [brand, setBrand] = useState(initialBundle.brand);
+  const [social, setSocial] = useState(initialBundle.social);
   const [savedSnapshot, setSavedSnapshot] = useState(JSON.stringify(initialBundle));
 
   const [staffAdmins, setStaffAdmins] = useState<AdminUser[]>([]);
@@ -95,6 +101,7 @@ export const AdminSettingsSection: React.FC = () => {
     setPaymentsTax(bundle.paymentsTax);
     setPackaging(bundle.packaging);
     setBrand(bundle.brand);
+    setSocial(bundle.social);
     setSavedSnapshot(JSON.stringify(bundle));
   }, []);
 
@@ -117,6 +124,7 @@ export const AdminSettingsSection: React.FC = () => {
     paymentsTax,
     packaging,
     brand,
+    social,
   });
   const isDirty = currentSnapshot !== savedSnapshot;
 
@@ -190,6 +198,7 @@ export const AdminSettingsSection: React.FC = () => {
         paymentsTaxInfo: paymentsTax,
         packagingPromos: packaging,
         brandContent: brand,
+        socialLinks: social,
       });
       applyBundle(resolveStorefrontInfo(updated));
       await reloadCatalog();
@@ -217,6 +226,7 @@ export const AdminSettingsSection: React.FC = () => {
         paymentsTax: DEFAULT_PAYMENTS_TAX_INFO,
         packaging: DEFAULT_PACKAGING_PROMOS,
         brand: DEFAULT_BRAND_CONTENT,
+        social: DEFAULT_SOCIAL_LINKS,
       });
     }
   };
@@ -242,6 +252,8 @@ export const AdminSettingsSection: React.FC = () => {
   const handleLogoUpload = async (file: File | undefined) => {
     if (!file) return;
     setSaving(true);
+    setError(null);
+    setFeedback(null);
     try {
       const base64Data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -250,9 +262,44 @@ export const AdminSettingsSection: React.FC = () => {
         reader.readAsDataURL(file);
       });
       const res = await adminMediaApi.uploadImage({ base64Data, filename: file.name });
+      // Persist the uploaded logo immediately so it reflects everywhere without risking lost edits
+      const updated = await adminDashboardApi.updateBusinessSettings({ logoUrl: res.url });
       setBusiness((prev) => ({ ...prev, logoUrl: res.url }));
+      setSavedSnapshot((prev) => {
+        try {
+          const parsed = JSON.parse(prev) as ReturnType<typeof resolveStorefrontInfo>;
+          parsed.business.logoUrl = res.url;
+          return JSON.stringify(parsed);
+        } catch {
+          return JSON.stringify(resolveStorefrontInfo(updated));
+        }
+      });
+      await reloadCatalog();
+      setFeedback('New logo uploaded, saved, and updated across the header, footer, favicon, and admin panel.');
+      void loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Logo upload failed.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAboutImageUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+      const res = await adminMediaApi.uploadImage({ base64Data, filename: file.name });
+      setBrand((prev) => ({ ...prev, aboutImageUrl: res.url }));
+      setFeedback('Story image uploaded. Click "Save All Changes" to publish it everywhere.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Image upload failed.');
     } finally {
       setSaving(false);
     }
@@ -335,9 +382,9 @@ export const AdminSettingsSection: React.FC = () => {
           <div>
             <h2>Centralized Storefront Business Settings</h2>
             <p className="text-xs text-muted">
-              Single source of truth synced to Homepage, About, Contact, Shipping &amp; Returns policies,
-              PDP Delivery Card, Cart, and Footer. Informational fields do <strong>not</strong> alter live
-              payment gateways, carrier API rates, or server tax math.
+              Single source of truth synced to Header, Footer, Favicon, SEO Metadata, Homepage, About,
+              Contact, Shipping &amp; Returns policies, PDP Delivery Card, Cart, Invoices, and Admin Panel.
+              Informational fields do <strong>not</strong> alter live payment gateways, carrier API rates, or server tax math.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -396,6 +443,36 @@ export const AdminSettingsSection: React.FC = () => {
                 onChange={(e) => setBusiness({ ...business, bengaliName: e.target.value })}
                 disabled={!canEditBusinessSettings}
                 placeholder="Cambridge, MA"
+              />
+            </label>
+            <label className="form-field">
+              <span>Secondary Wordmark Label (Meaning)</span>
+              <input
+                type="text"
+                value={business.brandMeaning || ''}
+                onChange={(e) => setBusiness({ ...business, brandMeaning: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Butterfly"
+              />
+            </label>
+            <label className="form-field">
+              <span>Header / Footer Subtitle</span>
+              <input
+                type="text"
+                value={business.brandSubtitle || ''}
+                onChange={(e) => setBusiness({ ...business, brandSubtitle: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Stationery · Books · Gifts"
+              />
+            </label>
+            <label className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Business Tagline</span>
+              <input
+                type="text"
+                value={business.aboutTagline || ''}
+                onChange={(e) => setBusiness({ ...business, aboutTagline: e.target.value })}
+                disabled={!canEditBusinessSettings}
+                placeholder="Magical to explore. Effortless to shop."
               />
             </label>
             <label className="form-field" style={{ gridColumn: '1 / -1' }}>
@@ -465,30 +542,71 @@ export const AdminSettingsSection: React.FC = () => {
               />
               <span>Local pickup available in Cambridge, MA</span>
             </label>
-            <div className="form-field">
-              <span>Store Logo URL / Upload</span>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <span>Store Logo URL / Upload (applies to Header, Footer, Favicon, Crest, Invoices &amp; Admin Panel)</span>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
                   type="text"
                   value={business.logoUrl}
                   onChange={(e) => setBusiness({ ...business, logoUrl: e.target.value })}
                   disabled={!canEditBusinessSettings}
-                  style={{ flex: 1 }}
+                  style={{ flex: 1, minWidth: '220px' }}
                 />
                 {canEditBusinessSettings && (
-                  <label
-                    className="admin-mini-btn"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  >
-                    <Upload size={13} /> Upload
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      hidden
-                      onChange={(e) => void handleLogoUpload(e.target.files?.[0])}
-                    />
-                  </label>
+                  <>
+                    <label
+                      className="admin-mini-btn"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                    >
+                      <Upload size={13} /> Upload &amp; Publish
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        hidden
+                        onChange={(e) => void handleLogoUpload(e.target.files?.[0])}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="admin-mini-btn"
+                      onClick={() => setBusiness((prev) => ({ ...prev, logoUrl: BRAND_LOGO_SRC }))}
+                      disabled={saving}
+                    >
+                      Reset Logo
+                    </button>
+                  </>
                 )}
+              </div>
+              <div
+                style={{
+                  marginTop: '0.75rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1.25rem',
+                  flexWrap: 'wrap',
+                  padding: '0.85rem 1rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-border-soft)',
+                  background: 'var(--color-sky-50)',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <span className="text-xs text-muted">Light Header Preview</span>
+                  <BrandLogo variant="horizontal" tone="light" showTagline srcOverride={business.logoUrl} />
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                    padding: '0.5rem 0.85rem',
+                    borderRadius: '8px',
+                    background: '#1e2c3a',
+                  }}
+                >
+                  <span className="text-xs" style={{ color: '#b7cde0' }}>Dark Footer / Admin Preview</span>
+                  <BrandLogo variant="horizontal" tone="dark" showTagline srcOverride={business.logoUrl} />
+                </div>
               </div>
             </div>
           </div>
@@ -786,6 +904,56 @@ export const AdminSettingsSection: React.FC = () => {
               />
             </label>
             <label className="form-field">
+              <span>Brand Meaning Quote (Homepage &amp; About Us)</span>
+              <textarea
+                rows={2}
+                value={brand.brandStoryQuote || ''}
+                onChange={(e) => setBrand({ ...brand, brandStoryQuote: e.target.value })}
+                disabled={!canEditBusinessSettings}
+              />
+            </label>
+            <div className="form-field">
+              <span>Brand Story Photo (Homepage &amp; About Us)</span>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  value={brand.aboutImageUrl || ''}
+                  onChange={(e) => setBrand({ ...brand, aboutImageUrl: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="/images/about-atelier.jpg"
+                  style={{ flex: 1, minWidth: '220px' }}
+                />
+                {canEditBusinessSettings && (
+                  <label
+                    className="admin-mini-btn"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <Upload size={13} /> Upload Photo
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      onChange={(e) => void handleAboutImageUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                )}
+              </div>
+              {brand.aboutImageUrl && (
+                <img
+                  src={resolveMediaUrl(brand.aboutImageUrl, '/images/about-atelier.jpg')}
+                  alt="Brand story preview"
+                  style={{
+                    marginTop: '0.5rem',
+                    width: '160px',
+                    height: '100px',
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                    border: '1px solid var(--color-border-soft)',
+                  }}
+                />
+              )}
+            </div>
+            <label className="form-field">
               <span>Footer Tagline</span>
               <input
                 type="text"
@@ -810,6 +978,111 @@ export const AdminSettingsSection: React.FC = () => {
                   type="text"
                   value={brand.experienceSubtitle}
                   onChange={(e) => setBrand({ ...brand, experienceSubtitle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Newsletter Heading (Homepage)</span>
+                <input
+                  type="text"
+                  value={brand.newsletterHeading || ''}
+                  onChange={(e) => setBrand({ ...brand, newsletterHeading: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Newsletter Subtitle (Homepage)</span>
+                <input
+                  type="text"
+                  value={brand.newsletterSubtitle || ''}
+                  onChange={(e) => setBrand({ ...brand, newsletterSubtitle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Tab H: Social Links */}
+        {activeTab === 'social' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <p className="text-xs text-muted">
+              Synced across the site Footer and Contact Us page. Leave a URL blank to hide that social link.
+            </p>
+            <div className="admin-form-grid admin-form-grid--2">
+              <label className="form-field">
+                <span>Instagram Handle</span>
+                <input
+                  type="text"
+                  value={social.instagramHandle}
+                  onChange={(e) => setSocial({ ...social, instagramHandle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="@projapoti"
+                />
+              </label>
+              <label className="form-field">
+                <span>Instagram Profile URL</span>
+                <input
+                  type="url"
+                  value={social.instagramUrl}
+                  onChange={(e) => setSocial({ ...social, instagramUrl: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="https://instagram.com/yourhandle"
+                />
+              </label>
+              <label className="form-field">
+                <span>Facebook Page Name</span>
+                <input
+                  type="text"
+                  value={social.facebookHandle}
+                  onChange={(e) => setSocial({ ...social, facebookHandle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="Projapoti Boutique"
+                />
+              </label>
+              <label className="form-field">
+                <span>Facebook Page URL</span>
+                <input
+                  type="url"
+                  value={social.facebookUrl}
+                  onChange={(e) => setSocial({ ...social, facebookUrl: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                  placeholder="https://facebook.com/yourpage"
+                />
+              </label>
+              <label className="form-field">
+                <span>TikTok Handle (Optional)</span>
+                <input
+                  type="text"
+                  value={social.tiktokHandle || ''}
+                  onChange={(e) => setSocial({ ...social, tiktokHandle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>TikTok URL (Optional)</span>
+                <input
+                  type="url"
+                  value={social.tiktokUrl || ''}
+                  onChange={(e) => setSocial({ ...social, tiktokUrl: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Pinterest Handle (Optional)</span>
+                <input
+                  type="text"
+                  value={social.pinterestHandle || ''}
+                  onChange={(e) => setSocial({ ...social, pinterestHandle: e.target.value })}
+                  disabled={!canEditBusinessSettings}
+                />
+              </label>
+              <label className="form-field">
+                <span>Pinterest URL (Optional)</span>
+                <input
+                  type="url"
+                  value={social.pinterestUrl || ''}
+                  onChange={(e) => setSocial({ ...social, pinterestUrl: e.target.value })}
                   disabled={!canEditBusinessSettings}
                 />
               </label>
@@ -1024,8 +1297,8 @@ export const AdminSettingsSection: React.FC = () => {
               </button>
             </div>
             <p className="text-sm text-muted">
-              This resets all 7 informational settings panels (Business Info, Support, Shipping Copy,
-              Returns Copy, Payments/Tax Info, Packaging, and Brand Content) back to safe Cambridge,
+              This resets all 8 informational settings panels (Business Info, Support, Shipping Copy,
+              Returns Copy, Payments/Tax Info, Packaging, Brand Content, and Social Links) back to safe Cambridge,
               Massachusetts defaults. Products, orders, announcements, delivery zones, and admin accounts are not affected.
             </p>
             <div className="admin-actions-row" style={{ justifyContent: 'flex-end' }}>

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, BookOpen, Gift, Heart, Sparkles } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
+import { resolveMediaUrl } from '../services/api';
 import { resolveAbsoluteUrl, usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Button } from '../components/Button';
@@ -32,31 +33,37 @@ export const HomePage: React.FC = () => {
     isActive: true,
   };
 
+  const heroImageUrl = resolveMediaUrl(hero.imageUrl, '/images/hero-illustration.jpeg');
+  const resolvedLogoUrl = resolveMediaUrl(business.logoUrl, '/images/final_logo.png');
+  const aboutImageUrl = resolveMediaUrl(brand.aboutImageUrl, '/images/about-atelier.jpg');
+  const storeName = business.storeName || 'Projapoti';
+  const brandMeaning = business.brandMeaning || 'Butterfly';
+  const address = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
+
   usePageSeo({
-    title: `${business.storeName} — Japanese Stationery, Books, Manga & Gifts`,
+    title: `${storeName} — Japanese Stationery, Books, Manga & Gifts`,
     description:
       hero.supportingText ||
-      'A US-based stationery, book, and gift boutique processing orders from Cambridge, Massachusetts.',
+      `A US-based stationery, book, and gift boutique processing orders from ${address}.`,
     canonicalPath: '/',
-    image: hero.imageUrl || '/images/hero-illustration.jpeg',
+    image: heroImageUrl,
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        name: business.storeName || 'Projapoti',
+        name: storeName,
         url: resolveAbsoluteUrl('/'),
-        logo: resolveAbsoluteUrl('/images/final_logo.png'),
+        logo: resolveAbsoluteUrl(resolvedLogoUrl),
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Cambridge',
-          addressRegion: 'MA',
+          addressLocality: business.bengaliName || 'Cambridge',
           addressCountry: 'US',
         },
       },
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: business.storeName || 'Projapoti',
+        name: storeName,
         url: resolveAbsoluteUrl('/'),
         potentialAction: {
           '@type': 'SearchAction',
@@ -82,7 +89,7 @@ export const HomePage: React.FC = () => {
         <section className="hero" aria-label={`Welcome to ${business.storeName}`}>
           <div className="hero__backdrop">
             <img
-              src={hero.imageUrl || '/images/hero-illustration.jpeg'}
+              src={heroImageUrl}
               alt=""
               className="hero__bg-img"
               fetchPriority="high"
@@ -151,7 +158,7 @@ export const HomePage: React.FC = () => {
               {activeBanners.map((banner) => (
                 <article key={banner.id} className="promo-banner-card">
                   <img
-                    src={banner.imageUrl}
+                    src={resolveMediaUrl(banner.imageUrl)}
                     alt={banner.heading}
                     className="promo-banner-card__img"
                     loading="lazy"
@@ -286,8 +293,8 @@ export const HomePage: React.FC = () => {
           <div className="brand-story">
             <div className="brand-story__media">
               <img
-                src="/images/about-atelier.jpg"
-                alt="Projapoti stationery flatlay with sky-blue journal, gold fountain pen, butterfly wax seal, and floral tea"
+                src={aboutImageUrl}
+                alt={`${storeName} stationery flatlay with journal, fountain pen, and keepsakes`}
                 className="brand-story__img"
                 loading="lazy"
               />
@@ -298,13 +305,16 @@ export const HomePage: React.FC = () => {
 
             <div className="brand-story__content">
               <span className="brand-story__eyebrow">
-                <GoldSparkle size={12} /> About {business.storeName} · {business.businessAddress}
+                <GoldSparkle size={12} /> About {storeName} · {address}
               </span>
               <h2 id="story-heading" className="brand-story__title">
                 {brand.footerTagline || business.aboutTagline}
               </h2>
               <p className="brand-story__quote">
-                &ldquo;Projapoti means butterfly — a gentle symbol of wonder and the small delights that brighten an ordinary afternoon.&rdquo;
+                &ldquo;
+                {brand.brandStoryQuote ||
+                  `${storeName} means ${brandMeaning.toLowerCase()} — a gentle symbol of wonder and the small delights that brighten an ordinary afternoon.`}
+                &rdquo;
               </p>
               <p className="brand-story__detail">{brand.brandStory}</p>
               {(business.studioHours || business.openingDate) && (
@@ -379,10 +389,11 @@ export const HomePage: React.FC = () => {
               aria-hidden="true"
             />
             <h2 id="newsletter-heading" className="newsletter-card__title">
-              Stay in Our Little Magical World.
+              {brand.newsletterHeading || 'Stay in Our Little Magical World.'}
             </h2>
             <p className="newsletter-card__desc">
-              Be the first to discover new arrivals, seasonal collections, and boutique notes.
+              {brand.newsletterSubtitle ||
+                'Be the first to discover new arrivals, seasonal collections, and boutique notes.'}
             </p>
             <NewsletterForm />
           </div>

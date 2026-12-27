@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, Gift, Heart, MapPin, Sparkles } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
+import { resolveMediaUrl } from '../services/api';
 import { usePageSeo } from '../utils/seo';
 import { BrandLogo, ButterflyMark, GoldSparkle } from '../components/BrandLogo';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -12,10 +13,13 @@ export const AboutPage: React.FC = () => {
   const { storefront } = useCatalog();
   const { business, brand } = resolveStorefrontInfo(storefront);
   const address = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
+  const storeName = business.storeName || 'Projapoti';
+  const brandMeaning = business.brandMeaning || 'Butterfly';
+  const aboutImageUrl = resolveMediaUrl(brand.aboutImageUrl, '/images/about-atelier.jpg');
 
   usePageSeo({
-    title: `Our Story — ${business.storeName}`,
-    description: `Learn about ${business.storeName}, a US-based stationery, book, and gift boutique processing orders from ${address}.`,
+    title: `Our Story — ${storeName}`,
+    description: `Learn about ${storeName}, a US-based stationery, book, and gift boutique processing orders from ${address}.`,
     canonicalPath: '/about',
   });
 
@@ -53,20 +57,26 @@ export const AboutPage: React.FC = () => {
           <div className="about-split">
             <div className="about-split__media">
               <img
-                src="/images/about-atelier.jpg"
-                alt="Projapoti stationery desk with sky-blue journal, gold fountain pen, butterfly wax seal, and floral tea"
+                src={aboutImageUrl}
+                alt={`${storeName} stationery desk with journal, fountain pen, and keepsakes`}
                 className="about-split__img"
               />
             </div>
 
             <div className="about-split__content">
               <span className="about-tag">
-                <GoldSparkle size={12} /> The Meaning of {business.storeName}
+                <GoldSparkle size={12} /> The Meaning of {storeName}
               </span>
-              <h2 className="about-heading">Why &ldquo;{business.storeName}&rdquo;?</h2>
+              <h2 className="about-heading">Why &ldquo;{storeName}&rdquo;?</h2>
               <p className="about-paragraph">
-                <em>Projapoti</em> means <strong>Butterfly</strong> — a gentle symbol of wonder,
-                grace, and the small delights that brighten an ordinary afternoon.
+                {brand.brandStoryQuote ? (
+                  brand.brandStoryQuote
+                ) : (
+                  <>
+                    <em>{storeName}</em> means <strong>{brandMeaning}</strong> — a gentle symbol of
+                    wonder, grace, and the small delights that brighten an ordinary afternoon.
+                  </>
+                )}
               </p>
               <p className="about-paragraph">
                 Our brand was created around one simple belief:{' '}

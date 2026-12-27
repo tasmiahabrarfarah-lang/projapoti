@@ -37,6 +37,7 @@ async function loadPublicSettingsBundle(db) {
     paymentsTaxInfo,
     packagingPromos,
     brandContent,
+    socialLinks,
     featuredCollections,
   ] = await Promise.all([
     getSetting(db, 'hero', DEFAULT_STORE_SETTINGS.hero),
@@ -47,6 +48,7 @@ async function loadPublicSettingsBundle(db) {
     getSetting(db, 'payments_tax_info', DEFAULT_STORE_SETTINGS.payments_tax_info),
     getSetting(db, 'packaging_promos', DEFAULT_STORE_SETTINGS.packaging_promos),
     getSetting(db, 'brand_content', DEFAULT_STORE_SETTINGS.brand_content),
+    getSetting(db, 'social_links', DEFAULT_STORE_SETTINGS.social_links),
     getSetting(db, 'featured_collections', DEFAULT_STORE_SETTINGS.featured_collections),
   ]);
 
@@ -81,6 +83,10 @@ async function loadPublicSettingsBundle(db) {
     brandContent: {
       ...DEFAULT_STORE_SETTINGS.brand_content,
       ...brandContent,
+    },
+    socialLinks: {
+      ...DEFAULT_STORE_SETTINGS.social_links,
+      ...socialLinks,
     },
     featuredCollections,
   };
@@ -350,6 +356,14 @@ function validateOptionalEmail(emailValue, fieldLabel) {
   return cleaned;
 }
 
+function cleanOptionalUrl(urlValue, fallback = '', maxLen = 400) {
+  if (typeof urlValue !== 'string') return fallback;
+  const trimmed = urlValue.trim().slice(0, maxLen);
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 export async function updateBusinessSettings(db, admin, payload) {
   const prev = await getSetting(db, 'business_info', DEFAULT_STORE_SETTINGS.business_info);
   const nextStoreName = cleanString(payload.storeName, prev.storeName, 120);
@@ -368,9 +382,17 @@ export async function updateBusinessSettings(db, admin, payload) {
       payload.bengaliName !== undefined
         ? cleanString(payload.bengaliName, '', 120)
         : prev.bengaliName,
+    brandMeaning:
+      payload.brandMeaning !== undefined
+        ? cleanString(payload.brandMeaning, '', 80)
+        : prev.brandMeaning ?? DEFAULT_STORE_SETTINGS.business_info.brandMeaning,
+    brandSubtitle:
+      payload.brandSubtitle !== undefined
+        ? cleanString(payload.brandSubtitle, '', 120)
+        : prev.brandSubtitle ?? DEFAULT_STORE_SETTINGS.business_info.brandSubtitle,
     logoUrl:
       typeof payload.logoUrl === 'string' && payload.logoUrl.trim()
-        ? payload.logoUrl.trim().slice(0, 400)
+        ? cleanString(payload.logoUrl, prev.logoUrl, 400)
         : prev.logoUrl,
     contactEmail,
     contactPhone:
@@ -518,6 +540,15 @@ const SECTION_SETTING_KEYS = {
       payload.brandStory !== undefined
         ? cleanString(payload.brandStory, '', 1200)
         : prev.brandStory || '',
+    brandStoryQuote:
+      payload.brandStoryQuote !== undefined
+        ? cleanString(payload.brandStoryQuote, '', 400)
+        : prev.brandStoryQuote || '',
+    aboutImageUrl:
+      payload.aboutImageUrl !== undefined
+        ? cleanOptionalUrl(payload.aboutImageUrl, '/images/about-atelier.jpg', 400) ||
+          '/images/about-atelier.jpg'
+        : prev.aboutImageUrl || '/images/about-atelier.jpg',
     footerTagline:
       payload.footerTagline !== undefined
         ? cleanString(payload.footerTagline, '', 200)
@@ -530,6 +561,48 @@ const SECTION_SETTING_KEYS = {
       payload.experienceSubtitle !== undefined
         ? cleanString(payload.experienceSubtitle, '', 300)
         : prev.experienceSubtitle || '',
+    newsletterHeading:
+      payload.newsletterHeading !== undefined
+        ? cleanString(payload.newsletterHeading, '', 160)
+        : prev.newsletterHeading || '',
+    newsletterSubtitle:
+      payload.newsletterSubtitle !== undefined
+        ? cleanString(payload.newsletterSubtitle, '', 300)
+        : prev.newsletterSubtitle || '',
+  }),
+  social_links: (payload, prev) => ({
+    instagramHandle:
+      payload.instagramHandle !== undefined
+        ? cleanString(payload.instagramHandle, '', 100)
+        : prev.instagramHandle || '',
+    instagramUrl:
+      payload.instagramUrl !== undefined
+        ? cleanOptionalUrl(payload.instagramUrl, '', 400)
+        : prev.instagramUrl || '',
+    facebookHandle:
+      payload.facebookHandle !== undefined
+        ? cleanString(payload.facebookHandle, '', 120)
+        : prev.facebookHandle || '',
+    facebookUrl:
+      payload.facebookUrl !== undefined
+        ? cleanOptionalUrl(payload.facebookUrl, '', 400)
+        : prev.facebookUrl || '',
+    tiktokHandle:
+      payload.tiktokHandle !== undefined
+        ? cleanString(payload.tiktokHandle, '', 100)
+        : prev.tiktokHandle || '',
+    tiktokUrl:
+      payload.tiktokUrl !== undefined
+        ? cleanOptionalUrl(payload.tiktokUrl, '', 400)
+        : prev.tiktokUrl || '',
+    pinterestHandle:
+      payload.pinterestHandle !== undefined
+        ? cleanString(payload.pinterestHandle, '', 100)
+        : prev.pinterestHandle || '',
+    pinterestUrl:
+      payload.pinterestUrl !== undefined
+        ? cleanOptionalUrl(payload.pinterestUrl, '', 400)
+        : prev.pinterestUrl || '',
   }),
 };
 
@@ -548,6 +621,7 @@ export async function updateStorefrontSettingsBundle(db, admin, payload = {}) {
     paymentsTaxInfo: 'payments_tax_info',
     packagingPromos: 'packaging_promos',
     brandContent: 'brand_content',
+    socialLinks: 'social_links',
   };
 
   for (const [camelKey, dbKey] of Object.entries(camelToDbKey)) {
@@ -586,6 +660,7 @@ export async function resetInformationalStoreSettings(db, admin) {
     'payments_tax_info',
     'packaging_promos',
     'brand_content',
+    'social_links',
   ];
 
   const previous = {};

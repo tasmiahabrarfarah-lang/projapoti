@@ -14,7 +14,7 @@ import { formatSelectedVariations } from '../utils/cart';
 import { trackPurchase } from '../utils/analytics';
 import { formatPrice } from '../utils/format';
 import { Breadcrumbs } from '../components/Breadcrumbs';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import { CheckoutProgress } from '../components/CheckoutProgress';
 import './OrderPages.css';
@@ -26,6 +26,7 @@ interface LocationOrderState {
 }
 
 export const OrderConfirmationPage: React.FC = () => {
+  const { address } = useBrandIdentity();
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const location = useLocation();
   const state = (location.state as LocationOrderState | null) || null;
@@ -163,7 +164,7 @@ export const OrderConfirmationPage: React.FC = () => {
                 {isPaymentFailed
                   ? 'No successful payment was verified by the gateway for this order.'
                   : isCod
-                    ? 'Payment will be collected upon local pickup or delivery if confirmed. Our Cambridge, Massachusetts team will review and confirm your order shortly.'
+                    ? `Payment will be collected upon local pickup or delivery if confirmed. Our ${address} team will review and confirm your order shortly.`
                     : isPaid
                       ? 'Your online payment has been verified on our server and your order is confirmed.'
                       : 'We have not yet received verified payment confirmation from the payment provider. Please do not treat this as paid until verified.'}

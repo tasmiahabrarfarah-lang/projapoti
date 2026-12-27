@@ -5,6 +5,7 @@ import {
   StorePaymentsTaxInfo,
   StoreReturnsPolicy,
   StoreShippingPolicy,
+  StoreSocialLinks,
   StoreSupportInfo,
   StorefrontCmsConfig,
 } from '../types/catalog';
@@ -12,6 +13,8 @@ import {
 export const DEFAULT_BUSINESS_INFO: StoreBusinessInfo = {
   storeName: 'Projapoti',
   bengaliName: 'Cambridge, MA',
+  brandMeaning: 'Butterfly',
+  brandSubtitle: 'Stationery · Books · Gifts',
   logoUrl: '/images/final_logo.png',
   contactEmail: '[Confirm store email]',
   contactPhone: '',
@@ -22,6 +25,17 @@ export const DEFAULT_BUSINESS_INFO: StoreBusinessInfo = {
   currencySymbol: '$',
   studioHours: '',
   aboutTagline: 'Magical to explore. Effortless to shop.',
+};
+
+export const DEFAULT_SOCIAL_LINKS: StoreSocialLinks = {
+  instagramHandle: '@projapoti',
+  instagramUrl: 'https://instagram.com',
+  facebookHandle: 'Projapoti Boutique',
+  facebookUrl: 'https://facebook.com',
+  tiktokHandle: '',
+  tiktokUrl: '',
+  pinterestHandle: '',
+  pinterestUrl: '',
 };
 
 export const DEFAULT_SUPPORT_INFO: StoreSupportInfo = {
@@ -65,10 +79,16 @@ export const DEFAULT_PACKAGING_PROMOS: StorePackagingPromos = {
 export const DEFAULT_BRAND_CONTENT: StoreBrandContent = {
   brandStory:
     'Our physical boutique and order-processing operations are based in Cambridge, Massachusetts, USA. Every piece is selected to bring Japanese stationery joy, cozy reading, and thoughtful keepsakes to customers across the United States.',
+  brandStoryQuote:
+    'Projapoti means butterfly — a gentle symbol of wonder and the small delights that brighten an ordinary afternoon.',
+  aboutImageUrl: '/images/about-atelier.jpg',
   footerTagline: 'Magical to explore. Effortless to shop.',
   experienceHeading: 'The Projapoti Experience',
   experienceSubtitle:
     'A calm, joyful boutique built around paperie culture, stories, and keepsakes.',
+  newsletterHeading: 'Stay in Our Little Magical World.',
+  newsletterSubtitle:
+    'Be the first to discover new arrivals, seasonal collections, and boutique notes.',
 };
 
 /**
@@ -84,6 +104,7 @@ export function resolveStorefrontInfo(storefront: StorefrontCmsConfig | null) {
     paymentsTax: { ...DEFAULT_PAYMENTS_TAX_INFO, ...(storefront?.paymentsTaxInfo || {}) },
     packaging: { ...DEFAULT_PACKAGING_PROMOS, ...(storefront?.packagingPromos || {}) },
     brand: { ...DEFAULT_BRAND_CONTENT, ...(storefront?.brandContent || {}) },
+    social: { ...DEFAULT_SOCIAL_LINKS, ...(storefront?.socialLinks || {}) },
   };
 }
 

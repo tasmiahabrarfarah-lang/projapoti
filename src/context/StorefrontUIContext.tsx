@@ -21,6 +21,7 @@ import {
 import { readStorageJSON, STORAGE_KEYS, writeStorageJSON } from '../utils/storage';
 import { trackAddToCart, trackAddToWishlist } from '../utils/analytics';
 import { useCatalog } from './CatalogContext';
+import { resolveStorefrontInfo } from '../config/storeDefaults';
 
 const MAX_RECENTLY_VIEWED = 8;
 
@@ -119,7 +120,7 @@ function mapServerWishlist(serverWishlist: ServerWishlistItem[]): string[] {
 }
 
 export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { products } = useCatalog();
+  const { products, storefront } = useCatalog();
 
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -251,10 +252,11 @@ export const StorefrontUIProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setDbCartItems(mapServerCart(res.cart));
       setGuestCartItems([]);
       setGuestWishlistIds([]);
-      showToast(`Welcome to Projapoti, ${res.customer.fullName}!`);
+      const { business } = resolveStorefrontInfo(storefront);
+      showToast(`Welcome to ${business.storeName || 'Projapoti'}, ${res.customer.fullName}!`);
       return res.customer;
     },
-    [guestCartItems, guestWishlistIds, showToast]
+    [guestCartItems, guestWishlistIds, showToast, storefront]
   );
 
   const loginAccount = useCallback(

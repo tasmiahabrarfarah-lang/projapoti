@@ -21,7 +21,7 @@ type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 export const ContactPage: React.FC = () => {
   const { storefront } = useCatalog();
-  const { business, support } = resolveStorefrontInfo(storefront);
+  const { business, support, social } = resolveStorefrontInfo(storefront);
 
   const contactEmail = displayOrPlaceholder(support.email || business.contactEmail);
   const isEmailReal = contactEmail.includes('@');
@@ -30,6 +30,14 @@ export const ContactPage: React.FC = () => {
   const studioHours = (business.studioHours || '').trim();
   const responseTime = (support.expectedResponseTime || '').trim();
   const channels = (support.additionalChannels || '').trim();
+  const fbUrl = (social.facebookUrl || '').trim();
+  const fbHandle = (social.facebookHandle || SITE_CONFIG.social.facebook.handle).trim();
+  const igUrl = (social.instagramUrl || '').trim();
+  const igHandle = (social.instagramHandle || SITE_CONFIG.social.instagram.handle).trim();
+  const tiktokUrl = (social.tiktokUrl || '').trim();
+  const tiktokHandle = (social.tiktokHandle || 'TikTok').trim();
+  const pinterestUrl = (social.pinterestUrl || '').trim();
+  const pinterestHandle = (social.pinterestHandle || 'Pinterest').trim();
 
   usePageSeo({
     title: `Contact Us — ${business.storeName}`,
@@ -160,39 +168,81 @@ export const ContactPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="contact-info-card">
-                  <span className="contact-info-card__icon">
-                    <Facebook size={18} />
-                  </span>
-                  <div>
-                    <span className="contact-info-card__label">Facebook Page</span>
-                    <a
-                      href={SITE_CONFIG.social.facebook.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="contact-info-card__link"
-                    >
-                      {SITE_CONFIG.social.facebook.handle}
-                    </a>
+                {fbUrl && (
+                  <div className="contact-info-card">
+                    <span className="contact-info-card__icon">
+                      <Facebook size={18} />
+                    </span>
+                    <div>
+                      <span className="contact-info-card__label">Facebook Page</span>
+                      <a
+                        href={fbUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="contact-info-card__link"
+                      >
+                        {fbHandle}
+                      </a>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div className="contact-info-card">
-                  <span className="contact-info-card__icon">
-                    <Instagram size={18} />
-                  </span>
-                  <div>
-                    <span className="contact-info-card__label">Instagram</span>
-                    <a
-                      href={SITE_CONFIG.social.instagram.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="contact-info-card__link"
-                    >
-                      {SITE_CONFIG.social.instagram.handle}
-                    </a>
+                {igUrl && (
+                  <div className="contact-info-card">
+                    <span className="contact-info-card__icon">
+                      <Instagram size={18} />
+                    </span>
+                    <div>
+                      <span className="contact-info-card__label">Instagram</span>
+                      <a
+                        href={igUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="contact-info-card__link"
+                      >
+                        {igHandle}
+                      </a>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {tiktokUrl && (
+                  <div className="contact-info-card">
+                    <span className="contact-info-card__icon">
+                      <MessageCircle size={18} />
+                    </span>
+                    <div>
+                      <span className="contact-info-card__label">TikTok</span>
+                      <a
+                        href={tiktokUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="contact-info-card__link"
+                      >
+                        {tiktokHandle}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {pinterestUrl && (
+                  <div className="contact-info-card">
+                    <span className="contact-info-card__icon">
+                      <MessageCircle size={18} />
+                    </span>
+                    <div>
+                      <span className="contact-info-card__label">Pinterest</span>
+                      <a
+                        href={pinterestUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="contact-info-card__link"
+                      >
+                        {pinterestHandle}
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 <div className="contact-info-card">
                   <span className="contact-info-card__icon">

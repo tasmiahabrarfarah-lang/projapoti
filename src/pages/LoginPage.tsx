@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
-import { ButterflyMark } from '../components/BrandLogo';
+import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { Button } from '../components/Button';
 import './AuthPages.css';
 
 export const LoginPage: React.FC = () => {
+  const { storeName } = useBrandIdentity();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, loginAccount } = useStorefrontUI();
@@ -128,7 +129,7 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <p className="auth-card__footer">
-            New to Projapoti?{' '}
+            New to {storeName}?{' '}
             <Link to="/register" className="auth-link">
               Create an account
             </Link>

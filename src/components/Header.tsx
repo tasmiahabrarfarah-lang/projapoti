@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStorefrontUI } from '../context/StorefrontUIContext';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, useBrandIdentity } from './BrandLogo';
 import { DesktopNav } from './DesktopNav';
 import { MobileNav } from './MobileNav';
 import './Header.css';
@@ -10,6 +10,7 @@ import './Header.css';
 export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { customer, wishlistIds, totalCartUnits, openSearch, openCartDrawer } = useStorefrontUI();
+  const { storeName } = useBrandIdentity();
 
   return (
     <>
@@ -26,7 +27,7 @@ export const Header: React.FC = () => {
               <Menu size={22} />
             </button>
 
-            <Link to="/" className="site-header__logo-link" aria-label="Projapoti Home">
+            <Link to="/" className="site-header__logo-link" aria-label={`${storeName} Home`}>
               <BrandLogo variant="horizontal" showTagline />
             </Link>
           </div>
