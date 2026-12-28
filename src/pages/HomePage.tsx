@@ -15,11 +15,11 @@ import { RecentlyViewedSection } from '../components/RecentlyViewedSection';
 import { SectionHeading } from '../components/SectionHeading';
 import {
   BloomingFlower,
+  EyeTrackingCat,
   FloatingButterfly,
   FloatingPetals,
   PeekingCat,
   PetalItem,
-  SleepingCat,
   SparklePoint,
   TwinklingSparkles,
   useWhimsyInView,
@@ -197,6 +197,9 @@ export const HomePage: React.FC = () => {
                 ariaLabel="Tap to flutter the golden butterfly"
               />
             </div>
+            <div className="hero__cursor-cat" aria-hidden="true">
+              <EyeTrackingCat size={192} className="cat-scaled cat-scaled--cursor" />
+            </div>
           </div>
 
           <div className="container hero__container">
@@ -270,9 +273,6 @@ export const HomePage: React.FC = () => {
           <div className="motif-divider-stage__accent motif-divider-accent--flower-right">
             <BloomingFlower size={24} palette="blush" delay={-3.4} />
           </div>
-          <div className="motif-divider-stage__accent motif-divider-accent--cat">
-            <SleepingCat size={88} />
-          </div>
         </div>
       </div>
 
@@ -304,7 +304,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* 2. SHOP BY CATEGORY (Arched Boutique Windows) */}
-      <section className="section" aria-labelledby="categories-heading">
+      <section className="section categories-section-peeking-clearance" aria-labelledby="categories-heading">
         <div className="container">
           <SectionHeading
             eyebrow="Curated Aisles"
@@ -327,7 +327,7 @@ export const HomePage: React.FC = () => {
       {/* 3. FEATURED FINDS */}
       <section className="section section-sky featured-section-whimsy" aria-labelledby="featured-heading">
         <div className="featured-section__peeking-cat" aria-hidden="true">
-          <PeekingCat size={72} />
+          <PeekingCat size={220} className="cat-scaled cat-scaled--peeking" />
         </div>
         <div className="container">
           <SectionHeading

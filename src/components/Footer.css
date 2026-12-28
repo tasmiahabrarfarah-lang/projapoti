@@ -2,7 +2,7 @@
   position: relative;
   background: linear-gradient(180deg, #1f3142 0%, #192836 100%);
   color: #dbe8f3;
-  margin-top: var(--space-12);
+  margin-top: clamp(6.5rem, 11vw, 9.5rem);
 }
 
 .site-footer__top-trim {
@@ -12,10 +12,32 @@
 
 .site-footer__cat-perch {
   position: absolute;
-  top: -54px;
-  right: clamp(1.25rem, 6vw, 4.75rem);
+  bottom: calc(100% - 2px);
   z-index: 3;
   pointer-events: none;
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.site-footer__cat-perch--peeking {
+  bottom: 100%;
+}
+
+.site-footer__cat-perch--sleeping {
+  pointer-events: auto;
+}
+
+.site-footer__cat-perch--right {
+  right: clamp(0.75rem, 4.5vw, 3.75rem);
+}
+
+.site-footer__cat-perch--left {
+  left: clamp(0.75rem, 4.5vw, 3.75rem);
+}
+
+.site-footer__cat-perch--center {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .site-footer__grid {

@@ -10,6 +10,8 @@ import { Button } from '../components/Button';
 import {
   BloomingFlower,
   FloatingButterfly,
+  getPageCatConfig,
+  PeekingCat,
   SparklePoint,
   TwinklingSparkles,
 } from '../components/whimsy';
@@ -27,6 +29,7 @@ const ABOUT_DIVIDER_SPARKLES: SparklePoint[] = [
 
 export const AboutPage: React.FC = () => {
   const { storefront } = useCatalog();
+  const pageCat = getPageCatConfig('/about');
   const { business, brand } = resolveStorefrontInfo(storefront);
   const address = displayOrPlaceholder(business.businessAddress, 'Cambridge, Massachusetts, USA');
   const storeName = business.storeName || 'Projapoti';
@@ -105,7 +108,7 @@ export const AboutPage: React.FC = () => {
         </div>
       </div>
 
-      <section className="section">
+      <section className="section section-before-divider-cat">
         <div className="container">
           <div className="about-split">
             <div className="about-split__media">
@@ -153,7 +156,12 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="section section-sky">
+      <section className="section section-sky section-with-divider-cat">
+        {pageCat.slot === 'section-divider' && pageCat.kind === 'peeking' && (
+          <div className={`page-cat-divider-perch page-cat-divider-perch--${pageCat.align}`} aria-hidden="true">
+            <PeekingCat size={220} className="cat-scaled cat-scaled--peeking" />
+          </div>
+        )}
         <div className="container">
           <div className="about-pillars-header">
             <h2>{brand.experienceHeading}</h2>

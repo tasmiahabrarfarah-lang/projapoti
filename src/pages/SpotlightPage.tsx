@@ -7,7 +7,7 @@ import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
 import { SortOption } from '../utils/catalog';
-import { SparklePoint, TwinklingSparkles } from '../components/whimsy';
+import { getPageCatConfig, PeekingCat, SparklePoint, TwinklingSparkles } from '../components/whimsy';
 import './Pages.css';
 
 const SPOTLIGHT_HERO_SPARKLES: SparklePoint[] = [
@@ -68,6 +68,7 @@ interface SpotlightPageProps {
 export const SpotlightPage: React.FC<SpotlightPageProps> = ({ mode }) => {
   const { products, isLoading, error, reloadCatalog } = useCatalog();
   const { storeName } = useBrandIdentity();
+  const pageCat = getPageCatConfig(`/${mode}`);
   const meta = getSpotlightMeta(storeName)[mode];
   const spotlightProducts = products.filter(meta.predicate);
 
@@ -111,7 +112,12 @@ export const SpotlightPage: React.FC<SpotlightPageProps> = ({ mode }) => {
         </div>
       </section>
 
-      <section className="section page-body">
+      <section className="section page-body section-with-divider-cat">
+        {pageCat.slot === 'section-divider' && pageCat.kind === 'peeking' && (
+          <div className={`page-cat-divider-perch page-cat-divider-perch--${pageCat.align}`} aria-hidden="true">
+            <PeekingCat size={220} className="cat-scaled cat-scaled--peeking" />
+          </div>
+        )}
         {isLoading || error ? (
           <CatalogStatusState isLoading={isLoading} error={error} onRetry={reloadCatalog} />
         ) : (

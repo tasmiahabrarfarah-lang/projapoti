@@ -1,16 +1,18 @@
 import React from 'react';
 import { Facebook, Instagram, MapPin, Mail, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { SITE_CONFIG } from '../config/site';
 import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { useCatalog } from '../context/CatalogContext';
 import { BrandLogo, ButterflyMark, GoldSparkle } from './BrandLogo';
-import { EyeTrackingCat } from './whimsy';
+import { EyeTrackingCat, getPageCatConfig, PeekingCat, SleepingCat } from './whimsy';
 import './Footer.css';
 
 export const Footer: React.FC = () => {
+  const { pathname } = useLocation();
   const { storefront } = useCatalog();
   const { business, support, paymentsTax, brand, social } = resolveStorefrontInfo(storefront);
+  const pageCat = getPageCatConfig(pathname);
 
   const storeName = business.storeName || SITE_CONFIG.brand.name;
   const tagline = brand.footerTagline || business.aboutTagline || SITE_CONFIG.brand.tagline;
@@ -30,9 +32,22 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="site-footer">
-      <div className="site-footer__cat-perch" aria-hidden="true">
-        <EyeTrackingCat size={62} />
-      </div>
+      {pageCat.slot === 'footer' && (
+        <div
+          className={`site-footer__cat-perch site-footer__cat-perch--${pageCat.align} site-footer__cat-perch--${pageCat.kind}`}
+          aria-hidden={pageCat.kind === 'sleeping' ? undefined : true}
+        >
+          {pageCat.kind === 'sleeping' && (
+            <SleepingCat size={268} className="cat-scaled cat-scaled--sleeping" />
+          )}
+          {pageCat.kind === 'cursor' && (
+            <EyeTrackingCat size={192} className="cat-scaled cat-scaled--cursor" />
+          )}
+          {pageCat.kind === 'peeking' && (
+            <PeekingCat size={220} className="cat-scaled cat-scaled--peeking" />
+          )}
+        </div>
+      )}
       <div className="site-footer__top-trim" aria-hidden="true" />
       <div className="container site-footer__grid">
         {/* Brand column */}

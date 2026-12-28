@@ -33,3 +33,5 @@ export { EyeTrackingCat } from './EyeTrackingCat';
 export type { EyeTrackingCatProps } from './EyeTrackingCat';
 export { EmptyStateCat } from './EmptyStateCat';
 export type { EmptyStateCatProps } from './EmptyStateCat';
+export { getPageCatConfig } from './catPlacement';
+export type { CatKind, CatAlign, CatSlot, PageCatConfig } from './catPlacement';
