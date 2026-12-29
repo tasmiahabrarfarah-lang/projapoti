@@ -1,10 +1,16 @@
 function safeJsonParse(raw, fallback) {
   if (!raw) return fallback;
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return parsed === null || parsed === undefined ? fallback : parsed;
   } catch {
     return fallback;
   }
+}
+
+function safeJsonArray(raw) {
+  const parsed = safeJsonParse(raw, []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 export function computeEffectiveAvailability(stockQuantity, availabilityStatus, lowStockThreshold = 5) {
@@ -20,7 +26,7 @@ export function computeEffectiveAvailability(stockQuantity, availabilityStatus, 
 
 export function mapProductRow(row) {
   if (!row) return null;
-  const images = safeJsonParse(row.images_json, []);
+  const images = safeJsonArray(row.images_json);
   const threshold = Number.isFinite(row.low_stock_threshold) ? row.low_stock_threshold : 5;
   const effectiveAvailability = computeEffectiveAvailability(
     row.stock_quantity,
@@ -73,9 +79,9 @@ export function mapProductRow(row) {
     lowStockThreshold: threshold,
     availabilityStatus: effectiveAvailability,
     rawAvailabilityStatus: row.availability_status,
-    colors: safeJsonParse(row.colors_json, []),
+    colors: safeJsonArray(row.colors_json),
     variations: safeJsonParse(row.variations_json, undefined),
-    tags: safeJsonParse(row.tags_json, []),
+    tags: safeJsonArray(row.tags_json),
     productType: row.product_type,
     isBestseller: Boolean(row.is_bestseller),
     isNewArrival: Boolean(row.is_new_arrival),
@@ -83,7 +89,7 @@ export function mapProductRow(row) {
     isTrending: Boolean(row.is_trending),
     isActive: Boolean(row.is_active),
     isArchived: Boolean(row.is_archived),
-    collectionSlugs: safeJsonParse(row.collection_slugs_json, []),
+    collectionSlugs: safeJsonArray(row.collection_slugs_json),
     popularityScore: row.popularity_score,
     salesCount: row.sales_count,
     specifications: safeJsonParse(row.specifications_json, undefined),

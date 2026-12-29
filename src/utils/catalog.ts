@@ -71,19 +71,19 @@ export function getAvailabilityInfo(product: Product): AvailabilityDisplay {
 
 function buildSearchableText(product: Product, categories: Category[] = []): string {
   const category = categories.find((c) => c.slug === product.categorySlug);
-  const subcategory = category?.subcategories.find((s) => s.slug === product.subcategorySlug);
+  const subcategory = category?.subcategories?.find((s) => s.slug === product.subcategorySlug);
   const specValues = product.specifications ? Object.values(product.specifications).filter(Boolean) : [];
 
   return [
-    product.name,
-    product.brand,
-    product.shortDescription,
-    product.fullDescription,
-    product.productType,
+    product.name ?? '',
+    product.brand ?? '',
+    product.shortDescription ?? '',
+    product.fullDescription ?? '',
+    product.productType ?? '',
     category?.name ?? '',
     subcategory?.name ?? '',
-    ...product.tags,
-    ...product.colors,
+    ...(Array.isArray(product.tags) ? product.tags : []),
+    ...(Array.isArray(product.colors) ? product.colors : []),
     ...specValues,
   ]
     .join(' ')
@@ -125,7 +125,9 @@ export function filterProducts(
   }
 
   if (criteria.collectionSlug && criteria.collectionSlug !== 'all') {
-    result = result.filter((p) => p.collectionSlugs.includes(criteria.collectionSlug!));
+    result = result.filter(
+      (p) => Array.isArray(p.collectionSlugs) && p.collectionSlugs.includes(criteria.collectionSlug!)
+    );
   }
 
   if (typeof criteria.minPrice === 'number' && !Number.isNaN(criteria.minPrice)) {
@@ -141,7 +143,9 @@ export function filterProducts(
   }
 
   if (criteria.color && criteria.color !== 'all') {
-    result = result.filter((p) => p.colors.includes(criteria.color as ProductColor));
+    result = result.filter(
+      (p) => Array.isArray(p.colors) && p.colors.includes(criteria.color as ProductColor)
+    );
   }
 
   if (criteria.productType && criteria.productType !== 'all') {

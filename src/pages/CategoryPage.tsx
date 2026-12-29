@@ -7,7 +7,12 @@ import { Button } from '../components/Button';
 import { CatalogExplorer } from '../components/CatalogExplorer';
 import { CatalogStatusState } from '../components/CatalogStatusState';
 import { ButterflyMark, useBrandIdentity } from '../components/BrandLogo';
-import { SparklePoint, TwinklingSparkles } from '../components/whimsy';
+import {
+  DozingCat,
+  getPageCatConfig,
+  SparklePoint,
+  TwinklingSparkles,
+} from '../components/whimsy';
 import './Pages.css';
 
 const CATEGORY_SPARKLES: SparklePoint[] = [
@@ -70,6 +75,8 @@ export const CategoryPage: React.FC = () => {
   }
 
   const categoryProductsCount = products.filter((p) => p.categorySlug === category.slug).length;
+  const pageCat = getPageCatConfig(`/category/${category.slug}`);
+  const hasDividerDozingCat = pageCat.slot === 'section-divider' && pageCat.kind === 'dozing';
 
   return (
     <div className="page-container">
@@ -112,7 +119,14 @@ export const CategoryPage: React.FC = () => {
             emptyMessage={`We couldn't find items matching your selected filters in ${category.name}. Clear a filter or explore our other aisles below.`}
           />
 
-          <div className="other-categories">
+          <div className={`other-categories ${hasDividerDozingCat ? 'other-categories--with-cat' : ''}`}>
+            {hasDividerDozingCat && (
+              <div
+                className={`category-divider-cat category-divider-cat--${pageCat.align}`}
+              >
+                <DozingCat size={215} className="cat-scaled cat-scaled--dozing" />
+              </div>
+            )}
             <h2 className="other-categories__heading">Explore Other Aisles</h2>
             <div className="other-categories__pills">
               {categories

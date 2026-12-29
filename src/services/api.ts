@@ -218,7 +218,8 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+export const hasConfiguredApiBaseUrl = Boolean(API_BASE_URL);
 
 export function resolveApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -238,23 +239,60 @@ export function resolveMediaUrl(url: string | undefined | null, fallback = ''): 
   return clean;
 }
 
-async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+interface ApiRequestOptions extends RequestInit {
+  timeoutMs?: number;
+  credentialsMode?: RequestCredentials;
+}
+
+async function apiRequest<T>(path: string, init: ApiRequestOptions = {}): Promise<T> {
+  const { timeoutMs = 15000, credentialsMode = 'include', headers: extraHeaders, ...fetchInit } = init;
+  const method = (fetchInit.method || 'GET').toUpperCase();
+  const hasBody = fetchInit.body !== undefined && method !== 'GET' && method !== 'HEAD';
+
+  const mergedHeaders: Record<string, string> = {};
+  if (hasBody) {
+    mergedHeaders['Content-Type'] = 'application/json';
+  }
+  if (extraHeaders) {
+    const normalized = new Headers(extraHeaders);
+    normalized.forEach((value, key) => {
+      mergedHeaders[key] = value;
+    });
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timedOut = false;
+  const timeoutId =
+    controller && timeoutMs > 0
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
   let res: Response;
   try {
     res = await fetch(resolveApiUrl(path), {
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(init.headers || {}),
-      },
-      ...init,
+      credentials: credentialsMode,
+      headers: Object.keys(mergedHeaders).length > 0 ? mergedHeaders : undefined,
+      signal: fetchInit.signal ?? controller?.signal,
+      ...fetchInit,
     });
   } catch {
+    if (timedOut) {
+      throw new ApiError(
+        504,
+        `Request timed out while contacting the backend (${API_BASE_URL || 'same origin'}). The server may still be waking up — please try again.`,
+        'API_TIMEOUT'
+      );
+    }
     throw new ApiError(
       0,
       `Unable to reach the backend (${API_BASE_URL || 'same origin'}). Check that the Render server is awake and APP_ORIGIN includes this site.`,
       'NETWORK_OR_CORS_ERROR'
     );
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
   }
 
   const contentType = res.headers.get('content-type') || '';
@@ -280,12 +318,31 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const catalogApi = {
-  getStorefrontConfig: () => apiRequest<StorefrontCmsConfig>('/api/catalog/storefront'),
-  getCategories: () => apiRequest<{ categories: Category[] }>('/api/catalog/categories'),
-  getCollections: () => apiRequest<{ collections: CuratedCollection[] }>('/api/catalog/collections'),
-  getProducts: () => apiRequest<{ products: Product[]; total: number }>('/api/catalog/products'),
+  getStorefrontConfig: () =>
+    apiRequest<StorefrontCmsConfig>('/api/catalog/storefront', {
+      credentialsMode: 'omit',
+      timeoutMs: 20000,
+    }),
+  getCategories: () =>
+    apiRequest<{ categories: Category[] }>('/api/catalog/categories', {
+      credentialsMode: 'omit',
+      timeoutMs: 20000,
+    }),
+  getCollections: () =>
+    apiRequest<{ collections: CuratedCollection[] }>('/api/catalog/collections', {
+      credentialsMode: 'omit',
+      timeoutMs: 20000,
+    }),
+  getProducts: () =>
+    apiRequest<{ products: Product[]; total: number }>('/api/catalog/products', {
+      credentialsMode: 'omit',
+      timeoutMs: 20000,
+    }),
   getProductBySlug: (slug: string) =>
-    apiRequest<{ product: Product }>(`/api/catalog/products/${encodeURIComponent(slug)}`),
+    apiRequest<{ product: Product }>(`/api/catalog/products/${encodeURIComponent(slug)}`, {
+      credentialsMode: 'omit',
+      timeoutMs: 20000,
+    }),
 };
 
 export const authApi = {

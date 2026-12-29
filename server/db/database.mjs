@@ -170,6 +170,7 @@ class TursoPipelineClient {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ baton, requests }),
+      signal: AbortSignal.timeout(15000),
     });
 
     const data = await res.json().catch(() => ({}));

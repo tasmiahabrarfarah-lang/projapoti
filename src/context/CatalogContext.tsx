@@ -3,7 +3,12 @@ import { CATEGORIES } from '../data/categories';
 import { CURATED_COLLECTIONS } from '../data/collections';
 import { PRODUCTS } from '../data/products';
 import { resolveStorefrontInfo } from '../config/storeDefaults';
-import { catalogApi, resolveMediaUrl } from '../services/api';
+import {
+  ApiError,
+  catalogApi,
+  hasConfiguredApiBaseUrl,
+  resolveMediaUrl,
+} from '../services/api';
 import { setDynamicSeoDefaults } from '../utils/seo';
 import {
   Category,
@@ -69,6 +74,55 @@ interface CatalogContextValue {
 
 const CatalogContext = createContext<CatalogContextValue | undefined>(undefined);
 
+const DEFAULT_PRODUCT_IMAGE = '/images/cat-stationery.jpg';
+
+function normalizeProduct(raw: Product): Product {
+  const images = Array.isArray(raw.images)
+    ? raw.images.map((img) => resolveMediaUrl(img)).filter(Boolean)
+    : [];
+  const primaryImage = resolveMediaUrl(raw.image) || images[0] || DEFAULT_PRODUCT_IMAGE;
+  return {
+    ...raw,
+    images: images.length > 0 ? images : [primaryImage],
+    image: primaryImage,
+    colors: Array.isArray(raw.colors) ? raw.colors : [],
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    collectionSlugs: Array.isArray(raw.collectionSlugs) ? raw.collectionSlugs : [],
+  };
+}
+
+function normalizeCategory(raw: Category): Category {
+  return {
+    ...raw,
+    image: resolveMediaUrl(raw.image, DEFAULT_PRODUCT_IMAGE),
+    subcategories: Array.isArray(raw.subcategories) ? raw.subcategories : [],
+  };
+}
+
+function normalizeCollection(raw: CuratedCollection): CuratedCollection {
+  return {
+    ...raw,
+    image: resolveMediaUrl(raw.image, DEFAULT_PRODUCT_IMAGE),
+  };
+}
+
+function isRetryableCatalogError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  return err.status === 0 || err.status === 429 || err.status >= 500;
+}
+
+async function withRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (retries > 0 && isRetryableCatalogError(err)) {
+      await new Promise((r) => window.setTimeout(r, 900));
+      return withRetry(fn, retries - 1);
+    }
+    throw err;
+  }
+}
+
 export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -83,26 +137,70 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!opts?.silent) setIsLoading(true);
     setError(null);
     try {
-      const [catRes, colRes, prodRes, cmsRes] = await Promise.all([
-        catalogApi.getCategories(),
-        catalogApi.getCollections(),
-        catalogApi.getProducts(),
-        catalogApi.getStorefrontConfig().catch(() => null),
+      const [catResult, colResult, prodResult, cmsResult] = await Promise.allSettled([
+        withRetry(() => catalogApi.getCategories()),
+        withRetry(() => catalogApi.getCollections()),
+        withRetry(() => catalogApi.getProducts()),
+        catalogApi.getStorefrontConfig(),
       ]);
-      setCategories(catRes.categories);
-      setCollections(colRes.collections);
-      setProducts(prodRes.products);
-      if (cmsRes) setStorefront(cmsRes);
+
+      // Storefront CMS config is optional and must never block products/categories
+      if (cmsResult.status === 'fulfilled' && cmsResult.value) {
+        setStorefront(cmsResult.value);
+      }
+
+      if (prodResult.status === 'rejected') {
+        throw prodResult.reason;
+      }
+      if (catResult.status === 'rejected') {
+        throw catResult.reason;
+      }
+
+      const rawProducts = prodResult.value?.products;
+      const rawCategories = catResult.value?.categories;
+      if (!Array.isArray(rawProducts) || !Array.isArray(rawCategories)) {
+        throw new ApiError(
+          502,
+          'Catalog API returned an unexpected response format.',
+          'INVALID_CATALOG_PAYLOAD'
+        );
+      }
+
+      setProducts(rawProducts.map(normalizeProduct));
+      setCategories(rawCategories.map(normalizeCategory));
+
+      if (colResult.status === 'fulfilled' && Array.isArray(colResult.value?.collections)) {
+        setCollections(colResult.value.collections.map(normalizeCollection));
+      } else if (colResult.status === 'rejected') {
+        console.warn('[Catalog] Failed to load collections:', colResult.reason);
+      }
+
       setCatalogSource('api');
       lastLoadedAtRef.current = Date.now();
-    } catch {
-      // Fall back to bundled storefront catalog when running as static frontend (e.g., Vercel without API backend)
-      if (!opts?.silent) {
-        setCategories(CATEGORIES);
-        setCollections(CURATED_COLLECTIONS);
-        setProducts(PRODUCTS);
-        setCatalogSource('static-fallback');
-        setError(null);
+    } catch (err) {
+      // Only use bundled static catalog when no backend API URL is configured AND
+      // the same-origin host explicitly has no deployed API endpoint (404 non-JSON).
+      if (
+        !hasConfiguredApiBaseUrl &&
+        err instanceof ApiError &&
+        err.code === 'API_NOT_DEPLOYED'
+      ) {
+        if (!opts?.silent) {
+          setCategories(CATEGORIES.map(normalizeCategory));
+          setCollections(CURATED_COLLECTIONS.map(normalizeCollection));
+          setProducts(PRODUCTS.map(normalizeProduct));
+          setCatalogSource('static-fallback');
+          setError(null);
+        }
+      } else {
+        console.error('[Catalog] Failed to load catalog from API:', err);
+        if (!opts?.silent) {
+          setError(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Unable to load products right now. Please try again.'
+          );
+        }
       }
     } finally {
       if (!opts?.silent) setIsLoading(false);

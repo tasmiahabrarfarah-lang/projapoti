@@ -5,7 +5,14 @@ import { SITE_CONFIG } from '../config/site';
 import { displayOrPlaceholder, resolveStorefrontInfo } from '../config/storeDefaults';
 import { useCatalog } from '../context/CatalogContext';
 import { BrandLogo, ButterflyMark, GoldSparkle } from './BrandLogo';
-import { EyeTrackingCat, getPageCatConfig, PeekingCat, SleepingCat } from './whimsy';
+import {
+  DozingCat,
+  EyeTrackingCat,
+  getPageCatConfig,
+  HeadPatCat,
+  PeekingCat,
+  SleepingCat,
+} from './whimsy';
 import './Footer.css';
 
 export const Footer: React.FC = () => {
@@ -30,12 +37,17 @@ export const Footer: React.FC = () => {
   const tiktokUrl = (social.tiktokUrl || '').trim();
   const pinterestUrl = (social.pinterestUrl || '').trim();
 
+  const isInteractiveFooterCat =
+    pageCat.kind === 'sleeping' || pageCat.kind === 'head-pat' || pageCat.kind === 'dozing';
+  const hasTallFooterCat =
+    pageCat.slot === 'footer' && (pageCat.kind === 'head-pat' || pageCat.kind === 'dozing');
+
   return (
-    <footer className="site-footer">
+    <footer className={`site-footer ${hasTallFooterCat ? 'site-footer--tall-cat' : ''}`}>
       {pageCat.slot === 'footer' && (
         <div
           className={`site-footer__cat-perch site-footer__cat-perch--${pageCat.align} site-footer__cat-perch--${pageCat.kind}`}
-          aria-hidden={pageCat.kind === 'sleeping' ? undefined : true}
+          aria-hidden={isInteractiveFooterCat ? undefined : true}
         >
           {pageCat.kind === 'sleeping' && (
             <SleepingCat size={268} className="cat-scaled cat-scaled--sleeping" />
@@ -45,6 +57,12 @@ export const Footer: React.FC = () => {
           )}
           {pageCat.kind === 'peeking' && (
             <PeekingCat size={220} className="cat-scaled cat-scaled--peeking" />
+          )}
+          {pageCat.kind === 'head-pat' && (
+            <HeadPatCat size={215} className="cat-scaled cat-scaled--head-pat" />
+          )}
+          {pageCat.kind === 'dozing' && (
+            <DozingCat size={215} className="cat-scaled cat-scaled--dozing" />
           )}
         </div>
       )}

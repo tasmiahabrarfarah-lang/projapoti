@@ -113,12 +113,12 @@ export const CatalogExplorer: React.FC<CatalogExplorerProps> = ({
   }, [products, lockedCategorySlug, selectedCategory, collectionSlug, categories]);
 
   const availableBrands = useMemo(
-    () => Array.from(new Set(scopedBaseProducts.map((p) => p.brand))).sort(),
+    () => Array.from(new Set(scopedBaseProducts.map((p) => p.brand).filter(Boolean))).sort(),
     [scopedBaseProducts]
   );
 
   const availableTypes = useMemo(
-    () => Array.from(new Set(scopedBaseProducts.map((p) => p.productType))).sort(),
+    () => Array.from(new Set(scopedBaseProducts.map((p) => p.productType).filter(Boolean))).sort(),
     [scopedBaseProducts]
   );
 

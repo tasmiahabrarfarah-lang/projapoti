@@ -1,4 +1,4 @@
-export type CatKind = 'sleeping' | 'cursor' | 'peeking';
+export type CatKind = 'sleeping' | 'cursor' | 'peeking' | 'head-pat' | 'dozing';
 export type CatAlign = 'left' | 'center' | 'right';
 export type CatSlot = 'footer' | 'section-divider';
 
@@ -33,8 +33,14 @@ export function getPageCatConfig(pathname: string): PageCatConfig {
   if (path.startsWith('/product/')) {
     return { kind: 'sleeping', align: 'left', slot: 'footer' };
   }
+  if (path === '/category/stationery') {
+    return { kind: 'head-pat', align: 'right', slot: 'footer' };
+  }
   if (path === '/category/books-manga') {
     return { kind: 'sleeping', align: 'center', slot: 'footer' };
+  }
+  if (path === '/category/cute-merchandise') {
+    return { kind: 'dozing', align: 'left', slot: 'section-divider' };
   }
   if (path.startsWith('/category/')) {
     return { kind: 'cursor', align: 'center', slot: 'footer' };

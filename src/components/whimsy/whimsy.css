@@ -1352,6 +1352,486 @@
   width: 192px;
 }
 
+/* Head-Pat Kitten (from golden_tabby_kitten_head_pat.html) */
+.whimsy-head-pat-cat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  background: transparent;
+}
+
+.whimsy-head-pat-cat:focus-visible {
+  outline: 2px solid var(--color-sky-500);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.whimsy-head-pat-cat .cat-svg {
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.whimsy-head-pat-cat .hearts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.whimsy-head-pat-cat .floating-heart {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  animation: pjc-pat-float-heart var(--dur, 1.9s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 3px 6px rgba(244, 63, 94, 0.22));
+}
+
+.whimsy-head-pat-cat .floating-heart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes pjc-pat-float-heart {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateX(0px) scale(0.35) rotate(var(--rot-start, -8deg));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateX(var(--sway-a, 10px)) translateY(-18px) scale(var(--peak-scale, 1.08)) rotate(var(--rot-mid, 8deg));
+  }
+  45% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) translateX(var(--sway-b, -12px)) translateY(-58px) scale(var(--mid-scale, 1.0)) rotate(var(--rot-start, -6deg));
+  }
+  78% {
+    opacity: 0.58;
+    transform: translate(-50%, -50%) translateX(var(--sway-a, 12px)) translateY(-98px) scale(0.92) rotate(var(--rot-end, 10deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateX(var(--sway-end, -6px)) translateY(-128px) scale(0.75) rotate(var(--rot-start, -8deg));
+  }
+}
+
+.whimsy-head-pat-cat .breathing-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pjc-pat-body-breathe 4.4s ease-in-out infinite;
+}
+
+.whimsy-head-pat-cat .breathing-head {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pjc-pat-head-breathe 4.4s ease-in-out infinite;
+}
+
+.whimsy-head-pat-cat .tail-group {
+  transform-box: fill-box;
+  transform-origin: 18% 78%;
+  animation: pjc-pat-tail-sway 6.2s ease-in-out infinite;
+}
+
+@keyframes pjc-pat-body-breathe {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.026) scaleX(1.012); }
+}
+
+@keyframes pjc-pat-head-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.4px); }
+}
+
+@keyframes pjc-pat-tail-sway {
+  0%, 64%, 100% { transform: rotate(0deg); }
+  72% { transform: rotate(-4.5deg); }
+  80% { transform: rotate(2.6deg); }
+  88% { transform: rotate(-1.5deg); }
+}
+
+.whimsy-head-pat-cat .pat-body-wrap {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whimsy-head-pat-cat.is-patted .pat-body-wrap {
+  animation: pjc-pat-purr-bounce 0.52s ease-in-out infinite;
+}
+
+@keyframes pjc-pat-purr-bounce {
+  0%, 100% { transform: scaleY(0.985) scaleX(1.015) translateY(0px); }
+  50% { transform: scaleY(1.015) scaleX(0.99) translateY(-2px); }
+}
+
+.whimsy-head-pat-cat .pat-head-wrap {
+  transform-box: fill-box;
+  transform-origin: center 80%;
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whimsy-head-pat-cat.is-patted .pat-head-wrap {
+  transform: translateY(10px) scaleY(0.92) scaleX(1.045) rotate(-1.8deg);
+}
+
+.whimsy-head-pat-cat.is-patted .tail-group {
+  animation: pjc-pat-tail-happy 0.55s ease-in-out infinite;
+}
+
+@keyframes pjc-pat-tail-happy {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(9deg); }
+}
+
+.whimsy-head-pat-cat .ear-l,
+.whimsy-head-pat-cat .ear-r {
+  transform-box: fill-box;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whimsy-head-pat-cat .ear-l { transform-origin: 72% 88%; }
+.whimsy-head-pat-cat .ear-r { transform-origin: 28% 88%; }
+.whimsy-head-pat-cat .ear-l.flick { transform: rotate(-9deg); }
+.whimsy-head-pat-cat .ear-r.flick { transform: rotate(9deg); }
+
+.whimsy-head-pat-cat.is-patted .ear-l {
+  transform: rotate(-18deg) translateY(5px);
+}
+
+.whimsy-head-pat-cat.is-patted .ear-r {
+  transform: rotate(18deg) translateY(5px);
+}
+
+.whimsy-head-pat-cat .eyes-open {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scaleY(1);
+  opacity: 1;
+  transition: transform 0.09s ease-in-out, opacity 0.08s ease;
+}
+
+.whimsy-head-pat-cat .eyes-open.is-hidden {
+  transform: scaleY(0.06);
+  opacity: 0;
+}
+
+.whimsy-head-pat-cat .eyes-blink {
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+
+.whimsy-head-pat-cat .eyes-blink.is-visible {
+  opacity: 1;
+}
+
+.whimsy-head-pat-cat .eyes-happy {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scale(0.92);
+  transition: opacity 0.16s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whimsy-head-pat-cat.is-patted .eyes-happy {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.whimsy-head-pat-cat .blush-oval {
+  opacity: 0.42;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.whimsy-head-pat-cat.is-patted .blush-oval {
+  opacity: 0.92;
+  transform: scale(1.22);
+}
+
+/* Dozing-Off Kitten (from golden_tabby_kitten_dozing_off.html) */
+.whimsy-dozing-cat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  background: transparent;
+}
+
+.whimsy-dozing-cat.is-busy {
+  cursor: default;
+}
+
+.whimsy-dozing-cat:focus-visible {
+  outline: 2px solid var(--color-sky-500);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.whimsy-dozing-cat .cat-svg {
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.whimsy-dozing-cat .breathing-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pjc-doze-breathe 4.4s ease-in-out infinite;
+}
+
+.whimsy-dozing-cat .tail-group {
+  transform-box: fill-box;
+  transform-origin: 18% 78%;
+  animation: pjc-doze-tail-lazy 7.2s ease-in-out infinite;
+}
+
+.whimsy-dozing-cat .head-nod-wrap {
+  transform-box: fill-box;
+  transform-origin: center 82%;
+  animation: pjc-doze-sleepy-nod 5.2s ease-in-out infinite;
+}
+
+.whimsy-dozing-cat.is-busy .head-nod-wrap {
+  animation: none;
+}
+
+.whimsy-dozing-cat .head-pose {
+  transform-box: fill-box;
+  transform-origin: center 82%;
+  transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.whimsy-dozing-cat.state-wake .head-pose {
+  transform: translateY(-6px) rotate(0deg);
+}
+
+.whimsy-dozing-cat.state-yawn .head-pose {
+  transform: translateY(-10px) rotate(-6deg) scaleY(1.03);
+}
+
+.whimsy-dozing-cat.state-yawn .body-stretch {
+  transform: scaleY(1.04) scaleX(0.985);
+}
+
+.whimsy-dozing-cat.state-lick .head-pose {
+  transform: translate(-5px, 3px) rotate(7deg);
+}
+
+.whimsy-dozing-cat.state-lick-dip .head-pose {
+  transform: translate(-7px, 8px) rotate(10deg);
+}
+
+.whimsy-dozing-cat.state-sleepy .head-pose {
+  transform: translateY(4px) rotate(2deg);
+}
+
+.whimsy-dozing-cat .body-stretch {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@keyframes pjc-doze-breathe {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.028) scaleX(1.012); }
+}
+
+@keyframes pjc-doze-sleepy-nod {
+  0%, 24% { transform: translateY(0px) rotate(0deg); }
+  46% { transform: translateY(7px) rotate(3.2deg); }
+  58% { transform: translateY(10px) rotate(4.5deg); }
+  65% { transform: translateY(-2px) rotate(-1deg); }
+  76%, 100% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes pjc-doze-tail-lazy {
+  0%, 66%, 100% { transform: rotate(0deg); }
+  75% { transform: rotate(-4.5deg); }
+  84% { transform: rotate(2.5deg); }
+  92% { transform: rotate(-1.5deg); }
+}
+
+.whimsy-dozing-cat .ear-l,
+.whimsy-dozing-cat .ear-r {
+  transform-box: fill-box;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.whimsy-dozing-cat .ear-l { transform-origin: 72% 88%; }
+.whimsy-dozing-cat .ear-r { transform-origin: 28% 88%; }
+.whimsy-dozing-cat .ear-l.twitch { transform: rotate(-11deg); }
+.whimsy-dozing-cat .ear-r.twitch { transform: rotate(11deg); }
+
+.whimsy-dozing-cat.state-yawn .ear-l { transform: rotate(-14deg) translateY(3px); }
+.whimsy-dozing-cat.state-yawn .ear-r { transform: rotate(14deg) translateY(3px); }
+
+.whimsy-dozing-cat .eyes-doze,
+.whimsy-dozing-cat .eyes-yawn,
+.whimsy-dozing-cat .eyes-open,
+.whimsy-dozing-cat .eyes-blink-mid {
+  transition: opacity 0.14s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.whimsy-dozing-cat .eyes-doze { opacity: 1; }
+.whimsy-dozing-cat .eyes-yawn { opacity: 0; }
+.whimsy-dozing-cat .eyes-open { opacity: 0; transform: scaleY(0.1); }
+.whimsy-dozing-cat .eyes-blink-mid { opacity: 0; }
+
+.whimsy-dozing-cat.eyes-mode-open .eyes-doze,
+.whimsy-dozing-cat.eyes-mode-open .eyes-yawn,
+.whimsy-dozing-cat.eyes-mode-open .eyes-blink-mid {
+  opacity: 0;
+}
+
+.whimsy-dozing-cat.eyes-mode-open .eyes-open {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.whimsy-dozing-cat.eyes-mode-yawn .eyes-doze,
+.whimsy-dozing-cat.eyes-mode-yawn .eyes-open,
+.whimsy-dozing-cat.eyes-mode-yawn .eyes-blink-mid {
+  opacity: 0;
+}
+
+.whimsy-dozing-cat.eyes-mode-yawn .eyes-yawn {
+  opacity: 1;
+}
+
+.whimsy-dozing-cat.eyes-mode-heavy .eyes-doze,
+.whimsy-dozing-cat.eyes-mode-heavy .eyes-yawn {
+  opacity: 0;
+}
+
+.whimsy-dozing-cat.eyes-mode-heavy .eyes-open {
+  opacity: 1;
+  transform: scaleY(0.45);
+}
+
+.whimsy-dozing-cat.eyes-mode-heavy .eyes-blink-mid {
+  opacity: 1;
+}
+
+.whimsy-dozing-cat .mouth-normal {
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+
+.whimsy-dozing-cat .mouth-yawn {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center 20%;
+  transform: scaleY(0.2) scaleX(0.6);
+  transition: opacity 0.16s ease, transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.whimsy-dozing-cat .lick-tongue {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: top center;
+  transform: translateY(-4px) scaleY(0.3);
+  transition: opacity 0.12s ease, transform 0.16s ease-out;
+}
+
+.whimsy-dozing-cat.state-yawn .mouth-normal { opacity: 0; }
+.whimsy-dozing-cat.state-yawn .mouth-yawn {
+  opacity: 1;
+  transform: scaleY(1) scaleX(1);
+}
+
+.whimsy-dozing-cat.tongue-out .lick-tongue {
+  opacity: 1;
+  transform: translateY(2px) scaleY(1.15);
+}
+
+.whimsy-dozing-cat .paw-lift-group {
+  transform-box: fill-box;
+  transform-origin: 65% 88%;
+  transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.whimsy-dozing-cat.state-lick .paw-lift-group {
+  transform: translate(16px, -108px) rotate(18deg);
+}
+
+.whimsy-dozing-cat.state-lick-dip .paw-lift-group {
+  transform: translate(20px, -114px) rotate(22deg);
+}
+
+.whimsy-dozing-cat .paw-glint {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scale(0.3) rotate(0deg);
+  pointer-events: none;
+}
+
+.whimsy-dozing-cat .paw-glint.sparkle {
+  animation: pjc-doze-glint-pop 0.65s ease-out forwards;
+}
+
+@keyframes pjc-doze-glint-pop {
+  0% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.18) rotate(25deg); }
+  100% { opacity: 0; transform: scale(0.4) rotate(55deg); }
+}
+
+.whimsy-dozing-cat .sleep-zzz {
+  opacity: 1;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.whimsy-dozing-cat .sleep-zzz.is-hidden {
+  opacity: 0;
+}
+
+.whimsy-dozing-cat .zzz-1 { animation: pjc-doze-float-zzz 3.8s ease-in-out infinite; }
+.whimsy-dozing-cat .zzz-2 { animation: pjc-doze-float-zzz 3.8s ease-in-out 1.25s infinite; }
+.whimsy-dozing-cat .zzz-3 { animation: pjc-doze-float-zzz 3.8s ease-in-out 2.5s infinite; }
+
+@keyframes pjc-doze-float-zzz {
+  0% { transform: translate(0, 0) scale(0.78); opacity: 0; }
+  24% { opacity: 0.62; }
+  72% { opacity: 0.38; }
+  100% { transform: translate(16px, -30px) scale(1.12); opacity: 0; }
+}
+
+.whimsy-dozing-cat .blush-oval {
+  opacity: 0.44;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.whimsy-dozing-cat.state-yawn .blush-oval,
+.whimsy-dozing-cat.state-lick .blush-oval,
+.whimsy-dozing-cat.state-lick-dip .blush-oval {
+  opacity: 0.78;
+  transform: scale(1.12);
+}
+
+.cat-scaled--head-pat > .cat-svg,
+.cat-scaled--dozing > .cat-svg {
+  width: 215px;
+}
+
 .cat-scaled--peeking svg {
   width: 220px;
 }
@@ -1367,6 +1847,11 @@
 
   .cat-scaled--peeking svg {
     width: 186px;
+  }
+
+  .cat-scaled--head-pat > .cat-svg,
+  .cat-scaled--dozing > .cat-svg {
+    width: 178px;
   }
 
   .cat-scaled--sleeping .whimsy-cat-z--1 {
@@ -1395,6 +1880,11 @@
 
   .cat-scaled--peeking svg {
     width: 148px;
+  }
+
+  .cat-scaled--head-pat > .cat-svg,
+  .cat-scaled--dozing > .cat-svg {
+    width: 136px;
   }
 
   .cat-scaled--sleeping .whimsy-cat-zzz {
@@ -1550,6 +2040,17 @@
   .whimsy-peeking-cat .ear-l,
   .whimsy-peeking-cat .ear-r,
   .whimsy-peeking-cat .kitten-mover.is-peeking .happy-bob,
+  .whimsy-head-pat-cat .breathing-body,
+  .whimsy-head-pat-cat .breathing-head,
+  .whimsy-head-pat-cat .tail-group,
+  .whimsy-head-pat-cat.is-patted .pat-body-wrap,
+  .whimsy-head-pat-cat.is-patted .tail-group,
+  .whimsy-dozing-cat .breathing-body,
+  .whimsy-dozing-cat .head-nod-wrap,
+  .whimsy-dozing-cat .tail-group,
+  .whimsy-dozing-cat .zzz-1,
+  .whimsy-dozing-cat .zzz-2,
+  .whimsy-dozing-cat .zzz-3,
   .whimsy-empty-cat__tail,
   .whimsy-empty-cat__butterfly {
     animation: none !important;
